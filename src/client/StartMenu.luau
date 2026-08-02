@@ -78,7 +78,7 @@ function StartMenu.init(callbacks: Callbacks)
 
 	local mainCol = new("Frame", {
 		Name = "MainCol",
-		Size = UDim2.fromOffset(280, 130),
+		Size = UDim2.fromOffset(280, 60),
 		Position = UDim2.fromScale(0.5, 0.55),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
@@ -91,46 +91,12 @@ function StartMenu.init(callbacks: Callbacks)
 	}) :: Frame
 	mainCol.Parent = root
 
+	-- Un seul bouton : Jouer. Caméra + sensibilité + axe Y = réglages Roblox natifs (Échap) — pas de
+	-- réglages caméra in-game (plus de caméra custom).
 	local playBtn = button("Jouer", 1)
 	playBtn.Parent = mainCol
-	local settingsBtn = button("Réglages", 2)
-	settingsBtn.Parent = mainCol
-
-	-- Panneau réglages : la caméra utilise les réglages Roblox natifs (pas de caméra custom).
-	local settingsPanel = new("Frame", {
-		Name = "Settings",
-		Visible = false,
-		Size = UDim2.fromOffset(420, 200),
-		Position = UDim2.fromScale(0.5, 0.55),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = Color3.fromRGB(30, 33, 40),
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(0, 10) }),
-		new("UIListLayout", {
-			Padding = UDim.new(0, 14),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	}) :: Frame
-	settingsPanel.Parent = root
-
-	new("TextLabel", {
-		Text = "Caméra, sensibilité et axe Y inversé :\nréglages Roblox (Échap → ⚙ Paramètres).",
-		Size = UDim2.fromOffset(380, 90),
-		BackgroundTransparency = 1,
-		TextColor3 = TXT,
-		TextSize = 18,
-		TextWrapped = true,
-		Font = Enum.Font.Gotham,
-		LayoutOrder = 1,
-	}).Parent =
-		settingsPanel
-	local backBtn = button("Retour", 2)
-	backBtn.Parent = settingsPanel
 
 	local function closeMenu()
-		settingsPanel.Visible = false
 		root.Visible = false
 		GuiService.SelectedObject = nil
 		controls:Enable()
@@ -142,24 +108,11 @@ function StartMenu.init(callbacks: Callbacks)
 		root.Visible = true
 		mainCol.Visible = true
 		title.Visible = true
-		settingsPanel.Visible = false
 		GuiService.SelectedObject = playBtn
 		callbacks.onMenu() -- masque le HUD
 	end
 
 	playBtn.Activated:Connect(closeMenu)
-	settingsBtn.Activated:Connect(function()
-		mainCol.Visible = false
-		title.Visible = false
-		settingsPanel.Visible = true
-		GuiService.SelectedObject = backBtn
-	end)
-	backBtn.Activated:Connect(function()
-		settingsPanel.Visible = false
-		mainCol.Visible = true
-		title.Visible = true
-		GuiService.SelectedObject = playBtn
-	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
