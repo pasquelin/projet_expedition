@@ -15,6 +15,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 
 local CarryService = {}
 
@@ -128,7 +129,7 @@ local function grab(player: Player, part: BasePart)
 
 	carriesByPlayer[player] = { part = part, weld = weld }
 	carrierByPart[part] = player
-	char:SetAttribute(Attr.CarryKind, if heavy then "HEAVY" else "LIGHT")
+	char:SetAttribute(Attr.CarryKind, if heavy then CarryKind.HEAVY else CarryKind.LIGHT)
 	char:SetAttribute(Attr.CarryWeight, (part:GetAttribute("LootWeight") :: number?) or 0)
 	MovementAuthority.apply(char)
 	setCarryPromptEnabled(part, false) -- prompt masqué en portage ; lâcher au clavier (G / manette)
@@ -179,7 +180,7 @@ local function updateAssist()
 		if not carriesByPlayer[player] or not char then
 			continue
 		end
-		if char:GetAttribute(Attr.CarryKind) ~= "HEAVY" then
+		if char:GetAttribute(Attr.CarryKind) ~= CarryKind.HEAVY then
 			continue
 		end
 		local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -241,7 +242,7 @@ function CarryService.start()
 	local sinceAssist = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		sinceAssist += dt
-		if sinceAssist >= 0.2 then
+		if sinceAssist >= CarryConfig.assistTickSeconds then
 			sinceAssist = 0
 			updateAssist()
 		end

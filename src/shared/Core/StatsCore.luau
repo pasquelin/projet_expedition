@@ -3,6 +3,8 @@
 -- déterministe (stats, entrée, config) -> (stats', gates). IMMUTABLE : ne mute jamais l'entrée. Aucune
 -- API Roblox : le glue (StatsService) lit/écrit les attributs et diffuse ; toute la RÈGLE vit ici, testée.
 local Types = require("@Shared/Types/GameTypes")
+local CarryKind = require("@Shared/Declarations/CarryKind")
+local ResourceKind = require("@Shared/Declarations/ResourceKind")
 
 type Stats = Types.Stats
 type StatsConfig = Types.StatsConfig
@@ -24,9 +26,9 @@ function StatsCore.addResource(
 	config: StatsConfig
 ): Stats
 	local speed, endurance = stats.speed, stats.endurance
-	if kind == "SPEED" then
+	if kind == ResourceKind.SPEED then
 		speed = math.min(config.maxSpeed, speed + amount)
-	elseif kind == "ENDURANCE" then
+	elseif kind == ResourceKind.ENDURANCE then
 		endurance = math.min(config.maxEndurance, endurance + amount)
 	end
 	return { speed = speed, endurance = endurance }
@@ -39,7 +41,7 @@ function StatsCore.step(stats: Stats, input: StatsInput, config: StatsConfig): S
 	local endurance =
 		math.min(config.maxEndurance, stats.endurance + config.enduranceRegenPerSec * input.dt)
 
-	if input.sprinting and input.carryKind ~= "HEAVY" then
+	if input.sprinting and input.carryKind ~= CarryKind.HEAVY then
 		speed = math.max(0, speed - config.sprintDrainPerSec * input.dt)
 	end
 

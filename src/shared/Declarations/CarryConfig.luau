@@ -13,6 +13,7 @@ return {
 	duoWalkMul = 1.0,
 	-- Rayon (studs) autour d'un porteur HEAVY : un autre joueur dedans lève le malus de poids (R-GD-15).
 	assistRadius = 12,
+	assistTickSeconds = 0.2, -- cadence d'évaluation de l'aura (~5 Hz ; la proximité n'a pas besoin de 60 Hz)
 	-- Portage d'un allié DOWNED (§4.3, S2-04).
 	downedGripOffset = { x = 1.5, y = 0.5, z = 0 },
 	downedWalkMul = 0.6,

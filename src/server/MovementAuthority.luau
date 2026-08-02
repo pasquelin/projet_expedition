@@ -11,6 +11,7 @@ local ChargeTiers = require(ReplicatedStorage.Shared.Declarations.ChargeTiers)
 local MovementConfig = require(ReplicatedStorage.Shared.Declarations.MovementConfig)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 
 local MovementAuthority = {}
 
@@ -29,18 +30,18 @@ function MovementAuthority.apply(character: Instance)
 
 	local carryKind = character:GetAttribute(Attr.CarryKind) :: string?
 	local jumpBlocked = false
-	if carryKind == "HEAVY" then
+	if carryKind == CarryKind.HEAVY then
 		-- Duo (R-GD-15) : un coéquipier dans la zone d'assistance (CarryAssisted posé par CarryService)
 		-- ANNULE l'effet du poids sur la vitesse. Solo : malus dédié. Saut/escalade restent bloqués.
 		local assisted = character:GetAttribute(Attr.CarryAssisted) == true
 		mul = if assisted then CarryConfig.duoWalkMul else math.min(mul, CarryConfig.soloWalkMul)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
-	elseif carryKind == "DOWNED" then
+	elseif carryKind == CarryKind.DOWNED then
 		mul = math.min(mul, CarryConfig.downedWalkMul)
 	end
 
 	-- Sprint (R-GD-83) : bonus de vitesse tant que la Vitesse > 0 (CanSprint) ; interdit en portage HEAVY.
-	if carryKind ~= "HEAVY" then
+	if carryKind ~= CarryKind.HEAVY then
 		local sprinting = character:GetAttribute(Attr.Sprinting) == true
 		local canSprint = character:GetAttribute(Attr.CanSprint) ~= false
 		if sprinting and canSprint then

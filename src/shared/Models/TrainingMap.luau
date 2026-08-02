@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local Build = require(script.Parent.Build)
 local LootTable = require(ReplicatedStorage.Shared.Declarations.LootTable)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
+local ResourceKind = require(ReplicatedStorage.Shared.Declarations.ResourceKind)
 
 local TrainingMap = {}
 
@@ -115,7 +116,7 @@ local function orb(model: Instance, kind: string, pos: Vector3)
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.new(1.4, 1.4, 1.4),
 		CFrame = CFrame.new(pos),
-		Color = if kind == "SPEED" then SPEED_COLOR else END_COLOR,
+		Color = if kind == ResourceKind.SPEED then SPEED_COLOR else END_COLOR,
 		Material = Enum.Material.Neon,
 	})
 	part.CanCollide = false
@@ -223,7 +224,7 @@ function TrainingMap.build(parent: Instance): Model
 
 	-- Station SPRINT : couloir jalonné d'ORBES DE VITESSE (ramassées au passage) — plus de barres.
 	for i = 0, 6 do
-		orb(model, "SPEED", Vector3.new(-40, 2, -2 - i * 8))
+		orb(model, ResourceKind.SPEED, Vector3.new(-40, 2, -2 - i * 8))
 	end
 	sign(
 		model,
@@ -233,9 +234,9 @@ function TrainingMap.build(parent: Instance): Model
 	)
 
 	-- Orbes d'ENDURANCE près de la rampe (tu en auras besoin pour porter en montée/descente).
-	orb(model, "ENDURANCE", Vector3.new(-6, 1.4, 6))
-	orb(model, "ENDURANCE", Vector3.new(6, 1.4, 6))
-	orb(model, "ENDURANCE", Vector3.new(0, 9.4, -22))
+	orb(model, ResourceKind.ENDURANCE, Vector3.new(-6, 1.4, 6))
+	orb(model, ResourceKind.ENDURANCE, Vector3.new(6, 1.4, 6))
+	orb(model, ResourceKind.ENDURANCE, Vector3.new(0, 9.4, -22))
 
 	-- Station ASCENSEUR : plateforme ancrée qui monte/descend (T-03).
 	plate(

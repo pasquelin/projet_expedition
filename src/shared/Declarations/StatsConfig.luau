@@ -15,4 +15,5 @@ return {
 	speedItemAmount = 40,
 	enduranceItemAmount = 40,
 	orbRespawnSeconds = 6,
+	broadcastSeconds = 0.12, -- cadence de diffusion des barres (~8 Hz)
 }

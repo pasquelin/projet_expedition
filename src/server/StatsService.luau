@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local ResourceKind = require(ReplicatedStorage.Shared.Declarations.ResourceKind)
 local StatsCore = require(ReplicatedStorage.Shared.Core.StatsCore)
 local GameTypes = require(ReplicatedStorage.Shared.Types.GameTypes)
 local MovementAuthority = require(script.Parent.MovementAuthority)
@@ -22,6 +23,7 @@ local StatsService = {}
 
 type Stats = GameTypes.Stats
 local stats: { [Player]: Stats } = {}
+local lastSent: { [Player]: Stats } = {} -- dernières barres diffusées (dirty-check)
 local sinceBroadcast = 0
 
 local function get(player: Player): Stats
@@ -35,16 +37,23 @@ end
 
 local function broadcast(player: Player)
 	local s = get(player)
+	lastSent[player] = { speed = s.speed, endurance = s.endurance }
 	Net.event("Stats"):FireClient(player, { speed = s.speed, endurance = s.endurance })
 end
 
--- Recharge une barre (item au contact). kind = "SPEED" | "ENDURANCE".
-function StatsService.addResource(player: Player, kind: string, amount: number)
+function StatsService.addResource(player: Player, kind: GameTypes.ResourceKind, amount: number)
 	stats[player] = StatsCore.addResource(get(player), kind, amount, StatsConfig)
 	broadcast(player)
 end
 
 local function step(dt: number)
+	-- Fenêtre de diffusion (throttle), évaluée une fois : la même boucle simule ET diffuse.
+	sinceBroadcast += dt
+	local doBroadcast = sinceBroadcast >= StatsConfig.broadcastSeconds
+	if doBroadcast then
+		sinceBroadcast = 0
+	end
+
 	for _, player in ipairs(Players:GetPlayers()) do
 		local char = player.Character
 		if not char then
@@ -53,7 +62,7 @@ local function step(dt: number)
 		local result = StatsCore.step(get(player), {
 			dt = dt,
 			sprinting = char:GetAttribute(Attr.Sprinting) == true,
-			carryKind = char:GetAttribute(Attr.CarryKind) :: string?,
+			carryKind = char:GetAttribute(Attr.CarryKind) :: GameTypes.CarryKind?,
 			carryWeight = (char:GetAttribute(Attr.CarryWeight) :: number?)
 				or StatsConfig.carryRefWeight,
 		}, StatsConfig)
@@ -79,14 +88,18 @@ local function step(dt: number)
 			CarryService.drop(player)
 			Net.event("Notice"):FireClient(player, { text = "Épuisé — tu lâches l'objet !" })
 		end
-	end
 
-	-- Diffusion throttlée (~8 Hz) pour les barres.
-	sinceBroadcast += dt
-	if sinceBroadcast >= 0.12 then
-		sinceBroadcast = 0
-		for _, player in ipairs(Players:GetPlayers()) do
-			broadcast(player)
+		-- Diffusion throttlée + dirty-check : rien sur le réseau tant qu'aucune barre ne change
+		-- (au repos, barres pleines : 0 paquet).
+		if doBroadcast then
+			local last = lastSent[player]
+			if
+				not last
+				or last.speed ~= result.stats.speed
+				or last.endurance ~= result.stats.endurance
+			then
+				broadcast(player)
+			end
 		end
 	end
 end
@@ -111,6 +124,7 @@ function StatsService.start()
 	Players.PlayerAdded:Connect(bindPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		stats[player] = nil
+		lastSent[player] = nil
 	end)
 
 	-- Consommables au contact (R-GD-84) : orbes taggées "ResourceOrb".
@@ -126,10 +140,11 @@ function StatsService.start()
 			end
 			orb:SetAttribute("Active", false)
 			orb.Transparency = 1
-			local kind = (orb:GetAttribute("ResourceType") :: string?) or "SPEED"
+			local kind = (orb:GetAttribute("ResourceType") :: GameTypes.ResourceKind?)
+				or ResourceKind.SPEED
 			local amount = (orb:GetAttribute("Amount") :: number?)
 				or (
-					if kind == "SPEED"
+					if kind == ResourceKind.SPEED
 						then StatsConfig.speedItemAmount
 						else StatsConfig.enduranceItemAmount
 				)
