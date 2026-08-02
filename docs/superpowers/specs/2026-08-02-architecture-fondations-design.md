@@ -191,14 +191,19 @@ globals:
   math.random:  { removed: true }   # R-RBX-02 → force Random.new(seed)
 ```
 
-Application par zone (selene lit la config la plus proche de chaque fichier) :
+Application par zone. **Correction vérifiée à l'implémentation :** selene **n'auto-découvre pas** les
+`selene.toml` imbriqués — il utilise la config du dossier courant ou celle passée par `--config`. La
+CI lint donc **chaque zone séparément** :
 
-- `src/shared/Validator/selene.toml` → `std = "expedition-pure"`
-- `src/atelier/selene.toml` → `std = "expedition-pure"`
-- `selene.toml` (racine) → `std = "roblox"` (le runtime a le droit d'utiliser game/workspace/pairs)
+- racine `selene.toml` → `std = "roblox"`, avec `exclude` des zones pures ; lint `selene src/`.
+- `selene --config src/shared/Validator/selene.toml src/shared/Validator` → `std = "expedition-pure"`.
+- `selene --config src/atelier/selene.toml src/atelier` → `std = "expedition-pure"`.
 
-Tout usage d'un global retiré devient une **erreur de lint** (`incorrect_standard_library_use`).
-Les règles `R-RBX-02/03`, `VC-34`, `VC-53`, `R-AT-22` deviennent des **invariants de build**.
+De plus, un global retiré produit par défaut un **avertissement** (exit 0). Pour le rendre
+**bloquant**, les `selene.toml` des zones pures fixent `[lints] incorrect_standard_library_use =
+"deny"` → l'usage devient une **erreur** (exit ≠ 0). Ainsi `R-RBX-02/03`, `VC-34`, `VC-53`, `R-AT-22`
+deviennent de vrais **invariants de build** (vérifié : une sonde `pairs` dans `Validator/` fait
+échouer la CI).
 
 > Note : `Random` (Roblox) n'existe pas nativement sous Lune. La couche atelier fournira un shim
 > déterministe `Random.new(seed)` compatible, détaillé dans la Spec 4. Le lint n'est pas affecté.
@@ -297,7 +302,7 @@ Les plans d'implémentation correspondants vivent dans `docs/superpowers/plans/`
 | ID | Décision | Justification |
 |---|---|---|
 | `S0-01` | Toolchain rokit : rojo + lune + wally + stylua + selene + luau-lsp | Standard pro Roblox ; seul setup rendant validateur/atelier testables hors ligne |
-| `S0-02` | Tests : jest-lua via Wally, exécuté par Lune | Choisi par le propriétaire ; API familière, tourne hors ligne |
+| `S0-02` | Tests : **frktest** (`itsfrank/frktest`) via Wally, exécuté par Lune | jest-lua (choix initial) s'est révélé **incompatible avec Lune** (dépend de `script.Parent`, API Instance Roblox) ; frktest est un framework établi conçu pour Lune, API `test.suite`/`test.case`/`check`. Fallback prévu au plan F5, ratifié par le propriétaire. |
 | `S0-03` | Garde-fous de pureté via selene + std personnalisée, pas de lint maison | Officiel, déclaratif, visible en éditeur, maintenable par tout dev |
 | `S0-04` | Monorepo `src/{shared,server,client,atelier}` + `Declarations` partagé | Une seule impl. du validateur et des données (P2, P3) |
 | `S0-05` | 3D placeholder = builders Luau greybox derrière une couture `Model→MeshPart` | Blockout jouable immédiat, remplacement d'art indolore |
