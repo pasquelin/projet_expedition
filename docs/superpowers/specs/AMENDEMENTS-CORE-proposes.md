@@ -89,3 +89,80 @@ Ligne proposée (valeurs `[À CALIBRER]`, cohérentes avec statue 2 000 et coffr
 | Version | Date | Modification |
 |---|---|---|
 | `2.1` | (à définir) | **Amendements de préparation d'exécution.** (A1) Formalisation en Annexe B de trois enums de contenu déjà nommés en prose : `MechanismKind`, `HazardFamily`, `EnemyFamily`. (A2) Nommage du thème V1 (`MAYA`) et des deux archétypes (`FLOODED_TEMPLE`, `MECHANICAL_TRAPS`). (A3) Ajout du sarcophage à la table de trésors § 12. (A4) Défauts de calibrage `GRID_STEP` / `FLOOR_HEIGHT` pour le placement § 26. Aucun invariant, contrat de module ou contrat de validateur modifié. |
+
+---
+
+# Amendements de GAMEPLAY (playtest propriétaire, 2026-08-02)
+
+> **⚠️ Portée plus large que A1-A4.** Ces amendements **modifient des règles de gameplay du CORE**
+> (R-GD-10/13/14) et **ajoutent un système de mouvement à ressources**. Décidés par le propriétaire
+> (concepteur) au playtest du bac à sable PREPARATION. Contrairement à A1-A4, ils ne sont pas de simple
+> calibrage : ils **changent le modèle d'interaction et de portage**. À ce titre ils justifient une
+> **version majeure** (§ 0.4) une fois ratifiés. Implémentés d'abord dans le runtime P0/PREPARATION,
+> à replier dans le CORE à la ratification.
+
+## A5 — Portage universel du butin (remplace « sac » pour LIGHT/MEDIUM)
+
+**Motif :** le propriétaire veut que **tout objet de butin se porte en main** (petit comme grand),
+un à la fois, pour matérialiser physiquement les allers-retours (§ 2.4). Cela **remplace** le sac à
+poids de `R-GD-13/14` pour les classes `LIGHT`/`MEDIUM`.
+
+- Tout objet de butin (`LIGHT`/`MEDIUM`/`HEAVY`/`RELIC`) est **porté en main**, pris avec une **touche
+  maintenue** (ProximityPrompt hold), **un objet à la fois**, **lâchable** à tout moment.
+- Il n'y a **plus de sac** ni de capacité en poids `R-GD-10/11` : la contrainte logistique passe de
+  « poids dans le sac » à « **un objet occupe les mains + coûte de l'endurance** » (voir A6).
+- `HEAVY` conserve ses restrictions de traversée (escalade/nage interdites, R-GD-13) ; le portage à
+  deux reste un bonus jamais un verrou (R-GD-15).
+
+**Impact CORE :** réécrit `R-GD-10`, `R-GD-13`, `R-GD-14` (§ 4.2/4.3). **Impact runtime :**
+`CarryService` devient le porteur universel ; `InventoryCore`/`InventoryService` (sac) **retirés** de
+la boucle ; le score compte la **valeur sécurisée** au dépôt (inchangé, R-GD-07).
+
+## A6 — Système de mouvement à ressources : barres Vitesse + Endurance
+
+**Motif :** le propriétaire veut un mouvement « arcade » à ressources, en plus de la Vie.
+
+- **Trois barres HUD** : **Vie** (PV, §4.4) · **Vitesse** · **Endurance** (0-100 `[À CALIBRER]`).
+- **Vitesse** : le **sprint** (Maj / L3) la **consomme** ; elle **remonte** avec le temps et via des
+  **items de vitesse**. Sprint **impossible si Vitesse = 0**.
+- **Endurance** : **remonte** seule (repos) et via des **items d'endurance** ; elle **se vide en
+  portant** un objet (coût proportionnel au poids de l'objet). Porter **impossible si Endurance = 0**
+  (et lâche forcé si elle tombe à 0 en portant) → c'est **la nouvelle contrainte des allers-retours**
+  (remplace le poids-sac de A5).
+
+**Rapport au CORE :** cohérent avec « endurance réduite » sous charge (l.262) mais la **formalise en
+barre**. **Nouveau** : la barre Vitesse (le CORE n'a pas de ressource de vitesse). Ne touche aucun
+invariant ni le score officiel (respecte R-GD-65 : c'est une mécanique **en course**, pas de la
+progression méta).
+
+**Impact runtime :** `StatsService` (autorité serveur des barres, régénération, drain), `MovementAuthority`
+(sprint gouverné par Vitesse ; portage gouverné par Endurance), HUD 3 barres.
+
+## A7 — Consommables ramassés au CONTACT (walk-over)
+
+**Motif :** distinguer le **butin** (touche maintenue, A5) des **consommables** (au passage).
+
+- Les **items de vitesse/endurance** se ramassent **en passant dessus** (contact, `Touched`), **sans
+  action** ; ils rechargent la barre correspondante puis disparaissent (respawn possible).
+- Le **butin**, lui, se prend **touche maintenue** (A5). Distinction nette : consommable = contact ;
+  butin = maintien.
+
+**Impact runtime :** items taggés (`ResourceType = SPEED|ENDURANCE`, `Amount`) ; `StatsService` écoute
+`Touched`.
+
+## A8 — Interactions au camp : dépôt par ZONE, extraction maintenue
+
+**Motif :** fluidifier le dépôt sans toucher au caractère volontaire de l'extraction.
+
+- **Dépôt** : **entrer dans la zone du pad** sécurise automatiquement l'objet porté (pas de bouton).
+- **Extraction** : reste **maintenir ~3 s** (volontaire et irréversible, **R-GD-45 inchangé**).
+
+**Impact runtime :** `DepositService` écoute `Touched` sur `DepositVolume` ; `ExtractionService` garde
+le prompt maintenu.
+
+## A9 — Carte à relief
+
+**Motif :** le CORE exige de la verticalité, pas des sols plats (l.383, D-16). La carte PREPARATION
+doit avoir **du relief / des pentes** (wedges, plateformes étagées), pas une dalle plate.
+
+**Impact runtime :** `PreparationMap` reconstruit avec pentes et niveaux.
