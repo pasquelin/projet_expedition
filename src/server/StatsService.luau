@@ -20,10 +20,14 @@ type Stats = { speed: number, endurance: number }
 local stats: { [Player]: Stats } = {}
 local sinceBroadcast = 0
 
+local function defaultStats(): Stats
+	return { speed = StatsConfig.maxSpeed, endurance = StatsConfig.maxEndurance }
+end
+
 local function get(player: Player): Stats
 	local s = stats[player]
 	if not s then
-		s = { speed = StatsConfig.maxSpeed, endurance = StatsConfig.maxEndurance }
+		s = defaultStats()
 		stats[player] = s
 	end
 	return s
@@ -84,7 +88,11 @@ local function step(dt: number)
 		end
 
 		-- Porter impossible à 0 d'Endurance (R-GD-83) : attribut lu par CarryService.grab.
-		char:SetAttribute("CanCarry", s.endurance > 0)
+		-- Écrit seulement au basculement 0↔>0 (comme CanSprint) : pas d'écriture par frame.
+		local canCarry = s.endurance > 0
+		if char:GetAttribute("CanCarry") ~= canCarry then
+			char:SetAttribute("CanCarry", canCarry)
+		end
 
 		-- Épuisé en portant -> lâche forcé (R-GD-83).
 		if carryKind ~= nil and s.endurance <= 0 then
@@ -107,7 +115,7 @@ function StatsService.start()
 	-- Init au spawn (barres pleines) + attribut CanSprint.
 	local function bindPlayer(player: Player)
 		local function onChar(char: Model)
-			stats[player] = { speed = StatsConfig.maxSpeed, endurance = StatsConfig.maxEndurance }
+			stats[player] = defaultStats()
 			char:SetAttribute("CanSprint", true)
 			char:SetAttribute("CanCarry", true)
 			broadcast(player)

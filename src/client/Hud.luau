@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
 
 local Hud = {}
 
@@ -140,8 +141,9 @@ function Hud.init()
 
 	vieFill.Size = UDim2.fromScale(1, 1) -- Vie pleine (aucun dégât : pas de source de dégâts, S2-08)
 	Net.event("Stats").OnClientEvent:Connect(function(p: { speed: number, endurance: number })
-		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / 100, 0, 1), 1)
-		enduranceFill.Size = UDim2.fromScale(math.clamp(p.endurance / 100, 0, 1), 1)
+		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / StatsConfig.maxSpeed, 0, 1), 1)
+		enduranceFill.Size =
+			UDim2.fromScale(math.clamp(p.endurance / StatsConfig.maxEndurance, 0, 1), 1)
 	end)
 	Net.event("Secured").OnClientEvent:Connect(function(p: { total: number })
 		securedLine.Text = "Sécurisé : " .. p.total

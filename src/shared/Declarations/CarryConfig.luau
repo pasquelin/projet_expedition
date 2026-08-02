@@ -5,6 +5,8 @@
 return {
 	-- Statue tenue devant/au-dessus du porteur (offset local à HumanoidRootPart).
 	gripOffset = { x = 0, y = 1.0, z = -3.0 },
+	-- Objet léger tenu devant, calé sur sa taille : hauteur + marge devant le torse.
+	lightGripOffset = { y = 0.2, margin = 1.5 },
 	-- Malus de vitesse (multiplicatif). Un seul porteur = lent ; deux = malus levé (R-GD-15, bonus jamais verrou).
 	soloWalkMul = 0.45,
 	duoWalkMul = 0.9,

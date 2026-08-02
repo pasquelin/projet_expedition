@@ -21,13 +21,15 @@ type Carry = { part: BasePart, weld: WeldConstraint }
 local carriesByPlayer: { [Player]: Carry } = {}
 local carrierByPart: { [BasePart]: Player } = {}
 
--- Offset de prise : HEAVY tenu selon la config (devant/haut) ; objet léger tenu devant, calé sur sa taille.
+-- Offset de prise : HEAVY tenu selon la config (devant/haut) ; objet léger tenu devant, calé sur sa
+-- taille. Les deux offsets vivent en données (CarryConfig), aucun magic number runtime.
 local function gripCFrame(part: BasePart, heavy: boolean): CFrame
 	if heavy then
 		local o = CarryConfig.gripOffset
 		return CFrame.new(o.x, o.y, o.z)
 	end
-	return CFrame.new(0, 0.2, -(part.Size.Z / 2 + 1.5))
+	local l = CarryConfig.lightGripOffset
+	return CFrame.new(0, l.y, -(part.Size.Z / 2 + l.margin))
 end
 
 -- Pendant le portage, on MASQUE le prompt collé à la statue (illisible en main) ; le lâcher se fait au
@@ -39,34 +41,51 @@ local function setCarryPromptEnabled(part: BasePart, promptEnabled: boolean)
 	end
 end
 
--- Lâcher : détruit le weld, repose la statue ancrée là où elle est (R-RBX-09), rend les mains.
-function CarryService.drop(player: Player)
+-- Réinitialise le contrat d'attributs de portage et rend le mouvement au défaut (writer unique).
+local function clearCarryAttributes(char: Instance?)
+	if not char then
+		return
+	end
+	char:SetAttribute("CarryKind", nil)
+	char:SetAttribute("CarryAssisted", nil)
+	char:SetAttribute("CarryWeight", 0)
+	MovementAuthority.apply(char)
+end
+
+-- Source unique du payload "Carry" diffusé au client (le client ne fait pas autorité).
+local function fireCarry(player: Player, carrying: boolean, kind: string?, twoHanded: boolean)
+	Net.event("Carry")
+		:FireClient(player, { carrying = carrying, kind = kind, twoHanded = twoHanded })
+end
+
+-- Fin de portage partagée par drop et consume : détruit le weld, rend les mains, rétablit le prompt.
+-- reanchor=true (drop) : repose l'objet ancré là où il est (R-RBX-09). reanchor=false (consume) :
+-- laisse l'objet au caller, qui le sécurise/détruit. Retourne la part, ou nil si rien n'était porté.
+local function release(player: Player, reanchor: boolean): BasePart?
 	local carry = carriesByPlayer[player]
 	if not carry then
-		return
+		return nil
 	end
 	carriesByPlayer[player] = nil
 	carrierByPart[carry.part] = nil
-
 	if carry.weld.Parent then
 		carry.weld:Destroy()
 	end
 	local part = carry.part
-	if part.Parent then
+	if reanchor and part.Parent then
 		part.Massless = false
 		part.CanCollide = true
 		part.Anchored = true
-		setCarryPromptEnabled(part, true) -- le prompt « Porter » réapparaît
 	end
+	setCarryPromptEnabled(part, true) -- le prompt « Porter » réapparaît
+	clearCarryAttributes(player.Character)
+	fireCarry(player, false, nil, false)
+	return part
+end
 
-	local char = player.Character
-	if char then
-		char:SetAttribute("CarryKind", nil)
-		char:SetAttribute("CarryAssisted", nil)
-		char:SetAttribute("CarryWeight", 0)
-		MovementAuthority.apply(char)
-	end
-	Net.event("Carry"):FireClient(player, { carrying = false, kind = nil, twoHanded = false })
+-- Lâcher : repose l'objet ancré là où il est (R-RBX-09), rend les mains.
+function CarryService.drop(player: Player)
+	release(player, true)
 end
 
 -- Hook : appelé quand un joueur prend un objet de classe RELIC (DangerDirector arme l'impulsion, R-GD-22).
@@ -110,10 +129,7 @@ local function grab(player: Player, part: BasePart)
 	char:SetAttribute("CarryWeight", (part:GetAttribute("LootWeight") :: number?) or 0)
 	MovementAuthority.apply(char)
 	setCarryPromptEnabled(part, false) -- prompt masqué en portage ; lâcher au clavier (G / manette)
-	Net.event("Carry"):FireClient(
-		player,
-		{ carrying = true, kind = char:GetAttribute("CarryKind"), twoHanded = heavy }
-	)
+	fireCarry(player, true, char:GetAttribute("CarryKind") :: string?, heavy)
 
 	if class == "RELIC" then
 		for _, fn in ipairs(relicListeners) do
@@ -131,25 +147,7 @@ end
 -- Consomme le portage (dépôt/versement) : fin de portage SANS réancrer, rend la part au caller (qui la
 -- sécurise/détruit). Rend les mains. Retourne nil si le joueur ne porte rien.
 function CarryService.consume(player: Player): BasePart?
-	local carry = carriesByPlayer[player]
-	if not carry then
-		return nil
-	end
-	carriesByPlayer[player] = nil
-	carrierByPart[carry.part] = nil
-	if carry.weld.Parent then
-		carry.weld:Destroy()
-	end
-	setCarryPromptEnabled(carry.part, true)
-	local char = player.Character
-	if char then
-		char:SetAttribute("CarryKind", nil)
-		char:SetAttribute("CarryAssisted", nil)
-		char:SetAttribute("CarryWeight", 0)
-		MovementAuthority.apply(char)
-	end
-	Net.event("Carry"):FireClient(player, { carrying = false, kind = nil, twoHanded = false })
-	return carry.part
+	return release(player, false)
 end
 
 function CarryService.isCarrying(player: Player): boolean

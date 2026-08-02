@@ -44,13 +44,18 @@ local function broadcast(level: number)
 	end
 end
 
--- Monte le Danger d'une impulsion (relique). Peut déclencher le COLLAPSE.
-function DangerDirector.impulse(amount: number)
-	state = DangerCore.impulse(state, amount)
+-- Diffuse le palier courant et bascule en COLLAPSE dès le palier max (source unique de cette paire).
+local function publish()
 	broadcast(state.level)
 	if state.level >= DangerCore.MAX_LEVEL then
 		MatchController.setPhase(GamePhase.COLLAPSE)
 	end
+end
+
+-- Monte le Danger d'une impulsion (relique). Peut déclencher le COLLAPSE.
+function DangerDirector.impulse(amount: number)
+	state = DangerCore.impulse(state, amount)
+	publish()
 end
 
 function DangerDirector.getLevel(): number
@@ -80,10 +85,7 @@ function DangerDirector.start()
 			return
 		end
 		state = DangerCore.advance(state, dt, DangerConfig)
-		broadcast(state.level)
-		if state.level >= DangerCore.MAX_LEVEL then
-			MatchController.setPhase(GamePhase.COLLAPSE)
-		end
+		publish()
 	end)
 end
 

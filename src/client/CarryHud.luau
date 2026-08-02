@@ -40,19 +40,18 @@ function CarryHud.init()
 	label.Text = ""
 	label.Parent = gui
 
+	-- Texte par type d'objet porté ; défaut = objet léger. Un seul point de bascule Visible.
+	local CARRY_TEXT: { [string]: string } = {
+		HEAVY = "🗿 Objet lourd porté (2 mains) — [G] / [X manette] pour lâcher",
+		DOWNED = "🧑 Coéquipier porté — [G] / [X manette] pour lâcher",
+	}
+	local DEFAULT_TEXT = "📦 Objet porté — [G] / [X manette] pour lâcher"
+
 	Net.event("Carry").OnClientEvent:Connect(function(payload: { carrying: boolean, kind: string? })
-		if payload.carrying and payload.kind == "HEAVY" then
-			label.Text = "🗿 Objet lourd porté (2 mains) — [G] / [X manette] pour lâcher"
-			label.Visible = true
-		elseif payload.carrying and payload.kind == "DOWNED" then
-			label.Text = "🧑 Coéquipier porté — [G] / [X manette] pour lâcher"
-			label.Visible = true
-		elseif payload.carrying then
-			label.Text = "📦 Objet porté — [G] / [X manette] pour lâcher"
-			label.Visible = true
-		else
-			label.Visible = false
+		if payload.carrying then
+			label.Text = CARRY_TEXT[payload.kind or ""] or DEFAULT_TEXT
 		end
+		label.Visible = payload.carrying
 	end)
 end
 

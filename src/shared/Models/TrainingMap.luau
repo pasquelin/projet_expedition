@@ -91,8 +91,7 @@ local function loot(model: Instance, id: string, pos: Vector3, color: Color3)
 	local entry = LootTable[id]
 	local size = if entry.class == "HEAVY"
 		then Vector3.new(3, 5, 3)
-		elseif entry.class == "MEDIUM" then Vector3.new(2, 3, 2)
-		elseif entry.class == "RELIC" then Vector3.new(2, 3, 2)
+		elseif entry.class == "MEDIUM" or entry.class == "RELIC" then Vector3.new(2, 3, 2)
 		else Vector3.new(1.6, 1.6, 1.6)
 	local part = Build.part({
 		Name = "Loot_" .. id,
