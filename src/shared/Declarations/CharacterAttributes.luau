@@ -10,4 +10,5 @@ return {
 	Sprinting = "Sprinting", -- le joueur demande le sprint (Maj / L3)
 	CanSprint = "CanSprint", -- Vitesse > 0 : gate le bonus de sprint
 	CanCarry = "CanCarry", -- Endurance > 0 : gate la prise d'un objet
+	Downed = "Downed", -- BLESSÉ (§4.4) : le joueur rampe, ne porte pas, ne sprinte pas (R-GD-74)
 }

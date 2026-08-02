@@ -10,14 +10,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlayerStateCore = require(ReplicatedStorage.Shared.Core.PlayerStateCore)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
+local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
+local MovementAuthority = require(script.Parent.MovementAuthority)
 
 local PlayerStateService = {}
 
 type PlayerRecord = { status: string, downedUntil: number? }
 
 local records: { [Player]: PlayerRecord } = {}
+local downedToken: { [Player]: number } = {} -- annule le timer BLESSÉ->MORT si relevé
 local deaths = 0
 
 local function ensure(player: Player): PlayerRecord
@@ -61,6 +64,31 @@ local function applyDeath(player: Player)
 	end
 end
 
+-- BLESSÉ (§4.4, R-GD-74) : ALIVE -> DOWNED. Le porté retombe, le joueur rampe (attribut Downed lu par
+-- MovementAuthority). Fenêtre de sauvetage : au bout de DOWNED_SECONDS sans relève -> MORT. Le jeton
+-- annule le timer si le joueur est relevé entre-temps (kits, tranche 2).
+function PlayerStateService.down(player: Player)
+	local rec = ensure(player)
+	if rec.status ~= "ALIVE" then
+		return
+	end
+	CarryService.drop(player) -- BLESSÉ ne porte plus (§4.4)
+	records[player] = PlayerStateCore.transition(rec, "HP_ZERO", os.clock())
+	broadcast(player)
+	local char = player.Character
+	if char then
+		char:SetAttribute(Attr.Downed, true)
+		MovementAuthority.apply(char)
+	end
+	downedToken[player] = (downedToken[player] or 0) + 1
+	local myToken = downedToken[player]
+	task.delay(PlayerStateCore.DOWNED_SECONDS, function()
+		if downedToken[player] == myToken and ensure(player).status == "DOWNED" then
+			applyDeath(player) -- fenêtre écoulée -> MORT (R-GD-74)
+		end
+	end)
+end
+
 -- Extraction volontaire (R-GD-45) : ALIVE -> EXTRACTED. NE PAS utiliser PlatformStand (ragdoll ->
 -- le perso s'enfonce/se bloque). Le gel réel + vue spectateur du vrai jeu seront gérés par un
 -- SpectatorController dédié. En bac à sable, l'extraction ne fige pas (ExtractionService ne l'appelle pas).
@@ -93,7 +121,7 @@ function PlayerStateService.start()
 		player.CharacterAdded:Connect(function(char)
 			local humanoid = char:WaitForChild("Humanoid") :: Humanoid
 			humanoid.Died:Connect(function()
-				applyDeath(player) -- toute mort (ex. chute) -> DEAD (pas de DOWNED : pas de source de dégâts, S2-08)
+				applyDeath(player) -- mort directe (effondrement, HP moteur) -> DEAD ; la chute passe par down()
 			end)
 		end)
 	end
@@ -103,6 +131,7 @@ function PlayerStateService.start()
 	Players.PlayerAdded:Connect(bindPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		records[player] = nil
+		downedToken[player] = nil
 	end)
 end
 

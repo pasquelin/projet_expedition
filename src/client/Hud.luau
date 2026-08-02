@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
+local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
 
 local Hud = {}
 
@@ -139,7 +140,23 @@ function Hud.init()
 		end)
 	end
 
-	vieFill.Size = UDim2.fromScale(1, 1) -- Vie pleine (aucun dégât : pas de source de dégâts, S2-08)
+	-- Vie utile (§4.4) : remplie par le serveur (remote Health) ; la chute peut la vider (R-GD-57).
+	vieFill.Size = UDim2.fromScale(1, 1)
+	Net.event("Health").OnClientEvent:Connect(function(p: { hp: number })
+		vieFill.Size = UDim2.fromScale(math.clamp(p.hp / HealthConfig.maxHealth, 0, 1), 1)
+	end)
+	-- Indicateur d'état local (BLESSÉ / MORT) : le serveur diffuse PlayerState pour tous ; on ne réagit
+	-- qu'au joueur local (R-GD-74 : état lisible).
+	Net.event("PlayerState").OnClientEvent:Connect(function(p: { userId: number, status: string })
+		if p.userId ~= player.UserId then
+			return
+		end
+		if p.status == "DOWNED" then
+			showToast("🩸 BLESSÉ — tu rampes (relève avant l'hémorragie)")
+		elseif p.status == "DEAD" then
+			showToast("☠ MORT")
+		end
+	end)
 	Net.event("Stats").OnClientEvent:Connect(function(p: { speed: number, endurance: number })
 		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / StatsConfig.maxSpeed, 0, 1), 1)
 		enduranceFill.Size =

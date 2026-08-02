@@ -10,6 +10,7 @@ local ChargeCore = require(ReplicatedStorage.Shared.Core.ChargeCore)
 local ChargeTiers = require(ReplicatedStorage.Shared.Declarations.ChargeTiers)
 local MovementConfig = require(ReplicatedStorage.Shared.Declarations.MovementConfig)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
+local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 
@@ -20,6 +21,16 @@ local MovementAuthority = {}
 function MovementAuthority.apply(character: Instance)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
+		return
+	end
+
+	-- BLESSÉ (§4.4, R-GD-74) : le joueur rampe — prioritaire sur tout le reste. Ni saut, ni sprint,
+	-- ni escalade ; le portage est déjà lâché à la chute (PlayerStateService).
+	if character:GetAttribute(Attr.Downed) == true then
+		humanoid.WalkSpeed = MovementConfig.baseWalkSpeed * HealthConfig.downedCrawlMul
+		humanoid.JumpPower = 0
+		humanoid.JumpHeight = 0
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
 		return
 	end
 
