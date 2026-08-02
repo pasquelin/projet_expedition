@@ -32,6 +32,46 @@ local function makeLine(parent: Instance, order: number): TextLabel
 	return label
 end
 
+-- Barre de ressource (Vie / Vitesse / Endurance). Retourne le fill (à redimensionner en Scale X).
+local function makeBar(parent: Instance, order: number, title: string, color: Color3): Frame
+	local row = Instance.new("Frame")
+	row.LayoutOrder = order
+	row.Size = UDim2.fromOffset(300, 22)
+	row.BackgroundTransparency = 1
+	row.Parent = parent
+
+	local name = Instance.new("TextLabel")
+	name.Size = UDim2.fromOffset(84, 22)
+	name.BackgroundTransparency = 1
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.TextColor3 = Color3.fromRGB(235, 232, 220)
+	name.TextSize = 16
+	name.Font = Enum.Font.GothamMedium
+	name.Text = title
+	name.Parent = row
+
+	local track = Instance.new("Frame")
+	track.Position = UDim2.fromOffset(88, 3)
+	track.Size = UDim2.fromOffset(200, 16)
+	track.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+	track.BorderSizePixel = 0
+	track.Parent = row
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(0, 4)
+	trackCorner.Parent = track
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = color
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0, 4)
+	fillCorner.Parent = fill
+
+	return fill
+end
+
 function Hud.init()
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
@@ -46,24 +86,26 @@ function Hud.init()
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.Position = UDim2.fromOffset(16, 16)
-	panel.Size = UDim2.fromOffset(320, 128)
+	panel.Size = UDim2.fromOffset(320, 190)
 	panel.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
 	panel.BackgroundTransparency = 0.3
 	panel.BorderSizePixel = 0
 	panel.Parent = gui
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 2)
+	layout.Padding = UDim.new(0, 3)
 	layout.Parent = panel
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, 10)
 	pad.PaddingTop = UDim.new(0, 8)
 	pad.Parent = panel
 
-	local chargeLine = makeLine(panel, 1)
-	local securedLine = makeLine(panel, 2)
-	local dangerLine = makeLine(panel, 3)
-	local phaseLine = makeLine(panel, 4)
-	chargeLine.Text = "Charge : palier 0 (0 %)"
+	-- Trois barres (R-GD-83) : Vie, Vitesse, Endurance.
+	local vieFill = makeBar(panel, 1, "Vie", Color3.fromRGB(220, 70, 70))
+	local speedFill = makeBar(panel, 2, "Vitesse", Color3.fromRGB(90, 180, 240))
+	local enduranceFill = makeBar(panel, 3, "Endurance", Color3.fromRGB(120, 210, 120))
+	local securedLine = makeLine(panel, 4)
+	local dangerLine = makeLine(panel, 5)
+	local phaseLine = makeLine(panel, 6)
 	securedLine.Text = "Sécurisé : 0"
 	dangerLine.Text = "Danger : 0 / 5"
 	phaseLine.Text = "Phase : —"
@@ -96,9 +138,10 @@ function Hud.init()
 		end)
 	end
 
-	Net.event("Charge").OnClientEvent:Connect(function(p: { tier: number, ratio: number })
-		chargeLine.Text =
-			string.format("Charge : palier %d (%d %%)", p.tier, math.floor(p.ratio * 100))
+	vieFill.Size = UDim2.fromScale(1, 1) -- Vie pleine (aucun dégât en P0)
+	Net.event("Stats").OnClientEvent:Connect(function(p: { speed: number, endurance: number })
+		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / 100, 0, 1), 1)
+		enduranceFill.Size = UDim2.fromScale(math.clamp(p.endurance / 100, 0, 1), 1)
 	end)
 	Net.event("Secured").OnClientEvent:Connect(function(p: { total: number })
 		securedLine.Text = "Sécurisé : " .. p.total

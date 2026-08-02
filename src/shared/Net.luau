@@ -15,6 +15,7 @@ local EVENT_NAMES: { string } = {
 	"PlayerState", -- {userId, status}
 	"Charge", -- {tier, ratio, walkMul} (joueur local)
 	"Danger", -- {level}
+	"Stats", -- {speed, endurance} (barres 0-100, R-GD-83)
 	"Secured", -- {total}
 	"Carry", -- {carrying, kind, twoHanded}
 	"Notice", -- {text}

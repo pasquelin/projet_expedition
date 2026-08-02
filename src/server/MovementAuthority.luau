@@ -1,8 +1,9 @@
 --!strict
 -- PROJET EXPEDITION — Autorité UNIQUE de mouvement (R-GD-19). Écrit WalkSpeed/saut d'un personnage à
--- partir de SES attributs seulement : "BagWeight" (charge, posé par InventoryService) et "CarryKind"
--- (portage, posé par CarryService). Idempotent : recompose tout à chaque appel. Un seul writer -> pas
--- de conflit charge/portage. Vitesse = base × walkMul(charge) × malus(portage). Runtime : require instance.
+-- partir de SES attributs seulement : "CarryWeight"/"CarryKind" (objet porté, posés par CarryService)
+-- et "Sprinting"/"CanSprint" (posés par SprintService/StatsService). Idempotent : recompose tout à
+-- chaque appel. Un seul writer. Portage universel v2.1 (R-GD-82) : la charge = poids de l'objet PORTÉ.
+-- Sprint (R-GD-83) gouverné par la Vitesse via CanSprint. Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ChargeCore = require(ReplicatedStorage.Shared.P0Core.ChargeCore)
@@ -20,8 +21,9 @@ function MovementAuthority.apply(character: Instance)
 		return
 	end
 
-	local bagWeight = (character:GetAttribute("BagWeight") :: number?) or 0
-	local info = ChargeCore.tierOf(bagWeight, ChargeTiers.capacityBase)
+	-- Charge = poids de l'objet PORTÉ en main (R-GD-82). Léger -> aucun malus ; HEAVY -> malus dédié.
+	local carryWeight = (character:GetAttribute("CarryWeight") :: number?) or 0
+	local info = ChargeCore.tierOf(carryWeight, ChargeTiers.capacityBase)
 	local mul = info.walkMul
 
 	local carryKind = character:GetAttribute("CarryKind") :: string?
@@ -33,10 +35,13 @@ function MovementAuthority.apply(character: Instance)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
 	elseif carryKind == "DOWNED" then
 		mul = math.min(mul, CarryConfigP0.downedWalkMul)
-	else
-		-- Sprint (Maj / L3) : bonus de vitesse, INTERDIT en charge 70-100 % (sprintAllowed=false, ligne 262).
+	end
+
+	-- Sprint (R-GD-83) : bonus de vitesse tant que la Vitesse > 0 (CanSprint) ; interdit en portage HEAVY.
+	if carryKind ~= "HEAVY" then
 		local sprinting = character:GetAttribute("Sprinting") == true
-		if sprinting and info.sprintAllowed then
+		local canSprint = character:GetAttribute("CanSprint") ~= false
+		if sprinting and canSprint then
 			mul *= MovementConfigP0.sprintMul
 		end
 	end

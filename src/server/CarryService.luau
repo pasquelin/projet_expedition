@@ -59,6 +59,7 @@ function CarryService.drop(player: Player)
 	if char then
 		char:SetAttribute("CarryKind", nil)
 		char:SetAttribute("CarryAssisted", nil)
+		char:SetAttribute("CarryWeight", 0)
 		MovementAuthority.apply(char)
 	end
 	Net.event("Carry"):FireClient(player, { carrying = false, kind = nil, twoHanded = false })
@@ -88,6 +89,7 @@ local function grab(player: Player, part: BasePart)
 	carriesByPlayer[player] = { part = part, weld = weld }
 	carrierByPart[part] = player
 	char:SetAttribute("CarryKind", "HEAVY")
+	char:SetAttribute("CarryWeight", (part:GetAttribute("LootWeight") :: number?) or 0)
 	MovementAuthority.apply(char)
 	setCarryPromptEnabled(part, false) -- prompt masqué en portage ; lâcher au clavier (G / manette)
 	Net.event("Carry"):FireClient(player, { carrying = true, kind = "HEAVY", twoHanded = true })
@@ -116,6 +118,7 @@ function CarryService.consume(player: Player): BasePart?
 	if char then
 		char:SetAttribute("CarryKind", nil)
 		char:SetAttribute("CarryAssisted", nil)
+		char:SetAttribute("CarryWeight", 0)
 		MovementAuthority.apply(char)
 	end
 	Net.event("Carry"):FireClient(player, { carrying = false, kind = nil, twoHanded = false })

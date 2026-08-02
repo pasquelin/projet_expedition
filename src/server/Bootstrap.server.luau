@@ -19,6 +19,7 @@ local ExtractionService = require(script.Parent.ExtractionService)
 local ScoreService = require(script.Parent.ScoreService)
 local SprintService = require(script.Parent.SprintService)
 local ElevatorController = require(script.Parent.ElevatorController)
+local StatsService = require(script.Parent.StatsService)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -36,7 +37,8 @@ CollapseSequencer.start() -- palier 5 -> COLLAPSE -> SCORING
 PlayerStateService.start() -- états ; s'abonne à SCORING AVANT ScoreService (deaths figé)
 ExtractionService.start() -- extraction volontaire au camp
 ScoreService.start() -- score serveur en SCORING -> écran de fin
-SprintService.start() -- sprint (Maj / L3), gouverné par la charge
+SprintService.start() -- sprint (Maj / L3)
+StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes au contact
 ElevatorController.start() -- ascenseur (spike T-03)
 
 print(
