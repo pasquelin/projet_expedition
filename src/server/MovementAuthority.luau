@@ -30,8 +30,10 @@ function MovementAuthority.apply(character: Instance)
 	local carryKind = character:GetAttribute(Attr.CarryKind) :: string?
 	local jumpBlocked = false
 	if carryKind == "HEAVY" then
+		-- Duo (R-GD-15) : un coéquipier dans la zone d'assistance (CarryAssisted posé par CarryService)
+		-- ANNULE l'effet du poids sur la vitesse. Solo : malus dédié. Saut/escalade restent bloqués.
 		local assisted = character:GetAttribute(Attr.CarryAssisted) == true
-		mul = math.min(mul, if assisted then CarryConfig.duoWalkMul else CarryConfig.soloWalkMul)
+		mul = if assisted then CarryConfig.duoWalkMul else math.min(mul, CarryConfig.soloWalkMul)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
 	elseif carryKind == "DOWNED" then
 		mul = math.min(mul, CarryConfig.downedWalkMul)
