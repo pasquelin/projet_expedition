@@ -120,19 +120,38 @@ Cœur du principe P3 et de la demande « déclarer toutes les mécaniques ». **
 normatives du doc** vivent ici en données typées, importées par le runtime **et** l'atelier — une
 seule source, jamais de divergence. Fichiers prévus :
 
-| Fichier | Contenu du doc |
-|---|---|
-| `Enums.luau` | Tous les enums fermés (Annexe B) |
-| `TraversalTable.luau` | Traversabilité `(arête, état, sens)` → masque de capacités (`R-EN-16`, § 44.3) |
-| `LootTable.luau` | Classes, valeurs, poids (§ 12) |
-| `Archetypes.luau` | `FLOODED_TEMPLE`, etc. (§ 25.2) |
-| `Budgets.luau` | Budgets total + zone visible, parts par couche (§ 25.3) |
-| `ScoreConstants.luau` | `VAL_SECRET`, `MALUS_MORT`, coefficients… (§ 3.4) |
-| `DangerConfig.luau` | Sources et paliers 0-5 (§ 6) |
-| `ChargeTiers.luau` | Paliers de charge et effets (§ 4.2) |
-| `Policies.luau` | Politiques d'invariants par phase (§ 47.3) — vit avec le validateur mais data |
+Liste **consolidée** (mise à jour lors de la passe de cohérence des 8 specs) — la colonne « Spec »
+indique quel bloc introduit le fichier ; tous vivent dans `src/shared/Declarations/` :
 
-Toutes les valeurs `[À CALIBRER]` sont ici, ajustables sans toucher au code logique.
+| Fichier | Contenu du doc | Spec |
+|---|---|---|
+| `Enums.luau` | Tous les enums fermés (Annexe B) **+ enums proposés** `MechanismKind`, `HazardFamily`, `EnemyFamily` (cf. amendements) | 0/1, 5 |
+| `TraversalTable.luau` | Traversabilité `(arête, état, sens)` → masque (`R-EN-16`, § 44.3) | 1 |
+| `Policies.luau` | Politiques d'invariants par phase (§ 47.3) — data | 1 |
+| `ChargeTiers.luau` | Paliers de charge et effets (§ 4.2) | 2 |
+| `LootTable.luau` | Classes, valeurs, poids (§ 12) | 5 |
+| `Archetypes.luau` | Archétypes nommés `FLOODED_TEMPLE`, `MECHANICAL_TRAPS` (§ 25.2) | 5 |
+| `Budgets.luau` | Budgets total + zone visible, parts par couche (§ 25.3) | 5 |
+| `GridConfig.luau` | Pas de grille, hauteur d'étage (`GRID_STEP`, `FLOOR_HEIGHT`) (§ 26) | 5 |
+| `ConnectorProfiles.luau` | Profils de connecteurs + dimensions (§ 25.5, `R-EN-35`) | 5 |
+| `DangerConfig.luau` | Sources et paliers 0-5 (§ 6) | 3 |
+| `ScoreConstants.luau` | `VAL_SECRET`, `MALUS_MORT`, `BONUS_TEMPS_CAP_RATIO`… (§ 3.4) | 6 |
+| `PointsScale.luau` | Barème de points continu (§ 38, `R-CO-30`) | 6 |
+| `CompetitionConstants.luau` | Pool 30, plafond 3, présence 70 %, gel, 12 sem. (§ 36-40) | 6 |
+| `RefundPolicy.luau` | Listes fermées remboursable / non (§ 36, `R-CO-74/75`) | 6 |
+
+> **Sous-ensembles `P0`.** La Spec 2 (`P0`, scripté) utilise des variantes simplifiées transitoires
+> `LootTableP0` / `DangerConfigP0` / `ScoreConstantsP0` pour ne pas se coupler au schéma complet avant
+> le moteur (`S2-06`, `S2-10`). À partir de `MVP-1` (Spec 3), le runtime migre vers les fichiers
+> unifiés ci-dessus ; les variantes `*P0` sont alors dépréciées.
+
+Toutes les valeurs `[À CALIBRER]` vivent ici, ajustables sans toucher au code logique.
+
+> **Amendement au doc cœur requis.** La Spec 5 introduit trois enums fermés absents de l'Annexe B
+> (`MechanismKind`, `HazardFamily`, `EnemyFamily`). Par `R-EN-52` / § 0.4, ajouter une valeur d'enum
+> est un amendement du doc. Ces ajouts (+ deux autres points) sont consignés dans
+> [`AMENDEMENTS-CORE-proposes.md`](./AMENDEMENTS-CORE-proposes.md) **pour ratification** avant d'être
+> repliés dans `EXPEDITION_CORE.md`. La source de vérité verrouillée n'est pas éditée unilatéralement.
 
 ### 4.2 Frontières entre unités
 
@@ -232,6 +251,22 @@ plan de chaque bloc pose un **jalon de test** pour le propriétaire.
 plan avant de passer au suivant. L'ordre de *construction du code* suit le plan maître : Fondations,
 puis Validateur (indépendant, prouvable), puis `P0` en parallèle du ressenti humain, etc. —
 conforme à `§ 58` avec le validateur avancé tôt car sans dépendance à un spike (`Annexe H.3`).
+
+### 8.1 Registre des fichiers de specs
+
+| # | Fichier (`docs/superpowers/specs/`) |
+|---|---|
+| 0 | `2026-08-02-architecture-fondations-design.md` (ce document) |
+| 1 | `2026-08-02-validateur-design.md` |
+| 2 | `2026-08-02-p0-carte-manuelle-design.md` |
+| 3 | `2026-08-02-mvp1-modele-etats-runtime-design.md` |
+| 4 | `2026-08-02-mvp2-atelier-design.md` |
+| 5 | `2026-08-02-contenu-3d-design.md` |
+| 6 | `2026-08-02-bibliotheque-competition-design.md` |
+| 7 | `2026-08-02-progression-meta-design.md` |
+| — | `AMENDEMENTS-CORE-proposes.md` (amendements au doc cœur, à ratifier) |
+
+Les plans d'implémentation correspondants vivent dans `docs/superpowers/plans/` (même préfixe de date).
 
 ## 9. Conventions de code
 
