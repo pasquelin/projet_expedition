@@ -10,6 +10,21 @@ local ReviveCore = require("@Shared/Core/ReviveCore")
 local DepositCore = require("@Shared/Core/DepositCore")
 local DangerCore = require("@Shared/Core/DangerCore")
 local ScoreCore = require("@Shared/Core/ScoreCore")
+local StatsCore = require("@Shared/Core/StatsCore")
+
+-- Config déterministe pour StatsCore (indépendante de [À CALIBRER]).
+local STATS_CFG = {
+	maxSpeed = 100,
+	maxEndurance = 100,
+	speedRegenPerSec = 10,
+	sprintDrainPerSec = 30,
+	enduranceRegenPerSec = 10,
+	carryDrainPerSec = 10,
+	carryRefWeight = 30,
+	speedItemAmount = 40,
+	enduranceItemAmount = 40,
+	orbRespawnSeconds = 6,
+}
 
 return function()
 	test.suite("ChargeCore (§4.2)", function()
@@ -125,6 +140,62 @@ return function()
 				result = "DEFEAT",
 			})
 			check.equal(defeat.total, 5000) -- le déposé compte
+		end)
+	end)
+
+	test.suite("StatsCore (§4.2bis, R-GD-83)", function()
+		test.case("barres pleines au départ + régen plafonnée au max", function()
+			check.equal(StatsCore.default(STATS_CFG).speed, 100)
+			local r = StatsCore.step(
+				{ speed = 100, endurance = 100 },
+				{ dt = 1, sprinting = false, carryKind = nil, carryWeight = 0 },
+				STATS_CFG
+			)
+			check.equal(r.stats.speed, 100) -- plafonné, jamais > max
+			check.is_true(r.canSprint)
+			check.is_true(r.canCarry)
+		end)
+		test.case("sprint draine la Vitesse (régen puis drain)", function()
+			local r = StatsCore.step(
+				{ speed = 50, endurance = 100 },
+				{ dt = 1, sprinting = true, carryKind = nil, carryWeight = 0 },
+				STATS_CFG
+			)
+			check.equal(r.stats.speed, 30) -- 50 +10 régen −30 sprint
+		end)
+		test.case("en portage HEAVY le sprint ne draine pas ; l'Endurance oui", function()
+			local r = StatsCore.step(
+				{ speed = 50, endurance = 100 },
+				{ dt = 1, sprinting = true, carryKind = "HEAVY", carryWeight = 30 },
+				STATS_CFG
+			)
+			check.equal(r.stats.speed, 60) -- +10 régen, pas de drain sprint
+			check.equal(r.stats.endurance, 90) -- +10 régen −10 portage (facteur 1)
+		end)
+		test.case("le drain d'Endurance croît avec le poids porté", function()
+			local r = StatsCore.step(
+				{ speed = 100, endurance = 100 },
+				{ dt = 1, sprinting = false, carryKind = "LIGHT", carryWeight = 60 },
+				STATS_CFG
+			)
+			check.equal(r.stats.endurance, 80) -- +10 régen −20 (facteur 2)
+		end)
+		test.case("épuisé en portant -> forceDrop et canCarry faux", function()
+			local r = StatsCore.step(
+				{ speed = 100, endurance = 5 },
+				{ dt = 1, sprinting = false, carryKind = "LIGHT", carryWeight = 60 },
+				STATS_CFG
+			)
+			check.equal(r.stats.endurance, 0) -- 5 +10 −20, borné à 0
+			check.is_true(r.forceDrop)
+			check.is_false(r.canCarry)
+		end)
+		test.case("addResource recharge et plafonne, sans muter la source", function()
+			local src = { speed = 80, endurance = 50 }
+			local out = StatsCore.addResource(src, "SPEED", 40, STATS_CFG)
+			check.equal(out.speed, 100) -- 80 +40 plafonné
+			check.equal(out.endurance, 50)
+			check.equal(src.speed, 80) -- source intacte (immutable)
 		end)
 	end)
 end

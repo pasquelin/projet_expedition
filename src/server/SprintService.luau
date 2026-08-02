@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 
 local SprintService = {}
@@ -17,14 +18,14 @@ function SprintService.start()
 			return
 		end
 		local active = typeof(payload) == "table" and payload.active == true
-		char:SetAttribute("Sprinting", active)
+		char:SetAttribute(Attr.Sprinting, active)
 		MovementAuthority.apply(char)
 	end)
 
 	-- Reset du sprint au spawn (attribut propre).
 	Players.PlayerAdded:Connect(function(player)
 		player.CharacterAdded:Connect(function(char)
-			char:SetAttribute("Sprinting", false)
+			char:SetAttribute(Attr.Sprinting, false)
 		end)
 	end)
 end

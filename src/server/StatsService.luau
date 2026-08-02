@@ -1,9 +1,10 @@
 --!strict
--- PROJET EXPEDITION — StatsService : autorité des barres Vitesse + Endurance (R-GD-83, amendement v2.1).
--- Vitesse : remonte, se vide au sprint ; sprint impossible à 0 (attribut CanSprint lu par
--- MovementAuthority). Endurance : remonte, se vide en portant (× poids) ; à 0, l'objet est lâché.
--- Consommables au contact (R-GD-84) : orbes taggées "ResourceOrb" -> rechargent la barre. Autorité
--- serveur (R-GD-19). Runtime : require par instance.
+-- PROJET EXPEDITION — StatsService : GLUE d'autorité des barres Vitesse + Endurance (R-GD-83, v2.1).
+-- Toute la RÈGLE vit dans StatsCore (pur, testé) ; ce service ne fait que lire/écrire les attributs du
+-- contrat (CharacterAttributes), diffuser les barres et déclencher le lâche forcé. Vitesse : remonte,
+-- se vide au sprint ; sprint impossible à 0 (CanSprint lu par MovementAuthority). Endurance : remonte,
+-- se vide en portant (× poids) ; à 0, l'objet est lâché. Consommables au contact (R-GD-84) : orbes
+-- taggées "ResourceOrb". Autorité serveur (R-GD-19). Runtime : require par instance.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -11,23 +12,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
+local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local StatsCore = require(ReplicatedStorage.Shared.Core.StatsCore)
+local GameTypes = require(ReplicatedStorage.Shared.Types.GameTypes)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local CarryService = require(script.Parent.CarryService)
 
 local StatsService = {}
 
-type Stats = { speed: number, endurance: number }
+type Stats = GameTypes.Stats
 local stats: { [Player]: Stats } = {}
 local sinceBroadcast = 0
-
-local function defaultStats(): Stats
-	return { speed = StatsConfig.maxSpeed, endurance = StatsConfig.maxEndurance }
-end
 
 local function get(player: Player): Stats
 	local s = stats[player]
 	if not s then
-		s = defaultStats()
+		s = StatsCore.default(StatsConfig)
 		stats[player] = s
 	end
 	return s
@@ -40,12 +40,7 @@ end
 
 -- Recharge une barre (item au contact). kind = "SPEED" | "ENDURANCE".
 function StatsService.addResource(player: Player, kind: string, amount: number)
-	local s = get(player)
-	if kind == "SPEED" then
-		s.speed = math.min(StatsConfig.maxSpeed, s.speed + amount)
-	elseif kind == "ENDURANCE" then
-		s.endurance = math.min(StatsConfig.maxEndurance, s.endurance + amount)
-	end
+	stats[player] = StatsCore.addResource(get(player), kind, amount, StatsConfig)
 	broadcast(player)
 end
 
@@ -55,47 +50,32 @@ local function step(dt: number)
 		if not char then
 			continue
 		end
-		local s = get(player)
-		local carryKind = char:GetAttribute("CarryKind") :: string?
-		local sprinting = char:GetAttribute("Sprinting") == true
-
-		-- Régénérations.
-		s.speed = math.min(StatsConfig.maxSpeed, s.speed + StatsConfig.speedRegenPerSec * dt)
-		s.endurance =
-			math.min(StatsConfig.maxEndurance, s.endurance + StatsConfig.enduranceRegenPerSec * dt)
-
-		-- Sprint -> consomme la Vitesse (sauf en portage HEAVY, où le sprint est de toute façon interdit).
-		if sprinting and carryKind ~= "HEAVY" then
-			s.speed = math.max(0, s.speed - StatsConfig.sprintDrainPerSec * dt)
-		end
-
-		-- Portage -> draine l'Endurance (× poids de l'objet / poids de référence).
-		if carryKind ~= nil then
-			local weight = (char:GetAttribute("CarryWeight") :: number?)
-				or StatsConfig.carryRefWeight
-			local factor = weight / StatsConfig.carryRefWeight
-			s.endurance = math.max(0, s.endurance - StatsConfig.carryDrainPerSec * factor * dt)
-		end
+		local result = StatsCore.step(get(player), {
+			dt = dt,
+			sprinting = char:GetAttribute(Attr.Sprinting) == true,
+			carryKind = char:GetAttribute(Attr.CarryKind) :: string?,
+			carryWeight = (char:GetAttribute(Attr.CarryWeight) :: number?)
+				or StatsConfig.carryRefWeight,
+		}, StatsConfig)
+		stats[player] = result.stats
 
 		-- Sprint impossible à 0 de Vitesse -> coupe le sprint (attribut lu par MovementAuthority).
-		local canSprint = s.speed > 0
-		if char:GetAttribute("CanSprint") ~= canSprint then
-			char:SetAttribute("CanSprint", canSprint)
-			if not canSprint then
-				char:SetAttribute("Sprinting", false)
+		-- Écrit seulement au basculement 0↔>0 : pas d'écriture par frame.
+		if char:GetAttribute(Attr.CanSprint) ~= result.canSprint then
+			char:SetAttribute(Attr.CanSprint, result.canSprint)
+			if not result.canSprint then
+				char:SetAttribute(Attr.Sprinting, false)
 			end
 			MovementAuthority.apply(char)
 		end
 
-		-- Porter impossible à 0 d'Endurance (R-GD-83) : attribut lu par CarryService.grab.
-		-- Écrit seulement au basculement 0↔>0 (comme CanSprint) : pas d'écriture par frame.
-		local canCarry = s.endurance > 0
-		if char:GetAttribute("CanCarry") ~= canCarry then
-			char:SetAttribute("CanCarry", canCarry)
+		-- Porter impossible à 0 d'Endurance (R-GD-83) : attribut lu par CarryService.grab, au basculement.
+		if char:GetAttribute(Attr.CanCarry) ~= result.canCarry then
+			char:SetAttribute(Attr.CanCarry, result.canCarry)
 		end
 
 		-- Épuisé en portant -> lâche forcé (R-GD-83).
-		if carryKind ~= nil and s.endurance <= 0 then
+		if result.forceDrop then
 			CarryService.drop(player)
 			Net.event("Notice"):FireClient(player, { text = "Épuisé — tu lâches l'objet !" })
 		end
@@ -112,12 +92,12 @@ local function step(dt: number)
 end
 
 function StatsService.start()
-	-- Init au spawn (barres pleines) + attribut CanSprint.
+	-- Init au spawn (barres pleines) + gates de départ.
 	local function bindPlayer(player: Player)
 		local function onChar(char: Model)
-			stats[player] = defaultStats()
-			char:SetAttribute("CanSprint", true)
-			char:SetAttribute("CanCarry", true)
+			stats[player] = StatsCore.default(StatsConfig)
+			char:SetAttribute(Attr.CanSprint, true)
+			char:SetAttribute(Attr.CanCarry, true)
 			broadcast(player)
 		end
 		if player.Character then

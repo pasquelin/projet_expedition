@@ -10,6 +10,7 @@ local ChargeCore = require(ReplicatedStorage.Shared.Core.ChargeCore)
 local ChargeTiers = require(ReplicatedStorage.Shared.Declarations.ChargeTiers)
 local MovementConfig = require(ReplicatedStorage.Shared.Declarations.MovementConfig)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
+local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 
 local MovementAuthority = {}
 
@@ -22,14 +23,14 @@ function MovementAuthority.apply(character: Instance)
 	end
 
 	-- Charge = poids de l'objet PORTÉ en main (R-GD-82). Léger -> aucun malus ; HEAVY -> malus dédié.
-	local carryWeight = (character:GetAttribute("CarryWeight") :: number?) or 0
+	local carryWeight = (character:GetAttribute(Attr.CarryWeight) :: number?) or 0
 	local info = ChargeCore.tierOf(carryWeight, ChargeTiers.capacityBase)
 	local mul = info.walkMul
 
-	local carryKind = character:GetAttribute("CarryKind") :: string?
+	local carryKind = character:GetAttribute(Attr.CarryKind) :: string?
 	local jumpBlocked = false
 	if carryKind == "HEAVY" then
-		local assisted = character:GetAttribute("CarryAssisted") == true
+		local assisted = character:GetAttribute(Attr.CarryAssisted) == true
 		mul = math.min(mul, if assisted then CarryConfig.duoWalkMul else CarryConfig.soloWalkMul)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
 	elseif carryKind == "DOWNED" then
@@ -38,8 +39,8 @@ function MovementAuthority.apply(character: Instance)
 
 	-- Sprint (R-GD-83) : bonus de vitesse tant que la Vitesse > 0 (CanSprint) ; interdit en portage HEAVY.
 	if carryKind ~= "HEAVY" then
-		local sprinting = character:GetAttribute("Sprinting") == true
-		local canSprint = character:GetAttribute("CanSprint") ~= false
+		local sprinting = character:GetAttribute(Attr.Sprinting) == true
+		local canSprint = character:GetAttribute(Attr.CanSprint) ~= false
 		if sprinting and canSprint then
 			mul *= MovementConfig.sprintMul
 		end

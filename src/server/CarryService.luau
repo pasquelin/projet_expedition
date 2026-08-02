@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
+local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 
 local CarryService = {}
 
@@ -46,9 +47,9 @@ local function clearCarryAttributes(char: Instance?)
 	if not char then
 		return
 	end
-	char:SetAttribute("CarryKind", nil)
-	char:SetAttribute("CarryAssisted", nil)
-	char:SetAttribute("CarryWeight", 0)
+	char:SetAttribute(Attr.CarryKind, nil)
+	char:SetAttribute(Attr.CarryAssisted, nil)
+	char:SetAttribute(Attr.CarryWeight, 0)
 	MovementAuthority.apply(char)
 end
 
@@ -105,7 +106,7 @@ local function grab(player: Player, part: BasePart)
 	if not char or not hrp then
 		return
 	end
-	if char:GetAttribute("CanCarry") == false then
+	if char:GetAttribute(Attr.CanCarry) == false then
 		Net.event("Notice"):FireClient(player, { text = "Trop épuisé pour porter." })
 		return
 	end
@@ -125,11 +126,11 @@ local function grab(player: Player, part: BasePart)
 
 	carriesByPlayer[player] = { part = part, weld = weld }
 	carrierByPart[part] = player
-	char:SetAttribute("CarryKind", if heavy then "HEAVY" else "LIGHT")
-	char:SetAttribute("CarryWeight", (part:GetAttribute("LootWeight") :: number?) or 0)
+	char:SetAttribute(Attr.CarryKind, if heavy then "HEAVY" else "LIGHT")
+	char:SetAttribute(Attr.CarryWeight, (part:GetAttribute("LootWeight") :: number?) or 0)
 	MovementAuthority.apply(char)
 	setCarryPromptEnabled(part, false) -- prompt masqué en portage ; lâcher au clavier (G / manette)
-	fireCarry(player, true, char:GetAttribute("CarryKind") :: string?, heavy)
+	fireCarry(player, true, char:GetAttribute(Attr.CarryKind) :: string?, heavy)
 
 	if class == "RELIC" then
 		for _, fn in ipairs(relicListeners) do

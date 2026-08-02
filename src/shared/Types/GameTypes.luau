@@ -40,4 +40,31 @@ export type ScoreBreakdown = {
 
 export type SecuredLoot = { total: number }
 
+-- Barres de ressources en course (R-GD-83, v2.1) : cœur pur StatsCore.
+export type Stats = { speed: number, endurance: number }
+export type StatsConfig = {
+	maxSpeed: number,
+	maxEndurance: number,
+	speedRegenPerSec: number,
+	sprintDrainPerSec: number,
+	enduranceRegenPerSec: number,
+	carryDrainPerSec: number,
+	carryRefWeight: number,
+	speedItemAmount: number,
+	enduranceItemAmount: number,
+	orbRespawnSeconds: number,
+}
+export type StatsInput = {
+	dt: number,
+	sprinting: boolean,
+	carryKind: string?, -- nil = mains libres ; "HEAVY" bloque le drain de sprint
+	carryWeight: number, -- poids de l'objet porté (× facteur de drain d'Endurance)
+}
+export type StatsStep = {
+	stats: Stats,
+	canSprint: boolean, -- Vitesse > 0
+	canCarry: boolean, -- Endurance > 0
+	forceDrop: boolean, -- portait ET Endurance épuisée -> lâche forcé
+}
+
 return {}
