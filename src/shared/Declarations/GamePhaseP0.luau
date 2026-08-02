@@ -1,10 +1,12 @@
 --!strict
--- PROJET EXPEDITION — Phases de partie P0 en DONNÉES (doc §3.2). 1 carte, scripté.
--- LOBBY (attente) -> EXPEDITION (run actif) -> COLLAPSE (Danger 5, repli) -> SCORING (écran de fin).
--- Zone PURE (data uniquement).
+-- PROJET EXPEDITION — Phases de partie (doc §3.1, enum FERMÉ R-EN-52). Le jeu DÉMARRE en PREPARATION
+-- (camp/équipement/briefing, 20-30 s, ligne 170 du CORE), PAS en EXPEDITION. LOADING est côté client
+-- (chargement). Zone PURE (data uniquement).
 return {
-	LOBBY = "LOBBY",
-	EXPEDITION = "EXPEDITION",
-	COLLAPSE = "COLLAPSE",
-	SCORING = "SCORING",
+	LOBBY = "LOBBY", -- attente, composition d'équipe
+	LOADING = "LOADING", -- chargement de la carte (< 5 s)
+	PREPARATION = "PREPARATION", -- camp, équipement, briefing — phase de départ
+	EXPEDITION = "EXPEDITION", -- cœur de partie, Danger 0->4
+	COLLAPSE = "COLLAPSE", -- Danger 5, le monument se referme
+	SCORING = "SCORING", -- résultat, classement
 }

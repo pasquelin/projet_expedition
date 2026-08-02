@@ -8,13 +8,23 @@ local Net = require(ReplicatedStorage.Shared.Net)
 
 local CarryHud = {}
 
-function CarryHud.start()
+local screenGui: ScreenGui? = nil
+
+function CarryHud.setVisible(visible: boolean)
+	if screenGui then
+		screenGui.Enabled = visible
+	end
+end
+
+function CarryHud.init()
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CarryHud"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
+	screenGui = gui
 
 	local label = Instance.new("TextLabel")
 	label.Name = "CarryLabel"

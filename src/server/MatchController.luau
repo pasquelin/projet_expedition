@@ -16,9 +16,9 @@ local currentPhase: Phase = GamePhaseP0.LOBBY
 local listeners: { Listener } = {}
 local started = false
 
--- Transitions autorisées (§3.2). Scripté, unidirectionnel : aucune boucle, aucun respawn de partie.
+-- Transitions autorisées (§3.1). Scripté, unidirectionnel : aucune boucle, aucun respawn de partie.
 local NEXT: { [Phase]: Phase } = {
-	[GamePhaseP0.LOBBY] = GamePhaseP0.EXPEDITION,
+	[GamePhaseP0.PREPARATION] = GamePhaseP0.EXPEDITION,
 	[GamePhaseP0.EXPEDITION] = GamePhaseP0.COLLAPSE,
 	[GamePhaseP0.COLLAPSE] = GamePhaseP0.SCORING,
 }
@@ -53,13 +53,13 @@ function MatchController.advance()
 	end
 end
 
--- Démarre la partie P0 (1 carte). LOBBY -> EXPEDITION : le run est actif dès le bootstrap (scripté).
+-- Démarre en PREPARATION (camp) : le joueur prépare/s'entraîne, puis lance l'expédition (§3.1).
 function MatchController.start()
 	if started then
 		return
 	end
 	started = true
-	MatchController.setPhase(GamePhaseP0.EXPEDITION)
+	MatchController.setPhase(GamePhaseP0.PREPARATION)
 end
 
 return MatchController

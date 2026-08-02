@@ -9,6 +9,15 @@ local Net = require(ReplicatedStorage.Shared.Net)
 
 local Hud = {}
 
+local screenGui: ScreenGui? = nil
+
+-- Masque/révèle le HUD (piloté par le menu : masqué tant qu'on n'a pas cliqué « Jouer »).
+function Hud.setVisible(visible: boolean)
+	if screenGui then
+		screenGui.Enabled = visible
+	end
+end
+
 local function makeLine(parent: Instance, order: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.LayoutOrder = order
@@ -23,13 +32,15 @@ local function makeLine(parent: Instance, order: number): TextLabel
 	return label
 end
 
-function Hud.start()
+function Hud.init()
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
+	gui.Enabled = false -- masqué jusqu'à « Jouer » (le menu le révèle)
 	gui.Parent = player:WaitForChild("PlayerGui")
+	screenGui = gui
 
 	-- Panneau haut-gauche.
 	local panel = Instance.new("Frame")

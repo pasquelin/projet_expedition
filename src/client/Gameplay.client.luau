@@ -1,8 +1,21 @@
 --!strict
--- PROJET EXPEDITION — Point d'entrée client gameplay : démarre les HUD/contrôleurs de jeu (distinct du
--- StartMenu). Un seul LocalScript pour ordonner le démarrage. Le client ne fait jamais autorité.
-local CarryHud = require(script.Parent.CarryHud)
+-- PROJET EXPEDITION — Point d'entrée client UNIQUE : construit les HUD (masqués) puis le menu, qui
+-- révèle/masque le HUD via callbacks (soit menu, soit jeu). Caméra Roblox par défaut. Le client ne fait
+-- jamais autorité.
 local Hud = require(script.Parent.Hud)
+local CarryHud = require(script.Parent.CarryHud)
+local StartMenu = require(script.Parent.StartMenu)
 
-Hud.start()
-CarryHud.start()
+Hud.init()
+CarryHud.init()
+
+StartMenu.init({
+	onPlay = function()
+		Hud.setVisible(true)
+		CarryHud.setVisible(true)
+	end,
+	onMenu = function()
+		Hud.setVisible(false)
+		CarryHud.setVisible(false)
+	end,
+})
