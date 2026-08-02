@@ -154,7 +154,7 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > (`/Users/pasquelin/Applications/roblox/projet_expedition`) — jeu d'extraction coopératif Roblox (Luau).
 >
 > ⛔ **OBLIGATION NON NÉGOCIABLE — AVANT TOUTE ACTION, TOUTE QUESTION, TOUT OUTIL :**
-> 1. Lis **INTÉGRALEMENT** `docs/EXPEDITION_CORE.md` — la **BIBLE** (source de vérité de design, **v2.1**,
+> 1. Lis **INTÉGRALEMENT** `docs/EXPEDITION_CORE.md` — la **BIBLE** (source de vérité de design, **v2.2**,
 >    enums **fermés** `R-EN-52`, éditée directement via §0.4 + changelog Annexe G).
 > 2. Lis **INTÉGRALEMENT** `CLAUDE.md` — conventions, architecture, commandes, garde-fous.
 >
@@ -163,20 +163,41 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > (`ETAT-ET-SUITE.md`) pour l'état exact. Les `docs/superpowers/specs/` et `plans/` sont **partiellement
 > obsolètes** (ancien P0 à sac/carte plate) : la vérité vit dans le **CORE + ETAT-ET-SUITE**.
 >
-> **Contexte** : gameplay **v2.1** câblé (carte ENTRAÎNEMENT `TrainingMap` à relief : portage universel
-> `R-GD-82`, barres Vitesse/Endurance `R-GD-83`, orbes au contact `R-GD-84`, dépôt par zone `R-GD-85`,
-> Danger→effondrement→score, caméra Roblox native, menu unique). Validateur ✅ (17 invariants, 95 tests).
-> Toolchain **rokit** (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci` (inclut le build),
-> **frktest** (pas jest-lua), **selene** par zone pure (`deny`).
+> **Contexte (tout commité, CI verte, 96 tests)** : Validateur ✅ (17 invariants, harnais 10 000 seeds).
+> Gameplay **v2.1** entièrement câblé dans le **bac à sable ENTRAÎNEMENT** (portage universel `R-GD-82`,
+> barres Vitesse/Endurance `R-GD-83`, orbes au contact `R-GD-84`, dépôt par zone `R-GD-85`, chute → BLESSÉ
+> → kits/réanimation `R-GD-16/17/48/74` → mort, Danger → effondrement → score ; caméra Roblox native, menu
+> unique). **Architecture « assets éditables » `R-RBX-15`** (CORE v2.2) : carte (`assets/maps/`, chargée
+> par `Models/MapLoader` ; l'ancien `TrainingMap` builder est **SUPPRIMÉ**), props (`assets/models/` +
+> `MapProps`), UI (`assets/ui/` + `UiTemplate`) — **tout éditable à la souris** ; **place d'atelier**
+> (`rojo build atelier.project.json --output atelier.rbxl`) ; guide `README.md` (catalogue des noms de
+> couture). Entrée serveur = `Main.server.luau`. Toolchain **rokit**
+> (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci` (inclut le build), **frktest** (pas
+> jest-lua), **selene** par zone pure (`deny`).
+>
+> **🎯 OBJECTIF DE LA SESSION : le MODE « JOUER » (le vrai jeu).** Le plus gros bloc. Boucle
+> `PREPARATION (camp) → EXPEDITION → COLLAPSE → SCORING` sur une **vraie carte DISTINCTE du bac à sable**
+> (construite à la main en asset éditable — `R-AT-03`, pas besoin du générateur), **no-respawn +
+> spectateur + extraction vraie** (`R-GD-16/45/58`), **mécanismes à géométrie** (vanne d'eau, porte 1-sens
+> `R-GD-28`, puits `DROP_ONLY` `R-GD-29`, fermeture « en arrière » au COLLAPSE `R-GD-23`), **tableaux de
+> score PHYSIQUES** (SurfaceGui dans le camp, `R-GD-60` — voulu par le propriétaire, PAS un HUD 2D), et
+> **MVP-1** = brancher le **validateur** sur cette carte (événements transactionnels validés, §22). Activer
+> le bouton « Jouer » (aujourd'hui désactivé).
+>
+> ⚠️ **Ne code pas d'emblée : c'est trop gros.** Commence par un **brainstorming** (skill Superpowers) pour
+> le **découper en tranches livrables** et produire un spec, puis attaque la 1ʳᵉ tranche — proposée :
+> **squelette de boucle de phases + carte minimale à la main + bouton « Jouer »**, avant d'empiler
+> mécanismes / spectateur / validateur. Le propriétaire tranche les priorités.
 >
 > **Pièges** : `darklua` n'efface pas sa sortie → le build nettoie `build/processed` (rebuild après tout
-> rename/delete) ; Studio ne recharge pas un `.rbxl` ouvert (fermer/rouvrir) ; `InventoryService` (sac)
-> **supprimé** en v2.1 ; live-sync `rojo serve` ne résout PAS `@Shared` (passer par `lune run tools/build`).
+> rename/delete) ; Studio ne recharge pas un `.rbxl` ouvert (fermer/rouvrir) ; live-sync `rojo serve` ne
+> résout PAS `@Shared` (passer par `lune run tools/build`) ; **le visuel vit en assets `.rbxmx` — ne le
+> reconstruis PAS en code** (`R-RBX-15` ; métadonnées appliquées PAR NOM au chargement, cf. `MapLoader`/
+> `MapProps`/`UiTemplate`) ; `InventoryService` (sac) supprimé en v2.1.
 >
 > **Respecte** : commits par tâche, `--!strict`, autorité serveur, cœurs purs testés / runtime en requires
-> instance, `lune run tools/ci` **vert** avant chaque commit. Le propriétaire teste le ressenti en Studio ;
-> toi tu livres et vérifies (CI + build). **Demande au propriétaire la priorité** (voir §7 « À faire »),
-> puis continue.
+> instance, `lune run tools/ci` **vert** avant chaque commit, citer les identifiants du CORE. Le
+> propriétaire teste le ressenti en Studio ; toi tu livres et vérifies (CI + build).
 
 ## 6bis. Ancien prompt (P0, conservé pour historique)
 
