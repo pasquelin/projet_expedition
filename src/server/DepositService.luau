@@ -1,56 +1,52 @@
 --!strict
--- PROJET EXPEDITION — DepositService : dépôt au camp (doc §5, R-GD-40). Le camp (pad jaune) sécurise le
--- butin porté : la statue HEAVY (versée + consommée) et/ou le sac léger. Irréversible, cumulatif, sans
--- delta de Danger (R-GD-21). Autorité serveur. Runtime : require par instance.
-local ProximityPromptService = game:GetService("ProximityPromptService")
+-- PROJET EXPEDITION — DepositService : dépôt au camp par ZONE (R-GD-85, amendement v2.1). Entrer dans
+-- la zone du pad (tag "DepositVolume") sécurise l'OBJET PORTÉ (portage universel R-GD-82) : valeur
+-- versée au sécurisé, objet consommé. Irréversible, cumulatif, sans delta de Danger (R-GD-21).
+-- Autorité serveur. Runtime : require par instance.
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local SecuredStore = require(script.Parent.SecuredStore)
 local CarryService = require(script.Parent.CarryService)
-local InventoryService = require(script.Parent.InventoryService)
 
 local DepositService = {}
 
--- Sécurise TOUT ce que le joueur porte (statue HEAVY consommée + sac vidé). Réutilisé par
--- l'extraction (R-GD-06 : le porté est versé au sécurisé). Retourne true si quelque chose a été sécurisé.
+-- Sécurise l'objet porté (statue ou léger). Réutilisé par l'extraction (R-GD-06). true si sécurisé.
 function DepositService.secure(player: Player): boolean
-	local securedAny = false
-
-	-- 1. Statue HEAVY portée -> sécurisée + consommée.
 	local carried = CarryService.getCarriedPart(player)
-	if carried then
-		local value = (carried:GetAttribute("LootValue") :: number?) or 0
-		local part = CarryService.consume(player)
-		if part then
-			part:Destroy()
-		end
-		SecuredStore.add(value)
-		securedAny = true
-		Net.event("Notice"):FireClient(player, { text = "Statue sécurisée ! (+" .. value .. ")" })
+	if not carried then
+		return false
 	end
-
-	-- 2. Sac léger -> sécurisé (vidé).
-	local bagValue = InventoryService.bagValue(player)
-	if bagValue > 0 then
-		InventoryService.clearBag(player)
-		SecuredStore.add(bagValue)
-		securedAny = true
-		Net.event("Notice"):FireClient(player, { text = "Butin sécurisé (+" .. bagValue .. ")" })
+	local value = (carried:GetAttribute("LootValue") :: number?) or 0
+	local part = CarryService.consume(player)
+	if part then
+		part:Destroy()
 	end
-
-	return securedAny
+	SecuredStore.add(value)
+	Net.event("Notice"):FireClient(player, { text = "Sécurisé ! (+" .. value .. ")" })
+	return true
 end
 
 function DepositService.start()
-	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
-		if prompt.Name ~= "DepositPrompt" then
+	-- Dépôt par contact avec la zone (pas de bouton, R-GD-85).
+	local function bindVolume(volume: Instance)
+		if not volume:IsA("BasePart") then
 			return
 		end
-		if not DepositService.secure(player) then
-			Net.event("Notice"):FireClient(player, { text = "Rien à déposer." })
-		end
-	end)
+		volume.Touched:Connect(function(hit: BasePart)
+			local character = hit.Parent
+			local player = character and Players:GetPlayerFromCharacter(character)
+			if player and CarryService.isCarrying(player) then
+				DepositService.secure(player)
+			end
+		end)
+	end
+	for _, volume in ipairs(CollectionService:GetTagged("DepositVolume")) do
+		bindVolume(volume)
+	end
+	CollectionService:GetInstanceAddedSignal("DepositVolume"):Connect(bindVolume)
 end
 
 return DepositService

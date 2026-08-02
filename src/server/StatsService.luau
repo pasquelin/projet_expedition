@@ -85,6 +85,9 @@ local function step(dt: number)
 			MovementAuthority.apply(char)
 		end
 
+		-- Porter impossible à 0 d'Endurance (R-GD-83) : attribut lu par CarryService.grab.
+		char:SetAttribute("CanCarry", s.endurance > 0)
+
 		-- Épuisé en portant -> lâche forcé (R-GD-83).
 		if carryKind ~= nil and s.endurance <= 0 then
 			CarryService.drop(player)
@@ -109,6 +112,7 @@ function StatsService.start()
 			stats[player] =
 				{ speed = StatsConfigP0.maxSpeed, endurance = StatsConfigP0.maxEndurance }
 			char:SetAttribute("CanSprint", true)
+			char:SetAttribute("CanCarry", true)
 			broadcast(player)
 		end
 		if player.Character then

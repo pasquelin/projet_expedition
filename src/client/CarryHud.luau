@@ -42,10 +42,13 @@ function CarryHud.init()
 
 	Net.event("Carry").OnClientEvent:Connect(function(payload: { carrying: boolean, kind: string? })
 		if payload.carrying and payload.kind == "HEAVY" then
-			label.Text = "🗿 Statue portée (2 mains) — [G] / [X manette] pour lâcher"
+			label.Text = "🗿 Objet lourd porté (2 mains) — [G] / [X manette] pour lâcher"
 			label.Visible = true
 		elseif payload.carrying and payload.kind == "DOWNED" then
 			label.Text = "🧑 Coéquipier porté — [G] / [X manette] pour lâcher"
+			label.Visible = true
+		elseif payload.carrying then
+			label.Text = "📦 Objet porté — [G] / [X manette] pour lâcher"
 			label.Visible = true
 		else
 			label.Visible = false

@@ -78,7 +78,7 @@ function StartMenu.init(callbacks: Callbacks)
 
 	local mainCol = new("Frame", {
 		Name = "MainCol",
-		Size = UDim2.fromOffset(280, 60),
+		Size = UDim2.fromOffset(280, 130),
 		Position = UDim2.fromScale(0.5, 0.55),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
@@ -91,16 +91,22 @@ function StartMenu.init(callbacks: Callbacks)
 	}) :: Frame
 	mainCol.Parent = root
 
-	-- Un seul bouton : Jouer. Caméra + sensibilité + axe Y = réglages Roblox natifs (Échap) — pas de
-	-- réglages caméra in-game (plus de caméra custom).
-	local playBtn = button("Jouer", 1)
+	-- « Entraînement » = bac à sable (la seule carte pour l'instant). « Jouer » (jeu réel :
+	-- PREPARATION -> EXPEDITION) viendra plus tard. Caméra/sensibilité/axe Y = réglages Roblox natifs (Échap).
+	local trainBtn = button("Entraînement", 1)
+	trainBtn.Parent = mainCol
+	local playBtn = button("Jouer (bientôt)", 2)
+	playBtn.Active = false
+	playBtn.AutoButtonColor = false
+	playBtn.BackgroundColor3 = Color3.fromRGB(35, 37, 44)
+	playBtn.TextColor3 = Color3.fromRGB(120, 120, 130)
 	playBtn.Parent = mainCol
 
 	local function closeMenu()
 		root.Visible = false
 		GuiService.SelectedObject = nil
 		controls:Enable()
-		callbacks.onPlay() -- révèle le HUD
+		callbacks.onPlay() -- révèle le HUD (entre dans l'entraînement)
 	end
 
 	local function openMenu()
@@ -108,11 +114,11 @@ function StartMenu.init(callbacks: Callbacks)
 		root.Visible = true
 		mainCol.Visible = true
 		title.Visible = true
-		GuiService.SelectedObject = playBtn
+		GuiService.SelectedObject = trainBtn
 		callbacks.onMenu() -- masque le HUD
 	end
 
-	playBtn.Activated:Connect(closeMenu)
+	trainBtn.Activated:Connect(closeMenu)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

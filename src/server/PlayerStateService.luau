@@ -12,7 +12,6 @@ local PlayerStateCore = require(ReplicatedStorage.Shared.P0Core.PlayerStateCore)
 local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
-local InventoryService = require(script.Parent.InventoryService)
 
 local PlayerStateService = {}
 
@@ -49,8 +48,7 @@ local function applyDeath(player: Player)
 	if rec.status == "DEAD" or rec.status == "SPECTATING" or rec.status == "EXTRACTED" then
 		return
 	end
-	CarryService.drop(player)
-	InventoryService.clearBag(player)
+	CarryService.drop(player) -- l'objet porté retombe au sol (R-GD-82 ; plus de sac)
 	records[player] = PlayerStateCore.transition(rec, "DIED", 0)
 	deaths += 1
 	broadcast(player)

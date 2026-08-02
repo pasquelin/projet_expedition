@@ -14,7 +14,7 @@ local DangerCore = require(ReplicatedStorage.Shared.P0Core.DangerCore)
 local DangerConfigP0 = require(ReplicatedStorage.Shared.Declarations.DangerConfigP0)
 local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
 local MatchController = require(script.Parent.MatchController)
-local InventoryService = require(script.Parent.InventoryService)
+local CarryService = require(script.Parent.CarryService)
 
 local DangerDirector = {}
 
@@ -60,7 +60,8 @@ end
 function DangerDirector.start()
 	broadcast(0)
 
-	InventoryService.onRelicPicked(function()
+	-- Prendre une relique (portage universel R-GD-82) réveille le Danger (R-GD-22).
+	CarryService.onRelicGrabbed(function()
 		Net.event("Notice"):FireAllClients({ text = "La relique s'éveille — le Danger monte !" })
 		DangerDirector.impulse(DangerConfigP0.relicImpulse)
 	end)

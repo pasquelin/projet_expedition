@@ -21,9 +21,13 @@ type Carry = { part: BasePart, weld: WeldConstraint }
 local carriesByPlayer: { [Player]: Carry } = {}
 local carrierByPart: { [BasePart]: Player } = {}
 
-local function gripCFrame(): CFrame
-	local o = CarryConfigP0.gripOffset
-	return CFrame.new(o.x, o.y, o.z)
+-- Offset de prise : HEAVY tenu selon la config (devant/haut) ; objet léger tenu devant, calé sur sa taille.
+local function gripCFrame(part: BasePart, heavy: boolean): CFrame
+	if heavy then
+		local o = CarryConfigP0.gripOffset
+		return CFrame.new(o.x, o.y, o.z)
+	end
+	return CFrame.new(0, 0.2, -(part.Size.Z / 2 + 1.5))
 end
 
 -- Pendant le portage, on MASQUE le prompt collé à la statue (illisible en main) ; le lâcher se fait au
@@ -65,7 +69,14 @@ function CarryService.drop(player: Player)
 	Net.event("Carry"):FireClient(player, { carrying = false, kind = nil, twoHanded = false })
 end
 
--- Prise : positionne la statue devant le porteur puis weld ; deux mains prises ; malus de vitesse.
+-- Hook : appelé quand un joueur prend un objet de classe RELIC (DangerDirector arme l'impulsion, R-GD-22).
+local relicListeners: { (player: Player) -> () } = {}
+function CarryService.onRelicGrabbed(fn: (player: Player) -> ())
+	table.insert(relicListeners, fn)
+end
+
+-- Prise UNIVERSELLE (R-GD-82) : tout objet se porte en main (un à la fois). HEAVY = 2 mains + malus ;
+-- léger = 1 main. Interdit si épuisé (Endurance 0, attribut CanCarry posé par StatsService).
 local function grab(player: Player, part: BasePart)
 	if carriesByPlayer[player] or carrierByPart[part] then
 		return -- mains déjà prises, ou objet déjà porté
@@ -75,11 +86,18 @@ local function grab(player: Player, part: BasePart)
 	if not char or not hrp then
 		return
 	end
+	if char:GetAttribute("CanCarry") == false then
+		Net.event("Notice"):FireClient(player, { text = "Trop épuisé pour porter." })
+		return
+	end
+
+	local class = part:GetAttribute("LootClass") :: string?
+	local heavy = class == "HEAVY"
 
 	part.Anchored = false
 	part.CanCollide = false
 	part.Massless = true -- ne perturbe pas la physique du porteur
-	part.CFrame = hrp.CFrame * gripCFrame()
+	part.CFrame = hrp.CFrame * gripCFrame(part, heavy)
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = hrp
@@ -88,11 +106,20 @@ local function grab(player: Player, part: BasePart)
 
 	carriesByPlayer[player] = { part = part, weld = weld }
 	carrierByPart[part] = player
-	char:SetAttribute("CarryKind", "HEAVY")
+	char:SetAttribute("CarryKind", if heavy then "HEAVY" else "LIGHT")
 	char:SetAttribute("CarryWeight", (part:GetAttribute("LootWeight") :: number?) or 0)
 	MovementAuthority.apply(char)
 	setCarryPromptEnabled(part, false) -- prompt masqué en portage ; lâcher au clavier (G / manette)
-	Net.event("Carry"):FireClient(player, { carrying = true, kind = "HEAVY", twoHanded = true })
+	Net.event("Carry"):FireClient(
+		player,
+		{ carrying = true, kind = char:GetAttribute("CarryKind"), twoHanded = heavy }
+	)
+
+	if class == "RELIC" then
+		for _, fn in ipairs(relicListeners) do
+			fn(player)
+		end
+	end
 end
 
 -- L'objet HEAVY courant porté par ce joueur (pour DepositService/ExtractionService/puits). nil sinon.
