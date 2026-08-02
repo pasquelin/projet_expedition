@@ -265,6 +265,49 @@ function TrainingMap.build(parent: Instance): Model
 	)
 	sign(model, "ASCENSEUR", Vector3.new(-40, 3, -44), Color3.fromRGB(170, 190, 210))
 
+	-- Station CHUTE (R-GD-57) : tour à gravir pour tester les dégâts de chute -> BLESSÉ. Les autres
+	-- points hauts (16) sont sous le seuil létal ; il faut ~40 pour vider la Vie (safeFallStuds 12).
+	plate(
+		model,
+		"FallTowerBase",
+		Vector3.new(75, 0.2, -30),
+		Vector3.new(18, 0.4, 18),
+		Color3.fromRGB(112, 100, 100)
+	)
+	local fallLadder = Instance.new("TrussPart")
+	fallLadder.Name = "FallLadder"
+	fallLadder.Anchored = true
+	fallLadder.Size = Vector3.new(2, 40, 2)
+	fallLadder.CFrame = CFrame.new(75, 20, -24)
+	fallLadder.Color = Color3.fromRGB(150, 120, 120)
+	fallLadder.Parent = model
+	plate(
+		model,
+		"FallLedgeMid",
+		Vector3.new(75, 22, -30),
+		Vector3.new(12, 1, 12),
+		Color3.fromRGB(122, 108, 108)
+	)
+	sign(
+		model,
+		"CHUTE MODÉRÉE (~22) — saute",
+		Vector3.new(75, 25, -30),
+		Color3.fromRGB(235, 185, 120)
+	)
+	plate(
+		model,
+		"FallTop",
+		Vector3.new(75, 40, -30),
+		Vector3.new(14, 1, 14),
+		Color3.fromRGB(132, 108, 108)
+	)
+	sign(
+		model,
+		"SAUTE ICI → BLESSÉ (chute)",
+		Vector3.new(75, 43, -30),
+		Color3.fromRGB(240, 120, 120)
+	)
+
 	sign(
 		model,
 		"ENTRAÎNEMENT — teste chaque mécanique",
