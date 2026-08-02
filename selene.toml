@@ -7,5 +7,6 @@ exclude = [
 	"DevPackages/**",
 	"ServerPackages/**",
 	"src/shared/Validator/**",
+	"src/shared/Declarations/**",
 	"src/atelier/**",
 ]
