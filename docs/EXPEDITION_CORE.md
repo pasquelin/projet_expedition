@@ -1,6 +1,7 @@
 # PROJET EXPEDITION — Document Cœur
 
-> **Statut :** `v2.0` — **Parties I, II, IV, VI, VII : VERROUILLÉES** · **Parties III et V : STABILISÉES**
+> **Statut :** `v2.1` — **Parties I, II, IV, VI, VII : VERROUILLÉES** · **Parties III et V : STABILISÉES**
+> _(v2.1 : amendements gameplay playtest — portage universel + ressources Vitesse/Endurance, Annexe G)_
 > **Nom de code :** `EXPEDITION` (nom commercial non arrêté — `Q-01`)
 > **Plateforme :** Roblox — Luau
 > **Date :** 2 août 2026
@@ -250,33 +251,66 @@ Valeurs de départ `[À CALIBRER]` :
 
 `R-GD-09` — Une expédition compte **3 à 4 joueurs**. Le jeu DOIT rester terminable en solo, avec un score maximal atteignable plus faible.
 
-### 4.2 Charge
+### 4.2 Charge, portage et ressources `[amendé v2.1 — Annexe G]`
 
-`R-GD-10` — La charge se mesure **en poids uniquement**, pas en emplacements.
+> **v2.1 (playtest).** Le modèle « sac à capacité de poids » est remplacé par le **portage universel
+> en main** (un objet à la fois, `R-GD-82`) couplé à deux **ressources en course** — **Vitesse** et
+> **Endurance** (`R-GD-83`). Le poids n'est plus un budget de sac : c'est le **coût, en vitesse et en
+> endurance, de l'objet porté**.
 
-`R-GD-11` — Capacité de base : **100 unités** `[À CALIBRER]`.
+`R-GD-10` `[amendé v2.1]` — La charge est le **poids de l'objet porté en main** (un seul à la fois,
+`R-GD-82`). Elle grève la **vitesse** et **draine l'Endurance** proportionnellement à ce poids.
 
-| Charge | Effet |
+`R-GD-11` `[déprécié v2.1 → R-GD-83]` — *La capacité de sac en poids est remplacée par la barre
+d'Endurance (Annexe I).*
+
+Effet du poids porté sur la vitesse `[À CALIBRER]` :
+
+| Poids porté | Effet vitesse |
 |---|---|
-| 0 – 40 % | Aucun |
-| 40 – 70 % | Vitesse −15 %, endurance réduite |
-| 70 – 100 % | Vitesse −35 %, sprint et escalade impossibles |
-| > 100 % | Ramassage refusé |
+| Léger | Aucun / faible |
+| Moyen | Vitesse réduite |
+| Lourd (`HEAVY`) | Vitesse −35 %, **sprint et escalade impossibles** |
 
-`R-GD-12` — Les paliers DOIVENT être affichés en clair. Le joueur ne doit jamais découvrir son palier par surprise.
+`R-GD-12` `[amendé v2.1]` — L'état de charge et les **trois barres** (Vie, Vitesse, Endurance) DOIVENT
+être affichés **en clair**. Le joueur ne doit jamais découvrir son état par surprise.
+
+### 4.2bis Portage universel et ressources `[nouveau v2.1]`
+
+`R-GD-82` — **Portage universel.** Tout objet de butin (`LIGHT`/`MEDIUM`/`HEAVY`/`RELIC`) se **porte en
+main**, **un objet à la fois**, pris par une **action maintenue**, **lâchable** à tout moment. Il n'y a
+plus de sac : la logistique des allers-retours vient de ce qu'un objet occupe les mains et coûte de
+l'Endurance. `HEAVY` conserve ses restrictions (deux mains, escalade/nage interdites, `R-GD-13`).
+
+`R-GD-83` — **Deux ressources en course** (0-100 `[À CALIBRER]`), en plus de la Vie :
+- **Vitesse** — le **sprint** la consomme ; elle remonte avec le temps et via des **items de vitesse**.
+  Sprint impossible à 0.
+- **Endurance** — remonte au repos et via des **items d'endurance** ; **se vide en portant** (× poids
+  de l'objet). Porter impossible à 0 ; l'objet est **lâché** si l'Endurance tombe à 0 en portant.
+
+Ces ressources sont **en course uniquement** et ne violent pas `R-GD-65` (aucune progression méta ne
+les modifie).
+
+`R-GD-84` — **Consommables au contact.** Les items de vitesse/endurance se ramassent **en passant
+dessus** (contact, sans action) ; le **butin**, lui, se prend par **action maintenue** (`R-GD-82`).
+
+`R-GD-85` — **Dépôt par zone.** Déposer se fait en **entrant dans la zone du camp** (sans action) ;
+l'**extraction** reste une **action maintenue**, volontaire et irréversible (`R-GD-45` inchangé).
 
 ### 4.3 Classes de butin
 
 `R-GD-13` — Quatre classes, dont **une seule** contraint le graphe porteur :
 
-| Classe | Rangement | Contraintes | Exemples |
+| Classe | Portage `[amendé v2.1]` | Contraintes | Exemples |
 |---|---|---|---|
-| `LIGHT` | Sac | Aucune | Pièces, bijoux, gemmes |
-| `MEDIUM` | Sac | Poids élevé | Masques, statuettes |
+| `LIGHT` | Porté en main (1 objet) | Aucune | Pièces, bijoux, gemmes |
+| `MEDIUM` | Porté en main (1 objet) | Poids élevé (endurance) | Masques, statuettes |
 | `HEAVY` | **Porté à deux mains** | Escalade, nage, grappin, tyrolienne **interdits** | Statue, coffre, sarcophage |
-| `RELIC` | Sac | Augmente fortement le Danger à la prise | Reliques uniques |
+| `RELIC` | Porté en main (1 objet) | Augmente fortement le Danger à la prise | Reliques uniques |
 
-`R-GD-14` — Un objet `HEAVY` **n'entre jamais dans le sac**. Il occupe les deux mains, peut être lâché à tout moment, et définit à lui seul le graphe porteur (§ 20).
+`R-GD-14` `[amendé v2.1]` — Tout objet se porte **en main**, un seul à la fois (`R-GD-82`). Un objet
+`HEAVY` occupe **les deux mains** (les autres, une), peut être lâché à tout moment, et définit à lui
+seul le graphe porteur (§ 20).
 
 `R-GD-15` — Le portage à deux est un **bonus, jamais un verrou** : il supprime le malus de vitesse. Aucun contenu ne DOIT être rendu inaccessible en solo.
 
@@ -2517,6 +2551,7 @@ RC-PLACEMENT-INCOMPLETE
 
 | Version | Date | Modification |
 |---|---|---|
+| `2.1` | 2026-08-02 | **Amendements de gameplay (playtest PREPARATION).** (1) **Portage universel** (`R-GD-82`) : tout objet se porte en main, un à la fois, action maintenue ; suppression du sac (`R-GD-11` déprécié, `R-GD-10/13/14` amendés). (2) **Deux ressources en course** Vitesse + Endurance (`R-GD-83`) : le sprint consomme la Vitesse, le portage draine l'Endurance ; trois barres HUD avec la Vie (`R-GD-12` amendé). (3) **Consommables au contact** vs butin à l'action maintenue (`R-GD-84`). (4) **Dépôt par zone**, extraction toujours maintenue (`R-GD-85`, `R-GD-45` inchangé). (5) Carte à relief. Aucun invariant, contrat de module ni contrat de validateur modifié (§ 0.4 pt 3 : pas de refonte majeure). Décidé par le propriétaire. |
 | `2.0` | 2026-08-02 | **Refonte majeure.** (1) **Le générateur devient un outil de production hors ligne** (`D-43`) : nouvelle Partie III « L'atelier », suppression de la génération runtime, versionnage des cartes (`D-46`), revalidation obligatoire après retouche (`D-45`), atelier en Luau hors ligne (`D-44`). (2) **Fusion** du contrat technique du validateur, désormais Partie VI. (3) **Réordonnancement du plan** autour de `P0`, prototype de plaisir sans moteur (`D-47`). (4) **Intégration des retours produit** : progression méta et musée des reliques (`D-48`), variation interne du thème (`D-49`), avertissement obligatoire avant toute mort (`D-50`), onboarding et confort du spectateur (§ 14), lisibilité du score et plafonnement du bonus de temps (§ 15), positionnement et identité affichée (§ 1.3). (5) `FREE` devient une bibliothèque cumulative de cartes relues plutôt qu'un flux de seeds aléatoires. Règles dépréciées en Annexe I. |
 | `1.3` | 2026-08-02 | Verrouillage par parties. Consommation et remboursement des tentatives (`D-39`). Boussole (`D-40`). Cycle UTC (`D-41`). |
 | `1.2` | 2026-08-02 | Passe d'audit : extraction volontaire, butin déposé survivant à la défaite, formule de points recalée, pool de 30 tentatives, `MAX_REACHABLE_STATES`, classement centré joueur, rôles hors V1. |
@@ -2558,6 +2593,7 @@ RC-PLACEMENT-INCOMPLETE
 
 | ID | Règle | Motif |
 |---|---|---|
+| `R-GD-11` (v2.0) | « Capacité de sac de base : 100 unités » | Déprécié v2.1 : plus de sac (portage universel `R-GD-82`) ; la contrainte passe à la barre d'Endurance (`R-GD-83`). |
 | `R-GD-05` (v1) | « La phase `GENERATION` DOIT être terminée avant l'arrivée du premier joueur » | Reformulée : il n'y a plus de génération runtime (`D-43`). |
 | `R-EN-08` | « Le générateur résout un problème sous contraintes et a le droit d'échouer » | Absorbée par `R-AT-09` : l'échec n'est plus un risque, c'est du temps machine. |
 | `R-EN-45` | Plafond de relances + graphe de repli simplifié | Sans objet hors ligne (`R-AT-10`). |
