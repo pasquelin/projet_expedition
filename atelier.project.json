@@ -8,6 +8,7 @@
 				"StreamingEnabled": false
 			},
 			"Entrainement": { "$path": "assets/maps/Entrainement.rbxmx" },
+			"Jouer": { "$path": "assets/maps/Jouer.rbxmx" },
 			"Palette": { "$path": "assets/models" }
 		},
 		"StarterGui": {
