@@ -302,7 +302,7 @@ function TrainingMap.build(parent: Instance): Model
 		Vector3.new(12, 0.4, 12),
 		Color3.fromRGB(112, 104, 100)
 	)
-	truss(model, "FallLadderMid", Vector3.new(55, 0, -24), 22)
+	truss(model, "FallLadderMid", Vector3.new(55, 0, -24), 24) -- dépasse ~1.5 la plateforme (remontage facile)
 	plate(
 		model,
 		"FallTopMid",
@@ -325,7 +325,7 @@ function TrainingMap.build(parent: Instance): Model
 		Vector3.new(16, 0.4, 16),
 		Color3.fromRGB(112, 100, 100)
 	)
-	truss(model, "FallLadderTop", Vector3.new(85, 0, -24), 40)
+	truss(model, "FallLadderTop", Vector3.new(85, 0, -24), 42) -- dépasse ~1.5 la plateforme (remontage facile)
 	plate(
 		model,
 		"FallTop",
