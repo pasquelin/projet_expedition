@@ -28,16 +28,19 @@ local function applySeam(root: Instance)
 			MapProps.applyExtractPad(inst)
 		elseif name == "ElevatorCar" then
 			MapProps.applyElevator(inst)
+		elseif name == "StartPad" then
+			MapProps.applyStartPad(inst)
 		end
 	end
 end
 
--- Clone l'asset de la carte ENTRAÎNEMENT dans `parent` et applique la couture. Renvoie le Model.
-function MapLoader.load(parent: Instance): Model
+-- Clone l'asset `mapName` (assets/maps/<mapName>.rbxmx) dans `parent`, le renomme `worldName`, applique
+-- la couture par nom, renvoie le Model. Une seule source de chargement pour toute carte (⛔ zéro duplication).
+function MapLoader.load(parent: Instance, mapName: string, worldName: string): Model
 	local maps = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Maps")
-	local template = maps:WaitForChild("Entrainement")
+	local template = maps:WaitForChild(mapName)
 	local map = template:Clone() :: Model
-	map.Name = "Training"
+	map.Name = worldName
 	applySeam(map)
 	map.Parent = parent
 	return map

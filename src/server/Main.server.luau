@@ -33,7 +33,7 @@ Net.init()
 -- 2. Carte ENTRAÎNEMENT : clonée depuis l'asset éditable assets/maps/Entrainement.rbxmx (R-RBX-15), la
 -- couture (tags/attributs/prompts) est (ré)appliquée par nom au chargement. Les services lient les
 -- instances nommées/taggées, jamais la géométrie.
-MapLoader.load(Workspace)
+MapLoader.load(Workspace, "Entrainement", "Training")
 
 -- 3. Systèmes.
 MatchController.start()

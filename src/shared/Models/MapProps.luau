@@ -56,6 +56,15 @@ function MapProps.applyExtractPad(part: BasePart)
 	)
 end
 
+-- Pad de lancement d'expédition (B-03) : prompt maintenu, lu par PlayLoop (PREPARATION -> EXPEDITION).
+function MapProps.applyStartPad(part: BasePart)
+	Prompt.attach(part, {
+		name = "StartPrompt",
+		actionText = "Lancer l'expédition (maintenir)",
+		objectText = "Départ",
+	})
+end
+
 -- Cabine d'ascenseur (T-03) : bornes basse/haute (défaut de secours si l'asset ne les porte pas) + prompt.
 function MapProps.applyElevator(part: BasePart)
 	if part:GetAttribute("LowY") == nil then
