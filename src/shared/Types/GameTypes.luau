@@ -40,6 +40,14 @@ export type ScoreBreakdown = {
 
 export type SecuredLoot = { total: number }
 
+-- Santé & dégâts (R-GD-16/57, §4.4). Cœur pur DamageCore ; source V1 = chute.
+export type HealthConfig = {
+	maxHealth: number,
+	safeFallStuds: number, -- chute en dessous : aucun dégât (R-GD-56/57)
+	damagePerStud: number, -- au-delà : dégâts par stud
+	downedCrawlMul: number, -- vitesse en BLESSÉ (le joueur rampe, §4.4)
+}
+
 -- Barres de ressources en course (R-GD-83, v2.1) : cœur pur StatsCore.
 export type Stats = { speed: number, endurance: number }
 export type StatsConfig = {

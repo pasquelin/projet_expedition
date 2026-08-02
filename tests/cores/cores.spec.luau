@@ -11,6 +11,15 @@ local DepositCore = require("@Shared/Core/DepositCore")
 local DangerCore = require("@Shared/Core/DangerCore")
 local ScoreCore = require("@Shared/Core/ScoreCore")
 local StatsCore = require("@Shared/Core/StatsCore")
+local DamageCore = require("@Shared/Core/DamageCore")
+
+-- Config déterministe pour DamageCore.
+local HEALTH_CFG = {
+	maxHealth = 100,
+	safeFallStuds = 10,
+	damagePerStud = 5,
+	downedCrawlMul = 0.35,
+}
 
 -- Config déterministe pour StatsCore (indépendante de [À CALIBRER]).
 local STATS_CFG = {
@@ -196,6 +205,19 @@ return function()
 			check.equal(out.speed, 100) -- 80 +40 plafonné
 			check.equal(out.endurance, 50)
 			check.equal(src.speed, 80) -- source intacte (immutable)
+		end)
+	end)
+
+	test.suite("DamageCore (§4.4, R-GD-57)", function()
+		test.case("chute sous le seuil sûr : aucun dégât", function()
+			check.equal(DamageCore.fallDamage(10, HEALTH_CFG), 0) -- pile au seuil
+			check.equal(DamageCore.fallDamage(4, HEALTH_CFG), 0)
+		end)
+		test.case("chute au-delà du seuil : dégâts proportionnels", function()
+			check.equal(DamageCore.fallDamage(16, HEALTH_CFG), 30) -- (16−10)×5
+		end)
+		test.case("dégâts bornés à la Vie max (chute mortelle)", function()
+			check.equal(DamageCore.fallDamage(1000, HEALTH_CFG), 100)
 		end)
 	end)
 end
