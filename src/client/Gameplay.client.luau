@@ -6,10 +6,12 @@ local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
 local StartMenu = require(script.Parent.StartMenu)
 local Inputs = require(script.Parent.Inputs)
+local SpectatorController = require(script.Parent.SpectatorController)
 
 Hud.init()
 CarryHud.init()
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
+SpectatorController.init() -- spectateur minimal (mode Jouer, R-GD-58)
 
 StartMenu.init({
 	onPlay = function()
