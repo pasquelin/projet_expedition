@@ -6,7 +6,8 @@
 			"Shared": { "$path": "build/processed/shared" },
 			"Assets": {
 				"$className": "Folder",
-				"Models": { "$path": "assets/models" }
+				"Models": { "$path": "assets/models" },
+				"Maps": { "$path": "assets/maps" }
 			}
 		},
 		"ServerScriptService": {

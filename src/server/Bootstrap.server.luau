@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local TrainingMap = require(ReplicatedStorage.Shared.Models.TrainingMap)
+local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
 local DepositService = require(script.Parent.DepositService)
@@ -30,8 +30,10 @@ local StatsService = require(script.Parent.StatsService)
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
 
--- 2. Carte ENTRAÎNEMENT (les services lient les instances nommées de la couture, jamais la géométrie).
-TrainingMap.build(Workspace)
+-- 2. Carte ENTRAÎNEMENT : clonée depuis l'asset éditable assets/maps/Entrainement.rbxmx (R-RBX-15), la
+-- couture (tags/attributs/prompts) est (ré)appliquée par nom au chargement. Les services lient les
+-- instances nommées/taggées, jamais la géométrie.
+MapLoader.load(Workspace)
 
 -- 3. Systèmes.
 MatchController.start()
