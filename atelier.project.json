@@ -1,0 +1,14 @@
+{
+	"name": "AtelierExpedition",
+	"tree": {
+		"$className": "DataModel",
+		"Workspace": {
+			"$className": "Workspace",
+			"$properties": {
+				"StreamingEnabled": false
+			},
+			"Entrainement": { "$path": "assets/maps/Entrainement.rbxmx" },
+			"Palette": { "$path": "assets/models" }
+		}
+	}
+}

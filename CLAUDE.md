@@ -34,6 +34,7 @@ ne sont pas trouvés : ouvrir un nouveau terminal, ou `export PATH="$HOME/.rokit
 | `lune run src/atelier/cli/harness -- 10000` | harnais validateur (10 000 seeds, 0 violation) |
 | `rojo serve default.project.json` | live-sync vers Studio (localhost:34872) |
 | `lune run tools/build` | **build jouable** (pipeline darklua) → `build/ProjetExpedition.rbxl` |
+| `rojo build atelier.project.json --output atelier.rbxl` | **place d'atelier** : éditer les assets (`assets/maps`, `assets/models`) à la souris → « Save to File » (voir `README.md`) |
 
 **Un bloc n'est « fini » que si `lune run tools/ci` est vert.** Toujours `stylua src/ tests/ tools/`
 avant la CI (un hook d'éditeur peut reformater — reformater puis relancer si `stylua --check` échoue).
@@ -78,6 +79,12 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 > métadonnées (tags `ResourceOrb`/`DepositVolume`, attributs `Loot*`…) sont appliquées **en code au
 > chargement** (`MapProps`, couture `R-EN-09`) — jamais figées dans l'asset (elles s'y sérialisent en
 > binaire). Le propriétaire édite l'asset, le code lit la couture ; ni l'un ne casse l'autre.
+>
+> **⛔ Catalogue de couture — `README.md` § « Éditer une carte ».** Le nom est le contrat entre l'asset et
+> le code. **Tout nouvel objet de couture** (nouveau préfixe/nom reconnu par un loader ou un service —
+> `Loot_<id>`, `Orb_<KIND>`, `DepositPad`, `ExtractPad`, `ElevatorCar`…) **DOIT** être ajouté à la table
+> du `README.md`. C'est la doc que le propriétaire suit pour éditer les cartes ; la laisser dériver casse
+> l'édition sans erreur visible.
 > **Gameplay = v2.1** (CORE amendé) : portage universel (plus de sac), barres Vitesse/Endurance,
 > consommables au contact, dépôt par zone, caméra Roblox native. `InventoryService` supprimé.
 

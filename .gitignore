@@ -12,6 +12,7 @@
 
 # --- Build artifacts ---
 /build/
+/atelier.rbxl
 *.rbxm
 
 # --- Lune / misc ---
