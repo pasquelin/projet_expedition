@@ -42,7 +42,7 @@ local function computeAndBroadcast()
 end
 
 function ScoreService.start()
-	-- S'abonne APRÈS PlayerStateService : `deaths` est déjà figé quand on calcule (ordre du Bootstrap).
+	-- S'abonne APRÈS PlayerStateService : `deaths` est déjà figé quand on calcule (ordre du Main).
 	MatchController.onPhase(function(phase: string)
 		if phase == GamePhase.SCORING then
 			computeAndBroadcast()

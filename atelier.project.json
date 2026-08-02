@@ -9,6 +9,10 @@
 			},
 			"Entrainement": { "$path": "assets/maps/Entrainement.rbxmx" },
 			"Palette": { "$path": "assets/models" }
+		},
+		"StarterGui": {
+			"$className": "StarterGui",
+			"UI": { "$path": "assets/ui" }
 		}
 	}
 }

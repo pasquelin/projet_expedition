@@ -1,5 +1,5 @@
 --!strict
--- PROJET EXPEDITION — Bootstrap serveur : point d'entrée UNIQUE (ordre garanti). Autorité serveur
+-- PROJET EXPEDITION — Main serveur : point d'entrée UNIQUE (ordre garanti). Autorité serveur
 -- (R-GD-19). Séquence : Net.init (remotes) -> carte ENTRAÎNEMENT -> démarrage des systèmes. Un seul
 -- Script pour éviter les courses d'ordre. Charge pour l'instant la carte ENTRAÎNEMENT (bac à sable, menu
 -- « Entraînement ») — distincte de la phase PREPARATION du jeu réel. Danger n'auto-avance qu'en
@@ -50,6 +50,4 @@ SprintService.start() -- sprint (Maj / L3)
 StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes au contact
 ElevatorController.start() -- ascenseur (spike T-03)
 
-print(
-	"[TRAINING] Bootstrap OK — carte ENTRAÎNEMENT, phase " .. MatchController.getPhase() .. "."
-)
+print("[TRAINING] Main OK — carte ENTRAÎNEMENT, phase " .. MatchController.getPhase() .. ".")
