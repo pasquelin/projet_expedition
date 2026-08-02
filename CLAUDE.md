@@ -40,9 +40,11 @@ avant la CI (un hook d'éditeur peut reformater — reformater puis relancer si 
 
 ## Lancer / tester le jeu
 
-`lune run tools/build` puis ouvrir `build/ProjetExpedition.rbxl` dans Studio → **Play**. OU Studio + Baseplate +
-plugin Rojo → **Connect** (le serveur `rojo serve` doit tourner) → **Play**. Au spawn : menu (Jouer /
-Réglages) ; **M** rouvre le menu en jeu. La carte est un blockout greybox parcourable.
+`lune run tools/build` puis ouvrir `build/ProjetExpedition.rbxl` dans Studio → **Play**. **Studio ne
+recharge pas un `.rbxl` déjà ouvert : fermer/rouvrir** après chaque build. Menu unique **« Entraînement »**
+(→ carte ENTRAÎNEMENT à relief) ; caméra **Roblox native** ; **M** rouvre le menu. Contrôles : porter =
+prompt maintenu, lâcher = **G / X manette**, sprint = **Maj / L3**, dépôt = marcher sur le pad jaune.
+Live-sync (`rojo serve`) NE résout PAS les requires `@Shared` → passer par le build.
 
 ## Architecture (telle que construite)
 
@@ -50,18 +52,24 @@ Monorepo. **La géométrie 3D n'est pas la source de vérité** (`R-EN-09`) : la
 graphes/données ; la géométrie est une représentation.
 
 ```
-src/shared/            → ReplicatedStorage.Shared (pur, partagé)
+src/shared/            → ReplicatedStorage.Shared (pur/partagé) + Net (dual-mode)
   Declarations/        ★ data-driven : TOUTES les mécaniques en données (ZONE PURE)
-  Types/               types Luau (contrat validateur §42 ; types P0)
+  Types/               types Luau (contrat validateur §42 ; P0 ; NetTypes)
   Validator/           ★ Partie VI COMPLÈTE : 17 invariants, pur, prouvé (ZONE PURE)
-  P0Core/              cœurs purs P0 (charge, inventaire, états, kits, dépôt, danger, score)
-  Models/              builders greybox (runtime : Build, P0Map)
-src/server/            → ServerScriptService (autorité) : MapBootstrap.server
-src/client/            → StarterPlayerScripts : Settings, CameraController, StartMenu
+  P0Core/              cœurs purs (charge, inventaire[legacy], états, kits, dépôt, danger, score)
+  Models/              builders greybox runtime : Build, TrainingMap (chargée), P0Map (legacy)
+  Net.luau             registre remotes (shared, dual-mode serveur/client)
+src/server/            → ServerScriptService (autorité) : Bootstrap.server (entrée unique) +
+                         MovementAuthority, CarryService, StatsService, SprintService, SecuredStore,
+                         DepositService, DangerDirector, CollapseSequencer, PlayerStateService,
+                         ExtractionService, ScoreService, ElevatorController, MatchController
+src/client/            → StarterPlayerScripts : Gameplay.client (entrée), Hud, CarryHud, Inputs, StartMenu
 src/atelier/           → hors ligne (Lune) : Generator (à venir), Harness (ZONE PURE)
 tests/                 → specs frktest (validator/, P0/)
-tools/                 → ci.luau, run-tests.luau (Lune)
+tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 ```
+> **Gameplay = v2.1** (CORE amendé) : portage universel (plus de sac), barres Vitesse/Endurance,
+> consommables au contact, dépôt par zone, caméra Roblox native. `InventoryService` supprimé.
 
 ## Deux régimes de code — À NE PAS CONFONDRE
 
@@ -91,14 +99,13 @@ tools/                 → ci.luau, run-tests.luau (Lune)
 
 ## État (résumé — détail dans ETAT-ET-SUITE.md)
 
-- **Fondations** ✅ · **Validateur** ✅ (17 invariants, harnais 10 000 seeds) · **darklua** ✅ (runtime
-  consomme les cœurs `@Shared`) · **P0 boucle de jeu câblée** ✅ : ramasser (charge) → **porter la
-  statue** (T-10) → déposer au camp → **Danger 0→5** + effondrement → extraction/mort → **écran de
-  fin**. HUD + menu/caméra ✅.
-- **Reste P0** (déféré, nécessite une greybox VERTICALE que la carte plate n'a pas) : escalade T-02,
-  ascenseur T-03/eau/porte 1-sens, puits DROP_ONLY, Revive/DOWNED (aucun dégât en P0, S2-08), duo de
-  portage, boussole/spectateur. **Porte réelle = playtest 4 joueurs (5 questions §54.2).** Détails +
-  décision de scope : `ETAT-ET-SUITE.md`.
-- **88 tests verts** (cœurs purs ; le runtime est jugé humain en Studio). Blocs suivants non commencés :
-  MVP-1, Atelier, Contenu/3D, Compétition, Méta.
-- Menu/réglages/caméra sont des **ajouts hors spec P0** (demande propriétaire ; accessibilité axe Y).
+- **Fondations** ✅ · **Validateur** ✅ (17 invariants, harnais 10 000 seeds) · **darklua** ✅ · **CORE
+  amendé v2.1** (playtest). **Carte ENTRAÎNEMENT jouable** ✅ : porter tout objet (endurance) → déposer
+  sur pad (zone) ; **sprint** (barre Vitesse) ; **orbes** au contact ; **relief** (rampe/échelle/
+  ascenseur) ; Danger 0→5 → effondrement → **écran de fin**. 3 barres, caméra native, menu unique.
+- **Reste** : peaufinage feel (portage à 2, calibrage, boussole) ; **blessé/kits** (besoin d'une source
+  de dégâts, absente) ; **mode « Jouer »** (vraie boucle PREPARATION→EXPEDITION, bouton désactivé) ;
+  **Atelier/générateur** (Spec 4, validateur déjà prêt) ; Contenu/3D, Compétition, Méta. → `ETAT-ET-SUITE.md`.
+- **88 tests verts** (cœurs purs ; le runtime est jugé humain en Studio).
+- **Pièges** : `darklua` n'efface pas sa sortie (le build la nettoie — rebuild après rename/delete) ;
+  Studio ne recharge pas un `.rbxl` ouvert (fermer/rouvrir). `InventoryService` (sac) supprimé en v2.1.

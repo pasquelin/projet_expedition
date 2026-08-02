@@ -22,54 +22,62 @@ Les 10 étapes du §53 : `Types`, `StateCodec` (§43), `Traversal` + `TraversalT
 par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **harnais 10 000 seeds**
 (0 violation, 0 Part, VC-55). Pur, déterministe, testé.
 
-### P0 (Spec 2) — BOUCLE DE JEU CÂBLÉE ✅ (playtest humain en attente)
-- **Couche 1 — cœurs purs** ✅ : `Declarations/` (ChargeTiers, ScoreConstantsP0, DangerConfigP0,
-  + GamePhaseP0, LootTableP0, MovementConfigP0, CarryConfigP0), `Types/P0Types` + `NetTypes`,
-  `P0Core/` (7 cœurs) + tests.
-- **Couche 2 — carte greybox jouable** ✅ : `Models/Build`, `Models/P0Map` (blockout + **seams
-  nommés** : ProximityPrompts Carry/Pickup/Deposit/Extract + attributs LootTable data-driven),
-  `server/Bootstrap.server` (entrée unique ordonnée).
-- **Couche 3 — RUNTIME câblé (darklua)** ✅ : `Net` (registre remotes shared) + `MatchController`
-  (phases LOBBY→EXPEDITION→COLLAPSE→SCORING) ; `MovementAuthority` (writer unique WalkSpeed/saut) ;
-  **`CarryService`** (statue HEAVY 2 mains, weld, malus, saut interdit, lâchable — spike **T-10**) ;
-  `InventoryService` (charge), `SecuredStore`+`DepositService` (dépôt irréversible), `DangerDirector`
-  (0→5 + effets Lighting) + `CollapseSequencer` (COLLAPSE→SCORING), `PlayerStateService`
-  (EXTRACTED / DEAD→SPECTATING à l'effondrement), `ExtractionService`, `ScoreService`. Client :
-  `Hud` (charge/danger/sécurisé/phase/toasts + **écran de fin**), `CarryHud`, `Gameplay.client`.
-  **Boucle complète** : ramasser (charge ralentit) → porter la statue → déposer au camp → Danger monte
-  (brouillard se referme) → extraction OU pris par l'effondrement → écran de fin (sécurisé en grand).
-- **Couche client — menu + réglages + caméra** ✅ (AJOUT hors spec P0, demande propriétaire) :
-  `client/Settings` (invertY accessibilité, sensitivity), `client/CameraController` (caméra custom
-  toujours active en jeu : molette/R3 → 3e/semi/1ère pers., perso masqué en subjective ; entrées
-  **souris + manette** stick droit ; lit Settings en direct), `client/StartMenu` (menu de départ +
-  panneau réglages ; **soit menu soit jeu** — contrôles Roblox désactivés menu ouvert ; navigation
-  **manette** via GuiService ; touche **M** pour rouvrir en jeu).
+### Gameplay runtime — MAP D'ENTRAÎNEMENT jouable ✅ (CORE amendé v2.1, playtest en cours)
+> **⚠️ Pivot v2.1 (playtest propriétaire).** Le modèle « sac à poids + P0 plat » a été REMPLACÉ. Voir
+> le CORE `docs/EXPEDITION_CORE.md` (amendé **v2.1**, changelog Annexe G) : `R-GD-82` portage universel,
+> `R-GD-83` barres Vitesse/Endurance, `R-GD-84` consommables au contact, `R-GD-85` dépôt par zone.
+
+- **Cœurs purs** ✅ (inchangés, testés) : `Declarations/` (ChargeTiers, DangerConfigP0, ScoreConstantsP0,
+  GamePhaseP0 [6 phases fermées], LootTableP0, MovementConfigP0, CarryConfigP0, **StatsConfigP0**),
+  `Types/P0Types` + `NetTypes`, `P0Core/` (7 cœurs). **88 tests verts.**
+- **Carte ENTRAÎNEMENT** ✅ : `Models/TrainingMap` (bac à sable AUTONOME, **avec relief** : rampe
+  déterministe A→B, plateformes étagées, échelle Truss, ascenseur ; stations portage/charge/sprint/
+  dépôt/extraction/orbes). Chargée par défaut au boot. `Models/Build`, `Models/P0Map` (ancien blockout
+  plat, **LEGACY/non chargé** — utilise PickupPrompt/sac supprimés ; garder comme réf ou nettoyer).
+  Seams nommés + **tags** (`ResourceOrb`, `DepositVolume`).
+- **RUNTIME (darklua)** ✅ : `Net` + `MatchController` (phases, démarre en PREPARATION) ;
+  **`MovementAuthority`** (writer UNIQUE WalkSpeed/saut/climb, lit attributs CarryWeight/CarryKind/
+  Sprinting/CanSprint) ; **`CarryService`** (portage UNIVERSEL R-GD-82 : tout objet en main via
+  CarryPrompt maintenu, lâcher clavier G / manette X ; HEAVY 2 mains + malus + saut/escalade interdits ;
+  gating par Endurance) ; **`StatsService`** (autorité barres Vitesse/Endurance R-GD-83 : régen, drain
+  sprint/portage, orbes `Touched`, lâche forcé à 0 endurance) ; `SprintService` ;
+  `SecuredStore`+`DepositService` (dépôt par ZONE `Touched` R-GD-85) ; `DangerDirector` (0→5, relique
+  via `CarryService.onRelicGrabbed`) + `CollapseSequencer` ; `PlayerStateService` (extraction SANS
+  gel — plus de PlatformStand) ; `ExtractionService` (sécurise le porté, ne fige pas en sandbox) ;
+  `ScoreService` ; `ElevatorController` (T-03). **`InventoryService` (sac) SUPPRIMÉ (v2.1).**
+- **Client** ✅ : `Gameplay.client` (entrée unique) ; **`Hud`** (3 barres Vie/Vitesse/Endurance +
+  sécurisé/danger/phase/toasts + écran de fin) ; `CarryHud` ; `Inputs` (sprint Maj/L3, lâcher G/X) ;
+  **`StartMenu`** = menu UNIQUE « Entraînement » / « Jouer (bientôt) », gate le HUD (masqué au menu),
+  touche M. **Caméra Roblox NATIVE** (CameraController custom + Settings SUPPRIMÉS — invert-Y/sensi via
+  réglages Roblox natifs). Boucle jouable : porter (endurance) → déposer sur pad (zone) ; sprint
+  (vitesse) ; orbes au contact ; relief ; Danger → effondrement → score.
 
 ## 2. Ce qui RESTE
 
-### P0 — boucle câblée ✅ ; RESTE = playtest humain + spikes de verticalité
-La boucle cœur est jouable (ci-dessus). **Reste côté machine** (déféré, tout nécessite une géométrie
-que la greybox PLATE actuelle n'a pas — c'est un travail de greybox à part) :
-- **T-02 escalade** (Task 11) : surface grimpable + `ClimbController` bidirectionnel, bloqué en charge
-  70-100 % / portage HEAVY. Nécessite un mur/échelle.
-- **T-03 ascenseur** + vanne d'eau scriptée + porte 1-sens (Task 15) : nécessite verticalité/salles.
-- **Puits DROP_ONLY** (Task 14, R-GD-29/30) : nécessite une salle S7 avec puits.
-- **ReviveService / DOWNED / kits** (Task 13) : **aucun déclencheur organique en P0** (S2-08 : pas
-  d'ennemis/dégâts) → à activer avec un aléa/hasard, ou à traiter dans une spec ultérieure.
-- **Duo de portage** (R-GD-15) : le solo fonctionne et ne verrouille jamais ; lever le malus à deux =
-  refinement.
-- `CompassController` + `SpectatorController` (Task 17) ; fermeture de passages « en arrière »
-  au COLLAPSE (R-GD-23, nécessite des salles).
-- **Playtest 4 joueurs** + 5 questions §54.2 (R-GD-80/81) : **la vraie porte du bloc**. Le propriétaire
-  teste en Studio (`lune run tools/build` puis ouvrir le `.rbxl` — PAS le live-sync, cf. §4).
+### À confirmer par le playtest (feel) — en cours
+Rampe praticable montée+descente en portant ? Calibrage des barres (`StatsConfigP0`) ? Escalade/dépôt-zone OK ?
 
-> **Décision de scope à trancher (propriétaire)** : soit **construire la greybox verticale** (salles S0-S7,
-> échelle, ascenseur, eau, puits) pour livrer T-02/T-03 et le playtest « complet » ; soit **playtester
-> d'abord la boucle actuelle** (Q1/Q2/Q3/Q4 déjà répondables sur la carte plate) puis décider.
+### Court terme — mécaniques
+- **Portage à deux** (R-GD-15) : à deux le malus de vitesse saute (attribut `CarryAssisted` déjà lu par
+  MovementAuthority ; reste la logique d'assistance dans CarryService).
+- **Blessé / kits / réanimation** (R-GD-17/48) + **barre de Vie utile** : nécessite une **source de
+  dégâts** (piège/chute) — absente (S2-08). Décision propriétaire : ajouter un aléa, ou reporter.
+- **Spectateur** (caméra libre après mort) + **boussole** (R-GD-58). Extraction → EXTRACTED/spectateur
+  du vrai jeu (pour l'instant l'extraction en sandbox NE FIGE PAS ; à implémenter proprement via un
+  `SpectatorController`).
+- Mécanismes à géométrie dédiée : vanne d'eau, porte 1-sens, puits DROP_ONLY, fermeture « en arrière »
+  au COLLAPSE (R-GD-23).
 
-### Blocs suivants (non commencés) — voir plans
-MVP-1 runtime (Spec 3, branche le validateur), Atelier/générateur (Spec 4, + shim Random Lune),
-Contenu & 3D (Spec 5), Bibliothèque & compétition (Spec 6), Progression méta (Spec 7).
+### Gros blocs (non commencés)
+- **Mode « Jouer » = le vrai jeu** : vraie boucle **PREPARATION (camp) → EXPEDITION → SCORING** avec une
+  vraie carte (distincte du bac à sable). Le bouton « Jouer (bientôt) » est désactivé en attendant.
+- **Atelier / générateur** (Partie III CORE / Spec 4) — **demandé par le propriétaire** : script dev
+  procédural (archétype + thème + budgets → N candidats) → **validation auto (validateur DÉJÀ FAIT)** →
+  revue/retouche Studio → **REVALIDATION obligatoire** (R-AT-06) → publication versionnée. Le générateur
+  et le round-trip Studio (export éditable ↔ revalidation) restent à bâtir ; le validateur est la
+  fondation critique et existe déjà.
+- **Contenu & 3D** (Spec 5, thème pyramide → tous les thèmes), **Bibliothèque & compétition** (Spec 6),
+  **Progression méta** (Spec 7), **MVP-1** (brancher le validateur sur une carte runtime).
 
 ## 3. Décisions & déviations à connaître
 
@@ -79,8 +87,11 @@ Contenu & 3D (Spec 5), Bibliothèque & compétition (Spec 6), Progression méta 
 | selene | pas d'auto-découverte des configs imbriqués → lint **par zone** avec `--config` + lint `deny` pour rendre la pureté bloquante. |
 | **darklua** | **Installé + configuré** (`seaofvoices/darklua@0.19.0`, `.darklua.json`, `build.project.json`, `tools/build.luau`). Le RUNTIME peut consommer les modules purs `@Shared` (convertis au build). Débloque le câblage P0/MVP-1. |
 | Dossier | renommé `PROJET EXPEDITION` → `projet_expedition`. `main.rbxl` supprimé (récupérable git `af923ae`). |
-| Menu/caméra | **ajouts hors spec P0** (demande propriétaire, accessibilité axe Y). Caméra custom = base des futurs réglages. Non spécifiés dans EXPEDITION_CORE — envisager un amendement ou une Spec « UX/Options ». |
-| Amendements CORE | `AMENDEMENTS-CORE-proposes.md` **en attente de ratification** (enums contenu, thème `MAYA` + archétypes, sarcophage, grille). Bloque Contenu/Atelier. Le propriétaire penche pour un thème **pyramide égyptienne** ; objectif à terme : **tous les thèmes** du backlog (l'archi le permet — `theme` est un attribut libre hors matching). |
+| **Pivot gameplay v2.1** | Décidé par le propriétaire au playtest, **consigné DIRECTEMENT dans le CORE** (v2.1, Annexe G — le propriétaire veut la bible à jour, les specs sont jetables). Portage universel (plus de sac, `InventoryService` supprimé), barres Vitesse/Endurance, consommables au contact, dépôt par zone. |
+| **Caméra** | Caméra Roblox **NATIVE** (le custom `CameraController`/`Settings` a été **supprimé** — le propriétaire l'a exigé). Invert-Y/sensibilité = réglages Roblox natifs (Échap). Menu = **un seul** (« Entraînement ») ; pas de 2ᵉ menu par-dessus le launcher. |
+| **⚠️ Bug build (corrigé)** | `darklua process` **n'efface pas sa sortie** → après un `git rm`/`git mv`, les vieux fichiers restaient dans `build/processed` et étaient **buildés en doublon** (ancien menu + ancienne caméra tournaient en parallèle !). `tools/build.luau` **supprime maintenant `build/processed` avant chaque build**. Toujours rebuild après un rename/delete. |
+| **Studio ne recharge pas** | Studio ne recharge PAS un `.rbxl` déjà ouvert : **fermer et rouvrir** `build/ProjetExpedition.rbxl` après chaque `lune run tools/build`. |
+| Amendements CORE | `AMENDEMENTS-CORE-proposes.md` : A1-A4 (enums contenu, thème `MAYA`, sarcophage, grille) en attente ; A5-A9 (gameplay v2.1) **repliés dans le CORE**. Objectif à terme : **tous les thèmes** du backlog (l'archi le permet). |
 
 ## 4. Étape technique darklua — ✅ FAIT
 
@@ -116,17 +127,23 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > décisions/déviations. La source de vérité de design est `docs/EXPEDITION_CORE.md` ; les specs sont
 > dans `docs/superpowers/specs/`, les plans dans `docs/superpowers/plans/` (dont le plan maître).
 >
-> État : Fondations ✅, Validateur ✅ (17 invariants, harnais 10 000 seeds, 88 tests verts), P0 en
-> cours (cœurs purs ✅, carte greybox jouable ✅, menu + réglages invert-Y/sensibilité + caméra custom
-> clavier+manette ✅). Toolchain rokit (`export PATH="$HOME/.rokit/bin:$PATH"`), tests via
-> `lune run tools/ci`, framework **frktest** (pas jest-lua), lint **selene** par zone pure (`deny`).
+> État : Fondations ✅, Validateur ✅ (17 invariants, harnais 10 000 seeds, 88 tests verts), **darklua** ✅.
+> **Gameplay v2.1 câblé** : carte ENTRAÎNEMENT (`TrainingMap`, relief) jouable — portage universel
+> (R-GD-82), barres Vitesse/Endurance (R-GD-83), orbes au contact (R-GD-84), dépôt par zone (R-GD-85),
+> Danger→effondrement→score, caméra Roblox native, menu unique. `InventoryService` supprimé.
+> Toolchain rokit (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci` (inclut le build),
+> **frktest** (pas jest-lua), **selene** par zone pure (`deny`).
 >
-> Objectif : **finir la boucle de jeu P0** (portage de la statue = mécanique signature T-10, dépôt au
-> camp, Danger 0→5 + effondrement, extraction, états blessé/mort, kits, HUD), en suivant
-> `docs/superpowers/plans/2026-08-02-plan-p0.md`. **Prérequis** : installer et configurer **darklua**
-> (voir ETAT-ET-SUITE.md §4) pour que le runtime consomme les cœurs purs `@Shared`. Respecte : TDD +
+> **⚠️ Lire d'abord le CORE amendé v2.1** (`docs/EXPEDITION_CORE.md`, changelog Annexe G) : c'est la
+> BIBLE, éditée directement (les specs sont jetables). Enums fermés (R-EN-52). Pièges : `darklua` n'efface
+> pas sa sortie (le build la nettoie ; toujours rebuild après rename/delete) ; Studio ne recharge pas un
+> `.rbxl` ouvert (fermer/rouvrir).
+>
+> Objectif : selon le propriétaire — soit **peaufiner le feel** du bac à sable (portage à 2, calibrage
+> barres, boussole), soit **le mode « Jouer »** (vraie boucle PREPARATION→EXPEDITION), soit
+> **blessé/kits/dégâts**, soit démarrer l'**Atelier/générateur** (Spec 4, validateur déjà prêt). Respecte :
 > commits par tâche, `--!strict`, autorité serveur, cœurs purs testés / runtime en requires instance,
-> `lune run tools/ci` vert avant chaque commit, citer les identifiants du doc. Je (propriétaire) teste
-> le ressenti en Studio ; toi tu livres et vérifies (CI + build). N'édite jamais `main.rbxl` (supprimé).
+> `lune run tools/ci` vert avant chaque commit, citer les identifiants du CORE. Je (propriétaire) teste
+> le ressenti en Studio ; toi tu livres et vérifies (CI + build).
 >
 > Continue.
