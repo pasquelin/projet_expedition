@@ -108,8 +108,8 @@ Contenu minimal, tout `Anchored`, noms = contrat de couture :
 | `Part` (zone) | `DepositPad` | Dépôt par zone (`R-GD-85`, couture existante → tag `DepositVolume`). |
 | `Part` + prompt | `ExtractPad` / `ExtractPrompt` | Extraction volontaire (`R-GD-45`, couture existante). |
 | Sol + murs greybox | libre | Camp + 2-3 salles avec une profondeur réelle (branche courte). |
-| `Part` | `Loot_gold1`, `Loot_gold2` | Butin `LIGHT` (couture existante). |
-| `Model` | `Loot_statue1` | Butin **`HEAVY`** (statue) — vérifie le portage + la décision « déposer ou repartir » (`R-GD-01`). |
+| `Part` | `Loot_coin`, `Loot_gem` | Butin `LIGHT` (couture existante ; ids **valides de `LootTable`**). |
+| `Part` | `Loot_statue` | Butin **`HEAVY`** (id `statue` de `LootTable`) — vérifie le portage + la décision « déposer ou repartir » (`R-GD-01`). |
 
 > Pas de mécanisme à géométrie (vanne, puits, porte 1-sens) en tranche 1 : ils arrivent en T2/T3 avec le
 > `MonumentState` et le validateur. La carte reste volontairement laide et courte (`R-GD-79` esprit P0).
