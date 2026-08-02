@@ -117,6 +117,16 @@ function StartMenu.init(callbacks: Callbacks)
 		trainBtn.TextColor3 = TXT
 	end)
 
+	-- La manette fonctionne (caméra), mais Roblox EFFAÇAIT la sélection -> aucun bouton focalisé, donc A
+	-- n'avait rien à valider. On coupe l'auto-sélection et on RÉ-ACCROCHE trainBtn dès qu'il perd le focus
+	-- tant que le menu est ouvert.
+	GuiService.AutoSelectGuiEnabled = false
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		if root.Visible and GuiService.SelectedObject == nil then
+			GuiService.SelectedObject = trainBtn
+		end
+	end)
+
 	local function closeMenu()
 		ContextActionService:UnbindAction(CONFIRM_ACTION)
 		root.Visible = false
