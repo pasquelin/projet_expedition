@@ -1,0 +1,86 @@
+--!strict
+-- PROJET EXPEDITION — Net : registre UNIQUE des RemoteEvent P0 (autorité serveur R-GD-19, R-RBX-11).
+-- Shared, dual-mode : le SERVEUR crée le dossier + tous les remotes (Net.init) ; le CLIENT les attend
+-- (WaitForChild). Un seul endroit déclare les noms ; NetTypes documente les payloads. Le client émet
+-- des REQUÊTES (Req*) ; le serveur seul décide et DIFFUSE l'état. Runtime : require par instance.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "P0Net"
+
+-- Source unique des noms de RemoteEvent (croît par tâche). Deux sens réunis dans un seul registre.
+local EVENT_NAMES: { string } = {
+	-- Serveur -> client (diffusions HUD/état)
+	"MatchPhase", -- {phase}
+	"PlayerState", -- {userId, status}
+	"Charge", -- {tier, ratio, walkMul} (joueur local)
+	"Danger", -- {level}
+	"Secured", -- {total}
+	"Carry", -- {carrying, kind, twoHanded}
+	"Notice", -- {text}
+	"Score", -- ScoreBreakdown (écran de fin)
+	-- Client -> serveur (requêtes ; l'autorité tranche)
+	"ReqPickup",
+	"ReqDrop", -- {itemId}
+	"ReqCarryGrab",
+	"ReqCarryDrop",
+	"ReqDeposit",
+	"ReqExtract",
+	"ReqRevive", -- {mode}
+}
+
+local Net = {}
+
+local folder: Folder? = nil
+
+local function getFolder(): Folder
+	if folder then
+		return folder
+	end
+	if RunService:IsServer() then
+		local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+		if existing then
+			folder = existing :: Folder
+			return folder :: Folder
+		end
+		local created = Instance.new("Folder")
+		created.Name = FOLDER_NAME
+		created.Parent = ReplicatedStorage
+		folder = created
+		return created
+	end
+	folder = ReplicatedStorage:WaitForChild(FOLDER_NAME) :: Folder
+	return folder :: Folder
+end
+
+-- SERVEUR uniquement : pré-crée le dossier + tous les remotes déclarés (à appeler au bootstrap, avant
+-- les services). Le client n'attend alors jamais longtemps.
+function Net.init()
+	assert(RunService:IsServer(), "Net.init() est réservé au serveur (autorité)")
+	local f = getFolder()
+	for _, name in EVENT_NAMES do
+		if not f:FindFirstChild(name) then
+			local ev = Instance.new("RemoteEvent")
+			ev.Name = name
+			ev.Parent = f
+		end
+	end
+end
+
+-- Accès typé (par nom). Serveur : le remote existe (Net.init) ; client : attend sa réplication.
+function Net.event(name: string): RemoteEvent
+	local f = getFolder()
+	local ev = f:FindFirstChild(name)
+	if ev then
+		return ev :: RemoteEvent
+	end
+	if RunService:IsServer() then
+		local created = Instance.new("RemoteEvent")
+		created.Name = name
+		created.Parent = f
+		return created
+	end
+	return f:WaitForChild(name) :: RemoteEvent
+end
+
+return Net

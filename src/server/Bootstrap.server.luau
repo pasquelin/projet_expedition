@@ -1,0 +1,26 @@
+--!strict
+-- PROJET EXPEDITION — Bootstrap serveur P0 : point d'entrée UNIQUE (ordre garanti). Autorité serveur
+-- (R-GD-19). Séquence : Net.init (remotes) -> carte greybox -> démarrage des systèmes (MatchController,
+-- puis services au fil des tâches). Un seul Script pour éviter les courses d'ordre entre systèmes.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local P0Map = require(ReplicatedStorage.Shared.Models.P0Map)
+local MatchController = require(script.Parent.MatchController)
+
+-- 1. Remotes disponibles avant tout (les clients les attendent).
+Net.init()
+
+-- 2. Carte (les services lieront ensuite les instances nommées de la couture, jamais la géométrie).
+P0Map.build(Workspace)
+
+-- 3. Systèmes. La partie P0 démarre en EXPEDITION (scripté, 1 carte).
+MatchController.start()
+
+print(
+	"[P0] Bootstrap : remotes + carte + MatchController (phase "
+		.. MatchController.getPhase()
+		.. ")."
+)
+print("[P0] Marche vers la Statue (zone or, nord-est) puis reviens au pad de dépôt jaune.")
