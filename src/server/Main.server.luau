@@ -26,6 +26,7 @@ local ScoreService = require(script.Parent.ScoreService)
 local SprintService = require(script.Parent.SprintService)
 local ElevatorController = require(script.Parent.ElevatorController)
 local StatsService = require(script.Parent.StatsService)
+local PlayLoop = require(script.Parent.PlayLoop)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -72,6 +73,10 @@ local function beginSession(mode: string)
 	end
 
 	startServices() -- APRÈS le chargement (DepositService lit les tags de la carte)
+
+	if mode == GameMode.PLAY then
+		PlayLoop.start() -- départ d'expédition (pad/timer) + fin de partie (PLAY-only, B-01)
+	end
 
 	-- Régime de spawn : TRAINING = respawn auto (banc de test) ; PLAY = spawn unique, no-respawn (R-GD-16).
 	Players.CharacterAutoLoads = (mode == GameMode.TRAINING)

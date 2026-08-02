@@ -23,6 +23,7 @@ type PlayerRecord = { status: string, downedUntil: number? }
 local records: { [Player]: PlayerRecord } = {}
 local downedToken: { [Player]: number } = {} -- annule le timer BLESSÉ->MORT si relevé
 local deaths = 0
+local changedListeners: { () -> () } = {}
 
 local function ensure(player: Player): PlayerRecord
 	local rec = records[player]
@@ -36,6 +37,9 @@ end
 local function broadcast(player: Player)
 	Net.event("PlayerState")
 		:FireAllClients({ userId = player.UserId, status = ensure(player).status })
+	for _, fn in ipairs(changedListeners) do
+		fn()
+	end
 end
 
 function PlayerStateService.getStatus(player: Player): string
@@ -44,6 +48,20 @@ end
 
 function PlayerStateService.deaths(): number
 	return deaths
+end
+
+-- Statuts de tous les joueurs présents (ordre indifférent : allResolved est ordre-indépendant).
+function PlayerStateService.allStatuses(): { string }
+	local out: { string } = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		out[#out + 1] = ensure(player).status
+	end
+	return out
+end
+
+-- S'abonne aux changements d'état (appelé après chaque diffusion). Sert à PlayLoop (fin de partie).
+function PlayerStateService.onChanged(fn: () -> ())
+	table.insert(changedListeners, fn)
 end
 
 -- Mort (effondrement / chute) : lâche le portage, perd le sac (non sécurisé), DEAD -> SPECTATING.
