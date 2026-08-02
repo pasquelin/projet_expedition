@@ -1,13 +1,16 @@
 --!strict
 -- PROJET EXPEDITION — Hud : lecture seule de l'état diffusé par le serveur (le client ne fait pas
--- autorité). Affiche le palier de CHARGE en clair (R-GD-12), le butin SÉCURISÉ, le DANGER (0-5) et la
--- phase ; toasts "Notice" ; écran de fin (Score) mettant la valeur sécurisée en avant (R-GD-60/77).
+-- autorité). Le VISUEL vient de l'asset éditable ReplicatedStorage.Assets.UI.Hud (R-RBX-15) ; ce module le
+-- clone et le PILOTE par nom : 3 barres (Vie/Vitesse/Endurance, chacune un Fill, R-GD-83), lignes
+-- Sécurisé/Danger/Kits/Phase, Toast (Notice + état). L'écran de fin (Score) reste construit ICI en code —
+-- il n'existe qu'en fin de partie (R-GD-60/77). R-GD-12/74. Runtime : require par instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
 local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
+local UiTemplate = require(script.Parent.UiTemplate)
 
 local Hud = {}
 
@@ -20,117 +23,28 @@ function Hud.setVisible(visible: boolean)
 	end
 end
 
-local function makeLine(parent: Instance, order: number, name: string): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.LayoutOrder = order
-	label.Size = UDim2.fromOffset(300, 28)
-	label.BackgroundTransparency = 1
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextColor3 = Color3.fromRGB(240, 235, 220)
-	label.TextSize = 20
-	label.Font = Enum.Font.GothamMedium
-	label.Text = ""
-	label.Parent = parent
-	return label
-end
-
--- Barre de ressource (Vie / Vitesse / Endurance). Retourne le fill (à redimensionner en Scale X).
-local function makeBar(parent: Instance, order: number, title: string, color: Color3): Frame
-	local row = Instance.new("Frame")
-	row.Name = "Bar" .. title
-	row.LayoutOrder = order
-	row.Size = UDim2.fromOffset(300, 22)
-	row.BackgroundTransparency = 1
-	row.Parent = parent
-
-	local name = Instance.new("TextLabel")
-	name.Size = UDim2.fromOffset(84, 22)
-	name.BackgroundTransparency = 1
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.TextColor3 = Color3.fromRGB(235, 232, 220)
-	name.TextSize = 16
-	name.Font = Enum.Font.GothamMedium
-	name.Text = title
-	name.Parent = row
-
-	local track = Instance.new("Frame")
-	track.Position = UDim2.fromOffset(88, 3)
-	track.Size = UDim2.fromOffset(200, 16)
-	track.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
-	track.BorderSizePixel = 0
-	track.Parent = row
-	local trackCorner = Instance.new("UICorner")
-	trackCorner.CornerRadius = UDim.new(0, 4)
-	trackCorner.Parent = track
-
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = color
-	fill.BorderSizePixel = 0
-	fill.Parent = track
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0, 4)
-	fillCorner.Parent = fill
-
-	return fill
-end
-
 function Hud.init()
 	local player = Players.LocalPlayer
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Hud"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
-	gui.Enabled = false -- masqué jusqu'à « Jouer » (le menu le révèle)
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local gui = UiTemplate.clone("Hud")
 	screenGui = gui
 
-	-- Panneau haut-gauche.
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.Position = UDim2.fromOffset(16, 16)
-	panel.Size = UDim2.fromOffset(320, 190)
-	panel.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
-	panel.BackgroundTransparency = 0.3
-	panel.BorderSizePixel = 0
-	panel.Parent = gui
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 3)
-	layout.Parent = panel
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 10)
-	pad.PaddingTop = UDim.new(0, 8)
-	pad.Parent = panel
+	-- Le remplissage d'une barre est sous un track anonyme : recherche récursive par nom.
+	local function fill(barName: string): Frame
+		local bar = assert(gui:FindFirstChild(barName, true), barName)
+		return assert(bar:FindFirstChild("Fill", true), barName .. ".Fill") :: Frame
+	end
+	local function line(name: string): TextLabel
+		return assert(gui:FindFirstChild(name, true), name) :: TextLabel
+	end
 
-	-- Trois barres (R-GD-83) : Vie, Vitesse, Endurance.
-	local vieFill = makeBar(panel, 1, "Vie", Color3.fromRGB(220, 70, 70))
-	local speedFill = makeBar(panel, 2, "Vitesse", Color3.fromRGB(90, 180, 240))
-	local enduranceFill = makeBar(panel, 3, "Endurance", Color3.fromRGB(120, 210, 120))
-	local securedLine = makeLine(panel, 4, "SecuredLine")
-	local dangerLine = makeLine(panel, 5, "DangerLine")
-	local kitsLine = makeLine(panel, 6, "KitsLine")
-	local phaseLine = makeLine(panel, 7, "PhaseLine")
-	securedLine.Text = "Sécurisé : 0"
-	dangerLine.Text = "Danger : 0 / 5"
-	kitsLine.Text = "Kits : 2"
-	phaseLine.Text = "Phase : —"
-
-	-- Toast (Notice) haut-centre.
-	local toast = Instance.new("TextLabel")
-	toast.Name = "Toast"
-	toast.AnchorPoint = Vector2.new(0.5, 0)
-	toast.Position = UDim2.new(0.5, 0, 0, 16)
-	toast.Size = UDim2.fromOffset(420, 36)
-	toast.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-	toast.BackgroundTransparency = 0.15
-	toast.TextColor3 = Color3.fromRGB(255, 240, 200)
-	toast.TextScaled = true
-	toast.Font = Enum.Font.GothamBold
-	toast.Visible = false
-	toast.Text = ""
-	toast.Parent = gui
+	local vieFill = fill("BarVie")
+	local speedFill = fill("BarVitesse")
+	local enduranceFill = fill("BarEndurance")
+	local securedLine = line("SecuredLine")
+	local dangerLine = line("DangerLine")
+	local kitsLine = line("KitsLine")
+	local phaseLine = line("PhaseLine")
+	local toast = assert(gui:FindFirstChild("Toast", true), "Toast") :: TextLabel
 
 	local toastToken = 0
 	local function showToast(text: string)
@@ -146,12 +60,10 @@ function Hud.init()
 	end
 
 	-- Vie utile (§4.4) : remplie par le serveur (remote Health) ; la chute peut la vider (R-GD-57).
-	vieFill.Size = UDim2.fromScale(1, 1)
 	Net.event("Health").OnClientEvent:Connect(function(p: { hp: number })
 		vieFill.Size = UDim2.fromScale(math.clamp(p.hp / HealthConfig.maxHealth, 0, 1), 1)
 	end)
-	-- Indicateur d'état local (BLESSÉ / MORT) : le serveur diffuse PlayerState pour tous ; on ne réagit
-	-- qu'au joueur local (R-GD-74 : état lisible).
+	-- État local (BLESSÉ / MORT) : le serveur diffuse PlayerState pour tous ; on ne réagit qu'au local.
 	Net.event("PlayerState").OnClientEvent:Connect(function(p: { userId: number, status: string })
 		if p.userId ~= player.UserId then
 			return
@@ -183,7 +95,7 @@ function Hud.init()
 		showToast(p.text)
 	end)
 
-	-- Écran de fin : la valeur SÉCURISÉE d'abord, en grand (R-GD-60/77 ; nourrit Q4 « envie de relancer »).
+	-- Écran de fin : construit ICI (n'existe qu'en fin de partie). Valeur SÉCURISÉE d'abord, en grand.
 	Net.event("Score").OnClientEvent:Connect(function(p: {
 		securedValue: number,
 		resultBonus: number,

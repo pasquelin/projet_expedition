@@ -1,10 +1,12 @@
 --!strict
 -- PROJET EXPEDITION — CarryHud : retour visuel du portage (T-10, R-GD-74 : état long/lisible/visible).
--- Écoute la diffusion serveur "Carry" et affiche ce que le joueur porte. Le client ne fait pas autorité.
-local Players = game:GetService("Players")
+-- Le VISUEL vient de l'asset éditable ReplicatedStorage.Assets.UI.CarryHud (R-RBX-15) ; ce module le
+-- clone et le PILOTE par nom (CarryLabel) selon la diffusion serveur "Carry". Le client ne fait pas
+-- autorité. Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local UiTemplate = require(script.Parent.UiTemplate)
 
 local CarryHud = {}
 
@@ -17,28 +19,9 @@ function CarryHud.setVisible(visible: boolean)
 end
 
 function CarryHud.init()
-	local player = Players.LocalPlayer
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "CarryHud"
-	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.Enabled = false
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local gui = UiTemplate.clone("CarryHud")
 	screenGui = gui
-
-	local label = Instance.new("TextLabel")
-	label.Name = "CarryLabel"
-	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.new(0.5, 0, 1, -24)
-	label.Size = UDim2.fromOffset(360, 40)
-	label.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
-	label.BackgroundTransparency = 0.25
-	label.TextColor3 = Color3.fromRGB(240, 230, 200)
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.Visible = false
-	label.Text = ""
-	label.Parent = gui
+	local label = gui:FindFirstChild("CarryLabel", true) :: TextLabel
 
 	-- Texte par type d'objet porté ; défaut = objet léger. Un seul point de bascule Visible.
 	local CARRY_TEXT: { [string]: string } = {
