@@ -1,7 +1,7 @@
 --!strict
 -- PROJET EXPEDITION — Hud : lecture seule de l'état diffusé par le serveur (le client ne fait pas
 -- autorité). Affiche le palier de CHARGE en clair (R-GD-12), le butin SÉCURISÉ, le DANGER (0-5) et la
--- phase ; toasts "Notice". L'écran de fin (Score) viendra avec ScoreService (Task 17).
+-- phase ; toasts "Notice" ; écran de fin (Score) mettant la valeur sécurisée en avant (R-GD-60/77).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -100,6 +100,50 @@ function Hud.start()
 	end)
 	Net.event("Notice").OnClientEvent:Connect(function(p: { text: string })
 		showToast(p.text)
+	end)
+
+	-- Écran de fin : la valeur SÉCURISÉE d'abord, en grand (R-GD-60/77 ; nourrit Q4 « envie de relancer »).
+	Net.event("Score").OnClientEvent:Connect(function(p: {
+		securedValue: number,
+		resultBonus: number,
+		deathPenalty: number,
+		total: number,
+	})
+		local screen = Instance.new("Frame")
+		screen.Name = "EndScreen"
+		screen.Size = UDim2.fromScale(1, 1)
+		screen.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+		screen.BackgroundTransparency = 0.15
+		screen.ZIndex = 10
+		screen.Parent = gui
+		local col = Instance.new("UIListLayout")
+		col.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		col.VerticalAlignment = Enum.VerticalAlignment.Center
+		col.Padding = UDim.new(0, 8)
+		col.Parent = screen
+
+		local function bigLine(text: string, size: number, color: Color3, order: number)
+			local l = Instance.new("TextLabel")
+			l.LayoutOrder = order
+			l.Size = UDim2.fromOffset(680, size + 12)
+			l.BackgroundTransparency = 1
+			l.TextColor3 = color
+			l.TextSize = size
+			l.Font = Enum.Font.GothamBold
+			l.Text = text
+			l.ZIndex = 11
+			l.Parent = screen
+		end
+
+		bigLine("BUTIN SÉCURISÉ", 28, Color3.fromRGB(200, 195, 170), 1)
+		bigLine(tostring(p.securedValue), 84, Color3.fromRGB(255, 225, 120), 2)
+		bigLine(
+			"Bonus " .. p.resultBonus .. "   ·   Malus morts −" .. p.deathPenalty,
+			22,
+			Color3.fromRGB(210, 205, 190),
+			3
+		)
+		bigLine("SCORE : " .. p.total, 40, Color3.fromRGB(240, 240, 245), 4)
 	end)
 end
 

@@ -13,6 +13,9 @@ local InventoryService = require(script.Parent.InventoryService)
 local DepositService = require(script.Parent.DepositService)
 local DangerDirector = require(script.Parent.DangerDirector)
 local CollapseSequencer = require(script.Parent.CollapseSequencer)
+local PlayerStateService = require(script.Parent.PlayerStateService)
+local ExtractionService = require(script.Parent.ExtractionService)
+local ScoreService = require(script.Parent.ScoreService)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -27,6 +30,9 @@ InventoryService.start() -- ramassage léger + charge
 DepositService.start() -- dépôt au camp -> sécurisé
 DangerDirector.start() -- Danger scripté 0->5 (après Inventory : hook relique)
 CollapseSequencer.start() -- palier 5 -> COLLAPSE -> SCORING
+PlayerStateService.start() -- états ; s'abonne à SCORING AVANT ScoreService (deaths figé)
+ExtractionService.start() -- extraction volontaire au camp
+ScoreService.start() -- score serveur en SCORING -> écran de fin
 
 print(
 	"[P0] Bootstrap : remotes + carte + MatchController (phase "
