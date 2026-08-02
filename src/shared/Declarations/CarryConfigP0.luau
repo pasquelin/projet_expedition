@@ -1,0 +1,16 @@
+--!strict
+-- PROJET EXPEDITION — Portage HEAVY/DOWNED en DONNÉES (doc §57, R-GD-13/14/15/73/74). [À CALIBRER].
+-- Offset en composantes brutes (Vector3/CFrame construits côté runtime : zone PURE = pas de types Roblox).
+-- Zone PURE (data uniquement).
+return {
+	-- Statue tenue devant/au-dessus du porteur (offset local à HumanoidRootPart).
+	gripOffset = { x = 0, y = 1.0, z = -3.0 },
+	-- Malus de vitesse (multiplicatif). Un seul porteur = lent ; deux = malus levé (R-GD-15, bonus jamais verrou).
+	soloWalkMul = 0.45,
+	duoWalkMul = 0.9,
+	-- Portage d'un allié DOWNED (§4.3, S2-04).
+	downedGripOffset = { x = 1.5, y = 0.5, z = 0 },
+	downedWalkMul = 0.6,
+	promptHoldSeconds = 0.35,
+	promptDistance = 10,
+}
