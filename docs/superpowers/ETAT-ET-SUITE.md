@@ -3,7 +3,7 @@
 > **Date :** 2026-08-02 · **Rôle :** point de reprise pour une nouvelle session. À lire en premier,
 > avec `CLAUDE.md`. Ne rien perdre du contexte accumulé.
 
-## 1. Ce qui est FAIT (commité, CI verte, 95 tests)
+## 1. Ce qui est FAIT (commité, CI verte, 96 tests)
 
 ### Fondations ✅
 - Toolchain **rokit** : rojo, lune, wally, stylua, selene, luau-lsp.
@@ -34,10 +34,13 @@ par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **har
   + `NetTypes`. `Core/` : ChargeCore, DangerCore, DepositCore, PlayerStateCore, ReviveCore, ScoreCore,
   **StatsCore** (barres, extrait du runtime), **DamageCore** (dégâts de chute). Code mort supprimé
   (`P0Map`, `InventoryCore`). **95 tests verts.**
-- **Carte ENTRAÎNEMENT** ✅ : `Models/TrainingMap` (bac à sable AUTONOME, **avec relief** : rampe A→B,
-  plateformes étagées, échelle Truss, ascenseur, **2 rampes de chute** Y22/Y40, **murs de périmètre** ;
-  stations portage/charge/sprint/dépôt/extraction/orbes). Chargée par défaut. `Models/Build`.
-  Seams nommés + **tags** (`ResourceOrb`, `DepositVolume`).
+- **Carte ENTRAÎNEMENT** ✅ **(asset éditable, `R-RBX-15`)** : la géométrie vit dans
+  `assets/maps/Entrainement.rbxmx` (relief : rampe A→B, plateformes étagées, échelle Truss, ascenseur,
+  2 rampes de chute Y22/Y40, murs de périmètre ; stations portage/charge/sprint/dépôt/extraction/orbes),
+  **éditable à la souris**. `Models/MapLoader` la clone au boot et **(ré)applique la couture PAR NOM**
+  (`Loot_<id>`, `Orb_<KIND>`, `DepositPad`, `ExtractPad`, `ElevatorCar` → tags/attributs/prompts) ;
+  `Models/MapProps` porte l'application butin/orbe. **`Models/TrainingMap` (builder par code) SUPPRIMÉ.**
+  `Models/Build`.
 - **RUNTIME (darklua)** ✅ : `Net` + `MatchController` (phases, démarre en PREPARATION) ;
   **`MovementAuthority`** (writer UNIQUE WalkSpeed/saut/climb, via constantes `CharacterAttributes`) ;
   **`CarryService`** (portage UNIVERSEL R-GD-82 + **portage à deux = aura de proximité `R-GD-15`** :
@@ -51,7 +54,21 @@ par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **har
   **kits**/phase/toasts BLESSÉ-MORT + écran de fin) ; `CarryHud` ; `Inputs` ; **`StartMenu`** = menu UNIQUE
   (validable **clavier ET manette** via ContextActionService + sélection GUI forcée). Caméra Roblox NATIVE.
   Boucle jouable : porter (endurance) → déposer ; sprint ; orbes ; relief ; **chute → BLESSÉ → auto-relève
-  (kit) ou mort** ; Danger → effondrement → score.
+  (kit) ou mort** ; Danger → effondrement → score. **VISUEL des 3 écrans (Launcher/Hud/CarryHud) en
+  assets `assets/ui/*.rbxmx` éditables** (`R-RBX-15`) : `UiTemplate` les clone, les modules pilotent PAR
+  NOM (l'écran de fin `EndScreen` reste construit en code, car dynamique).
+
+### Authoring — assets éditables (`R-RBX-15`, CORE v2.2) ✅
+Séparation **visuel / logique** : le visuel retouchable vit en `.rbxmx` montés sous
+`ReplicatedStorage.Assets` (`assets/{maps,models,ui}`), éditable à la souris ; la logique (tags/attributs/
+prompts) est appliquée **en code au chargement, PAR NOM** — jamais figée dans l'asset (elle s'y sérialise
+en binaire). Contrat = **noms + tags**.
+- **Carte** : `MapLoader` (clone + couture). **Props** : `assets/models/` (Model_Caisse, Model_Statue,
+  Orbe_Vitesse, Orbe_Endurance) + `MapProps`. **UI** : `assets/ui/` + `UiTemplate`.
+- **Place d'atelier** : `rojo build atelier.project.json --output atelier.rbxl` (gitignoré) monte map +
+  props + UI dans un seul place → éditer → « Save to File » → `lune run tools/build`.
+- **Guide** : `README.md` § « Éditer une carte » (cycle + **catalogue des noms de couture** — à tenir à
+  jour à chaque nouvel objet). Entrée serveur renommée **`Main.server.luau`** (ex-`Bootstrap`).
 
 ## 2. Ce qui RESTE
 
@@ -96,6 +113,7 @@ par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **har
 | **Studio ne recharge pas** | Studio ne recharge PAS un `.rbxl` déjà ouvert : **fermer et rouvrir** `build/ProjetExpedition.rbxl` après chaque `lune run tools/build`. |
 | **⛔ ZÉRO duplication** | Interdiction FORMELLE (exigée par le propriétaire), inscrite dans `CLAUDE.md` § Conventions. Une règle/valeur/algo a UNE source (Core/, Declarations/, helper). Factoriser tout de suite ; `/simplify` traque le résiduel. |
 | **Nommage** | Suffixe `P0` PURGÉ (couplé à l'étape du plan, trompeur v2.1). Enums centralisés : clés d'attributs → `Declarations/CharacterAttributes` ; valeurs → `Declarations/CarryKind`/`ResourceKind` (même classe de bug qu'une faute de frappe silencieuse). |
+| **Assets éditables (`R-RBX-15`, CORE v2.2)** | Visuel (carte/props/UI) en `.rbxmx` éditables Studio (`assets/`), logique appliquée PAR NOM au chargement (`MapLoader`/`MapProps`/`UiTemplate`) ; jamais figée dans l'asset (binaire). Catalogue des noms = `README.md` (à tenir à jour). **Tableaux de score physiques** (SurfaceGui) + **split `Main`→Launcher/Preparation/Scoring** : différés au **mode « Jouer »** (le bac à sable n'a pas de vraies phases → modules vides prématurés). |
 | **Source de dégâts V1** | La **CHUTE** (`DamageCore`, `HealthConfig`) : universelle, exploite le relief, télégraphiée par la hauteur (`R-GD-57`). Les pièges (§10) viendront avec le contenu. |
 | **Respawn bac à sable** | La carte ENTRAÎNEMENT est un **banc de test** → le respawn Roblox est **ACTIF** (retour au camp après la mort). Le « aucun respawn → spectateur » (`R-GD-16`/`R-GD-58`) est **réservé au mode « Jouer »**. PlayerStateService remet ALIVE au respawn ; kits rechargés au respawn (vrai mode : 2/expédition, non rechargeables). |
 | **Manette dans Studio** | La manette marche (caméra) mais Roblox EFFACE `GuiService.SelectedObject` → `AutoSelectGuiEnabled=false` + ré-accroche + validation via **ContextActionService** (A/Entrée). Escalade de pilier à la manette = limite moteur (`T-02`). |
@@ -126,6 +144,7 @@ export PATH="$HOME/.rokit/bin:$PATH"     # si outils introuvables
 lune run tools/ci                        # qualité + build (doit finir « ✓ CI verte »)
 lune run src/atelier/cli/harness -- 10000
 lune run tools/build                     # build jouable darklua -> build/ProjetExpedition.rbxl (Studio + Play)
+rojo build atelier.project.json --output atelier.rbxl   # place d'atelier : éditer maps/props/UI (souris)
 rojo serve default.project.json          # live-sync (localhost:34872) — NB : @Shared non résolu en live-sync
 ```
 
