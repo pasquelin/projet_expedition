@@ -1,13 +1,23 @@
 --!strict
--- PROJET EXPEDITION — Point d'entrée client UNIQUE. Pas de menu custom au départ : le launcher Roblox
--- (« Jouer ») EST l'entrée ; on spawn directement dans le jeu, HUD affiché, caméra Roblox native. Le
--- client ne fait jamais autorité. (Un menu de sélection de mode viendra quand le jeu réel existera.)
+-- PROJET EXPEDITION — Point d'entrée client UNIQUE : construit les HUD (masqués) puis le menu, qui
+-- révèle/masque le HUD via callbacks (soit menu, soit jeu). Caméra Roblox par défaut. Le client ne fait
+-- jamais autorité.
 local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
+local StartMenu = require(script.Parent.StartMenu)
 local Inputs = require(script.Parent.Inputs)
 
 Hud.init()
-Hud.setVisible(true)
 CarryHud.init()
-CarryHud.setVisible(true)
-Inputs.init() -- sprint (Maj/L3) + lâcher objet (G/X)
+Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
+
+StartMenu.init({
+	onPlay = function()
+		Hud.setVisible(true)
+		CarryHud.setVisible(true)
+	end,
+	onMenu = function()
+		Hud.setVisible(false)
+		CarryHud.setVisible(false)
+	end,
+})

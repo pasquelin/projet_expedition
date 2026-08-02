@@ -61,7 +61,9 @@ local function applyDeath(player: Player)
 	end
 end
 
--- Extraction volontaire (R-GD-45) : ALIVE -> EXTRACTED, gèle le personnage (repli assuré).
+-- Extraction volontaire (R-GD-45) : ALIVE -> EXTRACTED. NE PAS utiliser PlatformStand (ragdoll ->
+-- le perso s'enfonce/se bloque). Le gel réel + vue spectateur du vrai jeu seront gérés par un
+-- SpectatorController dédié. En bac à sable, l'extraction ne fige pas (ExtractionService ne l'appelle pas).
 function PlayerStateService.extract(player: Player): boolean
 	local rec = ensure(player)
 	if rec.status ~= "ALIVE" then
@@ -69,13 +71,6 @@ function PlayerStateService.extract(player: Player): boolean
 	end
 	records[player] = PlayerStateCore.transition(rec, "EXTRACT", 0)
 	broadcast(player)
-	local char = player.Character
-	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.WalkSpeed = 0
-		humanoid.JumpPower = 0
-		humanoid.PlatformStand = true
-	end
 	return true
 end
 
