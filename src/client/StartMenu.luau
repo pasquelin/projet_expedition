@@ -106,32 +106,54 @@ function StartMenu.init(callbacks: Callbacks)
 
 	local CONFIRM_ACTION = "MenuConfirm"
 
+	-- Focus VISIBLE (le cadre natif ne s'affiche pas toujours) : le bouton devient doré quand il a le
+	-- focus manette. Sert aussi de DIAGNOSTIC : s'il ne dore JAMAIS, l'input manette n'atteint pas le jeu.
+	trainBtn.SelectionGained:Connect(function()
+		trainBtn.BackgroundColor3 = ACCENT
+		trainBtn.TextColor3 = DARK
+	end)
+	trainBtn.SelectionLost:Connect(function()
+		trainBtn.BackgroundColor3 = Color3.fromRGB(45, 48, 58)
+		trainBtn.TextColor3 = TXT
+	end)
+
 	local function closeMenu()
 		ContextActionService:UnbindAction(CONFIRM_ACTION)
 		root.Visible = false
 		GuiService.SelectedObject = nil
-		controls:Enable()
+		pcall(function()
+			controls:Enable()
+		end)
 		callbacks.onPlay() -- révèle le HUD (entre dans l'entraînement)
 	end
 
 	local function openMenu()
-		controls:Disable()
 		root.Visible = true
 		mainCol.Visible = true
 		title.Visible = true
-		GuiService.SelectedObject = trainBtn
-		-- Manette (A) + clavier (Entrée) : voie FIABLE via ContextActionService (Sink) — l'InputBegan seul
-		-- ne captait pas ButtonA (absorbé par la sélection GUI), laissant le joueur bloqué au menu.
+		-- CAS EN PREMIER : la validation marche même si un appel suivant échoue. Manette (A) + clavier
+		-- (Entrée / Espace), en Sink pour capter avant tout le reste.
 		ContextActionService:BindAction(CONFIRM_ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
 				closeMenu()
 			end
 			return Enum.ContextActionResult.Sink
-		end, false, Enum.KeyCode.ButtonA, Enum.KeyCode.Return)
+		end, false, Enum.KeyCode.ButtonA, Enum.KeyCode.Return, Enum.KeyCode.Space)
+		GuiService.SelectedObject = trainBtn
+		pcall(function()
+			controls:Disable()
+		end)
 		callbacks.onMenu() -- masque le HUD
 	end
 
 	trainBtn.Activated:Connect(closeMenu)
+
+	-- Réaffirme le focus dès que la manette devient l'entrée active (sinon le cadre n'apparaît pas).
+	UserInputService.LastInputTypeChanged:Connect(function(t: Enum.UserInputType)
+		if root.Visible and string.find(t.Name, "Gamepad", 1, true) then
+			GuiService.SelectedObject = trainBtn
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local kc = input.KeyCode
