@@ -17,6 +17,7 @@ local EVENT_NAMES: { string } = {
 	"Danger", -- {level}
 	"Stats", -- {speed, endurance} (barres 0-100, R-GD-83)
 	"Health", -- {hp} (Vie 0..maxHealth ; §4.4, R-GD-16)
+	"Kits", -- {count} (kits de réanimation restants, R-GD-17)
 	"Secured", -- {total}
 	"Carry", -- {carrying, kind, twoHanded}
 	"Notice", -- {text}

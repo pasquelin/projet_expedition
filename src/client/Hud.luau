@@ -107,9 +107,11 @@ function Hud.init()
 	local enduranceFill = makeBar(panel, 3, "Endurance", Color3.fromRGB(120, 210, 120))
 	local securedLine = makeLine(panel, 4)
 	local dangerLine = makeLine(panel, 5)
-	local phaseLine = makeLine(panel, 6)
+	local kitsLine = makeLine(panel, 6)
+	local phaseLine = makeLine(panel, 7)
 	securedLine.Text = "Sécurisé : 0"
 	dangerLine.Text = "Danger : 0 / 5"
+	kitsLine.Text = "Kits : 2"
 	phaseLine.Text = "Phase : —"
 
 	-- Toast (Notice) haut-centre.
@@ -167,6 +169,9 @@ function Hud.init()
 	end)
 	Net.event("Danger").OnClientEvent:Connect(function(p: { level: number })
 		dangerLine.Text = "Danger : " .. p.level .. " / 5"
+	end)
+	Net.event("Kits").OnClientEvent:Connect(function(p: { count: number })
+		kitsLine.Text = "Kits : " .. p.count
 	end)
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phaseLine.Text = "Phase : " .. p.phase

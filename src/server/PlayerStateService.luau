@@ -89,6 +89,23 @@ function PlayerStateService.down(player: Player)
 	end)
 end
 
+-- Relève (R-GD-48, kits) : DOWNED -> ALIVE. Efface Downed (fin de la rampe), annule le timer
+-- BLESSÉ->MORT. La restauration de la Vie est faite par l'orchestrateur (ReviveService + DamageService).
+function PlayerStateService.revive(player: Player)
+	local rec = ensure(player)
+	if rec.status ~= "DOWNED" then
+		return
+	end
+	records[player] = PlayerStateCore.transition(rec, "REVIVED", os.clock())
+	downedToken[player] = (downedToken[player] or 0) + 1 -- annule le timer en vol
+	local char = player.Character
+	if char then
+		char:SetAttribute(Attr.Downed, nil)
+		MovementAuthority.apply(char)
+	end
+	broadcast(player)
+end
+
 -- Extraction volontaire (R-GD-45) : ALIVE -> EXTRACTED. NE PAS utiliser PlatformStand (ragdoll ->
 -- le perso s'enfonce/se bloque). Le gel réel + vue spectateur du vrai jeu seront gérés par un
 -- SpectatorController dédié. En bac à sable, l'extraction ne fige pas (ExtractionService ne l'appelle pas).

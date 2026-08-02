@@ -16,6 +16,7 @@ local DangerDirector = require(script.Parent.DangerDirector)
 local CollapseSequencer = require(script.Parent.CollapseSequencer)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local DamageService = require(script.Parent.DamageService)
+local ReviveService = require(script.Parent.ReviveService)
 local ExtractionService = require(script.Parent.ExtractionService)
 local ScoreService = require(script.Parent.ScoreService)
 local SprintService = require(script.Parent.SprintService)
@@ -40,6 +41,7 @@ DangerDirector.start() -- Danger (auto en EXPEDITION ; bouton/relique en PREPARA
 CollapseSequencer.start() -- palier 5 -> COLLAPSE -> SCORING
 PlayerStateService.start() -- états ; s'abonne à SCORING AVANT ScoreService (deaths figé)
 DamageService.start() -- dégâts de chute -> Vie -> BLESSÉ (R-GD-16/57)
+ReviveService.start() -- kits + réanimation (auto/allié) du BLESSÉ (R-GD-17/48/74)
 ExtractionService.start() -- extraction volontaire au camp
 ScoreService.start() -- score serveur en SCORING -> écran de fin
 SprintService.start() -- sprint (Maj / L3)

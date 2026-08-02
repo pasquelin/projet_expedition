@@ -7,6 +7,8 @@ local CHANNEL_SELF = 10 -- nettement plus long (R-GD-48)
 
 local ReviveCore = {}
 ReviveCore.KIT_COUNT = KIT_COUNT
+ReviveCore.CHANNEL_ALLY = CHANNEL_ALLY -- durée de relève d'un allié (prompt maintenu)
+ReviveCore.CHANNEL_SELF = CHANNEL_SELF -- auto-relève, nettement plus longue (R-GD-48)
 
 function ReviveCore.beginRevive(kits: number, mode: "SELF" | "ALLY"): (boolean, number)
 	if kits <= 0 then

@@ -109,6 +109,9 @@ local function grab(player: Player, part: BasePart)
 	if not char or not hrp then
 		return
 	end
+	if char:GetAttribute(Attr.Downed) == true then
+		return -- BLESSÉ : ne porte pas (§4.4)
+	end
 	if char:GetAttribute(Attr.CanCarry) == false then
 		Net.event("Notice"):FireClient(player, { text = "Trop épuisé pour porter." })
 		return
