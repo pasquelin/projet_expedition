@@ -20,8 +20,9 @@ function Hud.setVisible(visible: boolean)
 	end
 end
 
-local function makeLine(parent: Instance, order: number): TextLabel
+local function makeLine(parent: Instance, order: number, name: string): TextLabel
 	local label = Instance.new("TextLabel")
+	label.Name = name
 	label.LayoutOrder = order
 	label.Size = UDim2.fromOffset(300, 28)
 	label.BackgroundTransparency = 1
@@ -37,6 +38,7 @@ end
 -- Barre de ressource (Vie / Vitesse / Endurance). Retourne le fill (à redimensionner en Scale X).
 local function makeBar(parent: Instance, order: number, title: string, color: Color3): Frame
 	local row = Instance.new("Frame")
+	row.Name = "Bar" .. title
 	row.LayoutOrder = order
 	row.Size = UDim2.fromOffset(300, 22)
 	row.BackgroundTransparency = 1
@@ -63,6 +65,7 @@ local function makeBar(parent: Instance, order: number, title: string, color: Co
 	trackCorner.Parent = track
 
 	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
@@ -105,10 +108,10 @@ function Hud.init()
 	local vieFill = makeBar(panel, 1, "Vie", Color3.fromRGB(220, 70, 70))
 	local speedFill = makeBar(panel, 2, "Vitesse", Color3.fromRGB(90, 180, 240))
 	local enduranceFill = makeBar(panel, 3, "Endurance", Color3.fromRGB(120, 210, 120))
-	local securedLine = makeLine(panel, 4)
-	local dangerLine = makeLine(panel, 5)
-	local kitsLine = makeLine(panel, 6)
-	local phaseLine = makeLine(panel, 7)
+	local securedLine = makeLine(panel, 4, "SecuredLine")
+	local dangerLine = makeLine(panel, 5, "DangerLine")
+	local kitsLine = makeLine(panel, 6, "KitsLine")
+	local phaseLine = makeLine(panel, 7, "PhaseLine")
 	securedLine.Text = "Sécurisé : 0"
 	dangerLine.Text = "Danger : 0 / 5"
 	kitsLine.Text = "Kits : 2"

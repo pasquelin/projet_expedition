@@ -51,7 +51,7 @@ function StartMenu.init(callbacks: Callbacks)
 	local controls = require(playerScripts:WaitForChild("PlayerModule")):GetControls()
 
 	local gui = new("ScreenGui", {
-		Name = "MainMenu",
+		Name = "Launcher",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -95,9 +95,11 @@ function StartMenu.init(callbacks: Callbacks)
 	-- « Entraînement » = bac à sable (la seule carte pour l'instant). « Jouer » (jeu réel :
 	-- PREPARATION -> EXPEDITION) viendra plus tard. Caméra/sensibilité/axe Y = réglages Roblox natifs (Échap).
 	local trainBtn = button("Entraînement", 1)
+	trainBtn.Name = "TrainButton"
 	trainBtn.Selectable = true -- navigable à la manette (sélection GUI)
 	trainBtn.Parent = mainCol
 	local playBtn = button("Jouer (bientôt)", 2)
+	playBtn.Name = "PlayButton"
 	playBtn.Active = false
 	playBtn.AutoButtonColor = false
 	playBtn.BackgroundColor3 = Color3.fromRGB(35, 37, 44)
