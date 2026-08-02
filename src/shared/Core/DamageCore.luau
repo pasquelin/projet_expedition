@@ -17,4 +17,10 @@ function DamageCore.fallDamage(fallStuds: number, config: HealthConfig): number
 	return math.min(dmg, config.maxHealth)
 end
 
+-- Applique des dégâts : nouvelle Vie bornée à 0, et `downed` vrai si elle atteint 0 (-> BLESSÉ).
+function DamageCore.applyDamage(hp: number, amount: number): (number, boolean)
+	local newHp = math.max(0, hp - amount)
+	return newHp, newHp <= 0
+end
+
 return DamageCore

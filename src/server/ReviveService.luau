@@ -12,8 +12,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local ReviveCore = require(ReplicatedStorage.Shared.Core.ReviveCore)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local DamageService = require(script.Parent.DamageService)
+local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 
 local ReviveService = {}
 
@@ -46,7 +48,7 @@ local function addPrompt(hrp: BasePart, name: string, hold: number, object: stri
 	p.ActionText = "Maintenir"
 	p.ObjectText = object
 	p.RequiresLineOfSight = false
-	p.MaxActivationDistance = 10
+	p.MaxActivationDistance = CarryConfig.promptDistance
 	p.Parent = hrp
 end
 
@@ -103,20 +105,14 @@ function ReviveService.start()
 		Net.event("Notice"):FireClient(target, { text = "Relevé !" })
 	end)
 
-	local function bindPlayer(player: Player)
-		if player.Character then
-			bindChar(player.Character)
-		end
-		player.CharacterAdded:Connect(function(char)
-			kits = ReviveCore.KIT_COUNT -- banc de test : recharge au respawn
+	PlayerLifecycle.onCharacter(function(_player: Player, char: Model)
+		-- Banc de test : recharge les kits au (re)spawn — seulement si le compte a bougé.
+		if kits ~= ReviveCore.KIT_COUNT then
+			kits = ReviveCore.KIT_COUNT
 			broadcastKits()
-			bindChar(char)
-		end)
-	end
-	for _, player in ipairs(Players:GetPlayers()) do
-		bindPlayer(player)
-	end
-	Players.PlayerAdded:Connect(bindPlayer)
+		end
+		bindChar(char)
+	end)
 	broadcastKits()
 end
 

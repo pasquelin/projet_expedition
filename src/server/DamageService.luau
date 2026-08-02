@@ -4,13 +4,13 @@
 -- HP 0 en ALIVE -> BLESSÉ (PlayerStateService.down). La Vie est diffusée (remote Health). BLESSÉ/MORT
 -- n'encaissent plus de chute. Détection : Freefall (mémorise l'altitude) -> Landed/Running (calcule la
 -- hauteur tombée). Runtime : require par instance.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local DamageCore = require(ReplicatedStorage.Shared.Core.DamageCore)
 local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
 local PlayerStateService = require(script.Parent.PlayerStateService)
+local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 
 local DamageService = {}
 
@@ -33,10 +33,10 @@ local function damage(player: Player, amount: number)
 	if amount <= 0 or PlayerStateService.getStatus(player) ~= "ALIVE" then
 		return
 	end
-	local hp = math.max(0, (health[player] or HealthConfig.maxHealth) - amount)
+	local hp, downed = DamageCore.applyDamage(health[player] or HealthConfig.maxHealth, amount)
 	health[player] = hp
 	broadcast(player)
-	if hp <= 0 then
+	if downed then
 		PlayerStateService.down(player) -- BLESSÉ (R-GD-74)
 	end
 end
@@ -63,19 +63,8 @@ function DamageService.start()
 			end
 		end)
 	end
-	local function bindPlayer(player: Player)
-		if player.Character then
-			bindChar(player, player.Character)
-		end
-		player.CharacterAdded:Connect(function(char)
-			bindChar(player, char)
-		end)
-	end
-	for _, player in ipairs(Players:GetPlayers()) do
-		bindPlayer(player)
-	end
-	Players.PlayerAdded:Connect(bindPlayer)
-	Players.PlayerRemoving:Connect(function(player)
+	PlayerLifecycle.onCharacter(bindChar)
+	PlayerLifecycle.onRemoving(function(player)
 		health[player] = nil
 		fallFromY[player] = nil
 	end)

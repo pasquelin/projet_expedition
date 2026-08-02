@@ -14,6 +14,7 @@ local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
 local MovementAuthority = require(script.Parent.MovementAuthority)
+local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 
 local PlayerStateService = {}
 
@@ -132,27 +133,19 @@ function PlayerStateService.start()
 		end
 	end)
 
-	local function bindPlayer(player: Player)
-		ensure(player)
+	PlayerLifecycle.onCharacter(function(player: Player, char: Model)
+		-- Respawn (banc de test) : le personnage revient VIVANT, jamais BLESSÉ ; invalide un timer
+		-- BLESSÉ->MORT encore en vol et efface l'attribut Downed (rampe).
+		records[player] = { status = "ALIVE" }
+		downedToken[player] = (downedToken[player] or 0) + 1
+		char:SetAttribute(Attr.Downed, nil)
 		broadcast(player)
-		player.CharacterAdded:Connect(function(char)
-			-- Respawn (banc de test) : le personnage revient VIVANT, jamais BLESSÉ ; invalide un timer
-			-- BLESSÉ->MORT encore en vol et efface l'attribut Downed (rampe).
-			records[player] = { status = "ALIVE" }
-			downedToken[player] = (downedToken[player] or 0) + 1
-			char:SetAttribute(Attr.Downed, nil)
-			broadcast(player)
-			local humanoid = char:WaitForChild("Humanoid") :: Humanoid
-			humanoid.Died:Connect(function()
-				applyDeath(player) -- mort directe (effondrement, HP moteur) -> DEAD ; la chute passe par down()
-			end)
+		local humanoid = char:WaitForChild("Humanoid") :: Humanoid
+		humanoid.Died:Connect(function()
+			applyDeath(player) -- mort directe (effondrement, HP moteur) -> DEAD ; la chute passe par down()
 		end)
-	end
-	for _, player in ipairs(Players:GetPlayers()) do
-		bindPlayer(player)
-	end
-	Players.PlayerAdded:Connect(bindPlayer)
-	Players.PlayerRemoving:Connect(function(player)
+	end)
+	PlayerLifecycle.onRemoving(function(player)
 		records[player] = nil
 		downedToken[player] = nil
 	end)

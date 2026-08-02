@@ -219,5 +219,13 @@ return function()
 		test.case("dégâts bornés à la Vie max (chute mortelle)", function()
 			check.equal(DamageCore.fallDamage(1000, HEALTH_CFG), 100)
 		end)
+		test.case("applyDamage : Vie bornée à 0 et flag BLESSÉ à 0", function()
+			local hp1, downed1 = DamageCore.applyDamage(100, 30)
+			check.equal(hp1, 70)
+			check.is_false(downed1)
+			local hp2, downed2 = DamageCore.applyDamage(20, 30)
+			check.equal(hp2, 0) -- borné à 0
+			check.is_true(downed2)
+		end)
 	end)
 end

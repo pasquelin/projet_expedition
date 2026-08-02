@@ -158,13 +158,6 @@ function StartMenu.init(callbacks: Callbacks)
 
 	trainBtn.Activated:Connect(closeMenu)
 
-	-- Réaffirme le focus dès que la manette devient l'entrée active (sinon le cadre n'apparaît pas).
-	UserInputService.LastInputTypeChanged:Connect(function(t: Enum.UserInputType)
-		if root.Visible and string.find(t.Name, "Gamepad", 1, true) then
-			GuiService.SelectedObject = trainBtn
-		end
-	end)
-
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local kc = input.KeyCode
 		-- Bascule du menu : clavier M (si non consommé) / manette Vue (ButtonSelect).
