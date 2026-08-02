@@ -3,7 +3,7 @@
 -- sous ReplicatedStorage.Assets.Maps) et ROUTE chaque instance nommée vers la couche de couture MapProps
 -- (R-RBX-15). Le VISUEL vit dans l'asset (retouchable à la souris) ; la LOGIQUE (tags, attributs, prompts)
 -- est posée par MapProps au chargement, donc une map éditée à la main reste jouable sans code. Conventions
--- de nom : Loot_<id>, Orb_<KIND>, DepositPad, ExtractPad, ElevatorCar. Autorité serveur (R-GD-19). La
+-- de nom : Loot_<id>, Orb_<KIND>, DepositPad, ExtractPad, ElevatorCar, StartPad. Autorité serveur (R-GD-19). La
 -- géométrie n'est pas la source de vérité (R-EN-09). Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
