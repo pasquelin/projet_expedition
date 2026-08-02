@@ -3,7 +3,9 @@
 -- Réglages : « Inverser l'axe Y » (accessibilité) + sensibilité. Le menu est un overlay dismissable ;
 -- le système de manche viendra avec MVP-1. À tester/tuner en Studio.
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local Settings = require(script.Parent.Settings)
+local CameraController = require(script.Parent.CameraController)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -131,9 +133,24 @@ local function refreshSettingsUi()
 	sensLabel.Text = string.format("Sensibilité : %.2f", Settings.get("sensitivity"))
 end
 
-playBtn.Activated:Connect(function()
+-- Menu <-> caméra : caméra custom active (souris verrouillée) hors menu ; souris libre menu ouvert.
+local function closeMenu()
+	settingsPanel.Visible = false
+	mainCol.Visible = true
+	title.Visible = true
 	root.Visible = false
-end)
+	CameraController.enable()
+end
+
+local function openMenu()
+	CameraController.disable()
+	root.Visible = true
+	mainCol.Visible = true
+	title.Visible = true
+	settingsPanel.Visible = false
+end
+
+playBtn.Activated:Connect(closeMenu)
 
 settingsBtn.Activated:Connect(function()
 	mainCol.Visible = false
@@ -160,6 +177,20 @@ end)
 sensPlus.Activated:Connect(function()
 	Settings.set("sensitivity", math.min(1.5, Settings.get("sensitivity") + 0.05))
 	refreshSettingsUi()
+end)
+
+-- Touche M : rouvrir le menu/réglages en jeu (libère la souris) ou reprendre.
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.M then
+		if root.Visible then
+			closeMenu()
+		else
+			openMenu()
+		end
+	end
 end)
 
 refreshSettingsUi()
