@@ -12,7 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local ReviveCore = require(ReplicatedStorage.Shared.Core.ReviveCore)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
-local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
+local Prompt = require(ReplicatedStorage.Shared.Models.Prompt)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local DamageService = require(script.Parent.DamageService)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
@@ -41,26 +41,26 @@ local function removePrompts(char: Instance)
 	end
 end
 
-local function addPrompt(hrp: BasePart, name: string, hold: number, object: string)
-	local p = Instance.new("ProximityPrompt")
-	p.Name = name
-	p.HoldDuration = hold
-	p.ActionText = "Maintenir"
-	p.ObjectText = object
-	p.RequiresLineOfSight = false
-	p.MaxActivationDistance = CarryConfig.promptDistance
-	p.Parent = hrp
-end
-
--- Pose les deux prompts sur le BLESSÉ (SELF long / ALLY court, R-GD-48).
+-- Pose les deux prompts sur le BLESSÉ (SELF long / ALLY court, R-GD-48). Fabrique unique : Prompt.attach
+-- (défauts CarryConfig ; on ne surcharge que la durée de canal).
 local function addPrompts(char: Instance)
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp then
 		return
 	end
 	removePrompts(char)
-	addPrompt(hrp, SELF_PROMPT, ReviveCore.CHANNEL_SELF, "Te soigner")
-	addPrompt(hrp, ALLY_PROMPT, ReviveCore.CHANNEL_ALLY, "Relever")
+	Prompt.attach(hrp, {
+		name = SELF_PROMPT,
+		actionText = "Maintenir",
+		objectText = "Te soigner",
+		hold = ReviveCore.CHANNEL_SELF,
+	})
+	Prompt.attach(hrp, {
+		name = ALLY_PROMPT,
+		actionText = "Maintenir",
+		objectText = "Relever",
+		hold = ReviveCore.CHANNEL_ALLY,
+	})
 end
 
 local function bindChar(char: Model)

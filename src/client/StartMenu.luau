@@ -30,9 +30,9 @@ function StartMenu.init(callbacks: Callbacks)
 	local controls = require(playerScripts:WaitForChild("PlayerModule")):GetControls()
 
 	local gui = UiTemplate.clone("Launcher")
-	local root = assert(gui:FindFirstChild("Root", true), "Root") :: Frame
-	local trainBtn = assert(gui:FindFirstChild("TrainButton", true), "TrainButton") :: TextButton
-	local playBtn = assert(gui:FindFirstChild("PlayButton", true), "PlayButton") :: TextButton
+	local root = UiTemplate.find(gui, "Root") :: Frame
+	local trainBtn = UiTemplate.find(gui, "TrainButton") :: TextButton
+	local playBtn = UiTemplate.find(gui, "PlayButton") :: TextButton
 	-- Propriétés de COMPORTEMENT (le visuel/disabled vient de l'asset) : « Jouer » inactif, Entraînement
 	-- navigable à la manette.
 	playBtn.Active = false

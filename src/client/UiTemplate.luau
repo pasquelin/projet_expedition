@@ -17,4 +17,13 @@ function UiTemplate.clone(name: string): ScreenGui
 	return gui
 end
 
+-- Cherche un descendant nommé (récursif) et échoue FORT s'il manque : sur une UI pilotée par nom, un
+-- élément renommé/supprimé à la souris doit lever une erreur nommée tôt, jamais un nil silencieux.
+function UiTemplate.find(container: Instance, name: string): Instance
+	return assert(
+		container:FindFirstChild(name, true),
+		"UiTemplate : élément UI introuvable — " .. name
+	)
+end
+
 return UiTemplate

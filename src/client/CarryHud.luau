@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 local UiTemplate = require(script.Parent.UiTemplate)
 
 local CarryHud = {}
@@ -21,12 +22,13 @@ end
 function CarryHud.init()
 	local gui = UiTemplate.clone("CarryHud")
 	screenGui = gui
-	local label = gui:FindFirstChild("CarryLabel", true) :: TextLabel
+	local label = UiTemplate.find(gui, "CarryLabel") :: TextLabel
 
-	-- Texte par type d'objet porté ; défaut = objet léger. Un seul point de bascule Visible.
+	-- Texte par type d'objet porté ; défaut = objet léger. Un seul point de bascule Visible. Clés = valeurs
+	-- CarryKind (source unique, évite une faute de frappe silencieuse).
 	local CARRY_TEXT: { [string]: string } = {
-		HEAVY = "🗿 Objet lourd porté (2 mains) — [G] / [X manette] pour lâcher",
-		DOWNED = "🧑 Coéquipier porté — [G] / [X manette] pour lâcher",
+		[CarryKind.HEAVY] = "🗿 Objet lourd porté (2 mains) — [G] / [X manette] pour lâcher",
+		[CarryKind.DOWNED] = "🧑 Coéquipier porté — [G] / [X manette] pour lâcher",
 	}
 	local DEFAULT_TEXT = "📦 Objet porté — [G] / [X manette] pour lâcher"
 

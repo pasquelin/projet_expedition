@@ -30,11 +30,10 @@ function Hud.init()
 
 	-- Le remplissage d'une barre est sous un track anonyme : recherche récursive par nom.
 	local function fill(barName: string): Frame
-		local bar = assert(gui:FindFirstChild(barName, true), barName)
-		return assert(bar:FindFirstChild("Fill", true), barName .. ".Fill") :: Frame
+		return UiTemplate.find(UiTemplate.find(gui, barName), "Fill") :: Frame
 	end
 	local function line(name: string): TextLabel
-		return assert(gui:FindFirstChild(name, true), name) :: TextLabel
+		return UiTemplate.find(gui, name) :: TextLabel
 	end
 
 	local vieFill = fill("BarVie")
@@ -44,7 +43,7 @@ function Hud.init()
 	local dangerLine = line("DangerLine")
 	local kitsLine = line("KitsLine")
 	local phaseLine = line("PhaseLine")
-	local toast = assert(gui:FindFirstChild("Toast", true), "Toast") :: TextLabel
+	local toast = line("Toast")
 
 	local toastToken = 0
 	local function showToast(text: string)
