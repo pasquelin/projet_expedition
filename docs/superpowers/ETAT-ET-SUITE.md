@@ -3,7 +3,7 @@
 > **Date :** 2026-08-02 · **Rôle :** point de reprise pour une nouvelle session. À lire en premier,
 > avec `CLAUDE.md`. Ne rien perdre du contexte accumulé.
 
-## 1. Ce qui est FAIT (commité, CI verte, 88 tests)
+## 1. Ce qui est FAIT (commité, CI verte, 95 tests)
 
 ### Fondations ✅
 - Toolchain **rokit** : rojo, lune, wally, stylua, selene, luau-lsp.
@@ -27,50 +27,53 @@ par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **har
 > le CORE `docs/EXPEDITION_CORE.md` (amendé **v2.1**, changelog Annexe G) : `R-GD-82` portage universel,
 > `R-GD-83` barres Vitesse/Endurance, `R-GD-84` consommables au contact, `R-GD-85` dépôt par zone.
 
-- **Cœurs purs** ✅ (inchangés, testés) : `Declarations/` (ChargeTiers, DangerConfigP0, ScoreConstantsP0,
-  GamePhaseP0 [6 phases fermées], LootTableP0, MovementConfigP0, CarryConfigP0, **StatsConfigP0**),
-  `Types/P0Types` + `NetTypes`, `P0Core/` (7 cœurs). **88 tests verts.**
-- **Carte ENTRAÎNEMENT** ✅ : `Models/TrainingMap` (bac à sable AUTONOME, **avec relief** : rampe
-  déterministe A→B, plateformes étagées, échelle Truss, ascenseur ; stations portage/charge/sprint/
-  dépôt/extraction/orbes). Chargée par défaut au boot. `Models/Build`, `Models/P0Map` (ancien blockout
-  plat, **LEGACY/non chargé** — utilise PickupPrompt/sac supprimés ; garder comme réf ou nettoyer).
+- **Nommage nettoyé** ✅ : le suffixe `P0` (couplé à l'étape du plan, trompeur en v2.1) a été **purgé**
+  partout. `Declarations/` : ChargeTiers, DangerConfig, ScoreConstants, GamePhase [6 phases fermées],
+  LootTable, MovementConfig, CarryConfig, StatsConfig, **HealthConfig**, **CharacterAttributes** (contrat
+  des clés d'attributs), **CarryKind**/**ResourceKind** (valeurs d'enum, source unique). `Types/GameTypes`
+  + `NetTypes`. `Core/` : ChargeCore, DangerCore, DepositCore, PlayerStateCore, ReviveCore, ScoreCore,
+  **StatsCore** (barres, extrait du runtime), **DamageCore** (dégâts de chute). Code mort supprimé
+  (`P0Map`, `InventoryCore`). **95 tests verts.**
+- **Carte ENTRAÎNEMENT** ✅ : `Models/TrainingMap` (bac à sable AUTONOME, **avec relief** : rampe A→B,
+  plateformes étagées, échelle Truss, ascenseur, **2 rampes de chute** Y22/Y40, **murs de périmètre** ;
+  stations portage/charge/sprint/dépôt/extraction/orbes). Chargée par défaut. `Models/Build`.
   Seams nommés + **tags** (`ResourceOrb`, `DepositVolume`).
 - **RUNTIME (darklua)** ✅ : `Net` + `MatchController` (phases, démarre en PREPARATION) ;
-  **`MovementAuthority`** (writer UNIQUE WalkSpeed/saut/climb, lit attributs CarryWeight/CarryKind/
-  Sprinting/CanSprint) ; **`CarryService`** (portage UNIVERSEL R-GD-82 : tout objet en main via
-  CarryPrompt maintenu, lâcher clavier G / manette X ; HEAVY 2 mains + malus + saut/escalade interdits ;
-  gating par Endurance) ; **`StatsService`** (autorité barres Vitesse/Endurance R-GD-83 : régen, drain
-  sprint/portage, orbes `Touched`, lâche forcé à 0 endurance) ; `SprintService` ;
-  `SecuredStore`+`DepositService` (dépôt par ZONE `Touched` R-GD-85) ; `DangerDirector` (0→5, relique
-  via `CarryService.onRelicGrabbed`) + `CollapseSequencer` ; `PlayerStateService` (extraction SANS
-  gel — plus de PlatformStand) ; `ExtractionService` (sécurise le porté, ne fige pas en sandbox) ;
-  `ScoreService` ; `ElevatorController` (T-03). **`InventoryService` (sac) SUPPRIMÉ (v2.1).**
-- **Client** ✅ : `Gameplay.client` (entrée unique) ; **`Hud`** (3 barres Vie/Vitesse/Endurance +
-  sécurisé/danger/phase/toasts + écran de fin) ; `CarryHud` ; `Inputs` (sprint Maj/L3, lâcher G/X) ;
-  **`StartMenu`** = menu UNIQUE « Entraînement » / « Jouer (bientôt) », gate le HUD (masqué au menu),
-  touche M. **Caméra Roblox NATIVE** (CameraController custom + Settings SUPPRIMÉS — invert-Y/sensi via
-  réglages Roblox natifs). Boucle jouable : porter (endurance) → déposer sur pad (zone) ; sprint
-  (vitesse) ; orbes au contact ; relief ; Danger → effondrement → score.
+  **`MovementAuthority`** (writer UNIQUE WalkSpeed/saut/climb, via constantes `CharacterAttributes`) ;
+  **`CarryService`** (portage UNIVERSEL R-GD-82 + **portage à deux = aura de proximité `R-GD-15`** :
+  un coéquipier à portée annule le malus de poids) ; **`StatsService`** (glue mince → `StatsCore` pur) ;
+  `SprintService` ; `SecuredStore`+`DepositService` (dépôt par ZONE) ; `DangerDirector` + `CollapseSequencer` ;
+  **`DamageService`** (dégâts de CHUTE → Vie → BLESSÉ, `R-GD-16/57`) ; `PlayerStateService`
+  (states + `down`/`revive` + timer BLESSÉ→MORT) ; **`ReviveService`** (kits ×2 + réanimation auto/allié,
+  `R-GD-17/48/74`) ; `ExtractionService` ; `ScoreService` ; `ElevatorController` (T-03).
+  **`InventoryService` (sac) SUPPRIMÉ (v2.1).**
+- **Client** ✅ : `Gameplay.client` ; **`Hud`** (barres Vie[câblée]/Vitesse/Endurance + sécurisé/danger/
+  **kits**/phase/toasts BLESSÉ-MORT + écran de fin) ; `CarryHud` ; `Inputs` ; **`StartMenu`** = menu UNIQUE
+  (validable **clavier ET manette** via ContextActionService + sélection GUI forcée). Caméra Roblox NATIVE.
+  Boucle jouable : porter (endurance) → déposer ; sprint ; orbes ; relief ; **chute → BLESSÉ → auto-relève
+  (kit) ou mort** ; Danger → effondrement → score.
 
 ## 2. Ce qui RESTE
 
-### À confirmer par le playtest (feel) — en cours
-Rampe praticable montée+descente en portant ? Calibrage des barres (`StatsConfigP0`) ? Escalade/dépôt-zone OK ?
+### Fait cette session (✅ retiré du reste)
+**Portage à deux** (`R-GD-15`, aura de proximité), **dégâts de chute** (`DamageCore` + `DamageService`),
+**BLESSÉ → kits ×2 → réanimation auto/allié** (`R-GD-17/48/74`), **barre de Vie câblée**. Bloc B bouclé.
 
-### Court terme — mécaniques
-- **Portage à deux** (R-GD-15) : à deux le malus de vitesse saute (attribut `CarryAssisted` déjà lu par
-  MovementAuthority ; reste la logique d'assistance dans CarryService).
-- **Blessé / kits / réanimation** (R-GD-17/48) + **barre de Vie utile** : nécessite une **source de
-  dégâts** (piège/chute) — absente (S2-08). Décision propriétaire : ajouter un aléa, ou reporter.
-- **Spectateur** (caméra libre après mort) + **boussole** (R-GD-58). Extraction → EXTRACTED/spectateur
-  du vrai jeu (pour l'instant l'extraction en sandbox NE FIGE PAS ; à implémenter proprement via un
-  `SpectatorController`).
-- Mécanismes à géométrie dédiée : vanne d'eau, porte 1-sens, puits DROP_ONLY, fermeture « en arrière »
-  au COLLAPSE (R-GD-23).
+### Court terme — reste
+- **Calibrage du feel** (données `[À CALIBRER]`) : `HealthConfig` (safeFallStuds 12 / damagePerStud 5 /
+  downedCrawlMul 0.35), `PlayerStateCore.DOWNED_SECONDS` 60, barres `StatsConfig`. Le propriétaire ajuste.
+- **Boussole** (`R-GD-58`) : direction camp / coéquipier blessé — non commencée.
+- **Spectateur** confortable + **extraction « vraie »** (EXTRACTED → spectateur) : **différés au mode
+  « Jouer »** (exigent le contexte no-respawn ; le bac à sable RESPAWNE volontairement, voir §3).
+- Mécanismes à géométrie dédiée (vanne d'eau, porte 1-sens `R-GD-28`, puits DROP_ONLY `R-GD-29/30`,
+  fermeture au COLLAPSE `R-GD-23`) : **partie du mode « Jouer »**.
+- **Contrôleur d'escalade custom** (spike `T-02`) — rotation autour d'un pilier en grimpant : la Truss
+  native ne le permet pas (Q/D ne contourne pas). Hors périmètre V1 strict (verbe = échelle, `R-GD-33`).
 
 ### Gros blocs (non commencés)
 - **Mode « Jouer » = le vrai jeu** : vraie boucle **PREPARATION (camp) → EXPEDITION → SCORING** avec une
-  vraie carte (distincte du bac à sable). Le bouton « Jouer (bientôt) » est désactivé en attendant.
+  vraie carte (distincte du bac à sable), mécanismes à géométrie, no-respawn + spectateur + extraction
+  vraie. Le bouton « Jouer (bientôt) » est désactivé en attendant.
 - **Atelier / générateur** (Partie III CORE / Spec 4) — **demandé par le propriétaire** : script dev
   procédural (archétype + thème + budgets → N candidats) → **validation auto (validateur DÉJÀ FAIT)** →
   revue/retouche Studio → **REVALIDATION obligatoire** (R-AT-06) → publication versionnée. Le générateur
@@ -91,6 +94,12 @@ Rampe praticable montée+descente en portant ? Calibrage des barres (`StatsConfi
 | **Caméra** | Caméra Roblox **NATIVE** (le custom `CameraController`/`Settings` a été **supprimé** — le propriétaire l'a exigé). Invert-Y/sensibilité = réglages Roblox natifs (Échap). Menu = **un seul** (« Entraînement ») ; pas de 2ᵉ menu par-dessus le launcher. |
 | **⚠️ Bug build (corrigé)** | `darklua process` **n'efface pas sa sortie** → après un `git rm`/`git mv`, les vieux fichiers restaient dans `build/processed` et étaient **buildés en doublon** (ancien menu + ancienne caméra tournaient en parallèle !). `tools/build.luau` **supprime maintenant `build/processed` avant chaque build**. Toujours rebuild après un rename/delete. |
 | **Studio ne recharge pas** | Studio ne recharge PAS un `.rbxl` déjà ouvert : **fermer et rouvrir** `build/ProjetExpedition.rbxl` après chaque `lune run tools/build`. |
+| **⛔ ZÉRO duplication** | Interdiction FORMELLE (exigée par le propriétaire), inscrite dans `CLAUDE.md` § Conventions. Une règle/valeur/algo a UNE source (Core/, Declarations/, helper). Factoriser tout de suite ; `/simplify` traque le résiduel. |
+| **Nommage** | Suffixe `P0` PURGÉ (couplé à l'étape du plan, trompeur v2.1). Enums centralisés : clés d'attributs → `Declarations/CharacterAttributes` ; valeurs → `Declarations/CarryKind`/`ResourceKind` (même classe de bug qu'une faute de frappe silencieuse). |
+| **Source de dégâts V1** | La **CHUTE** (`DamageCore`, `HealthConfig`) : universelle, exploite le relief, télégraphiée par la hauteur (`R-GD-57`). Les pièges (§10) viendront avec le contenu. |
+| **Respawn bac à sable** | La carte ENTRAÎNEMENT est un **banc de test** → le respawn Roblox est **ACTIF** (retour au camp après la mort). Le « aucun respawn → spectateur » (`R-GD-16`/`R-GD-58`) est **réservé au mode « Jouer »**. PlayerStateService remet ALIVE au respawn ; kits rechargés au respawn (vrai mode : 2/expédition, non rechargeables). |
+| **Manette dans Studio** | La manette marche (caméra) mais Roblox EFFACE `GuiService.SelectedObject` → `AutoSelectGuiEnabled=false` + ré-accroche + validation via **ContextActionService** (A/Entrée). Escalade de pilier à la manette = limite moteur (`T-02`). |
+| **Tours de chute = rampes** | L'escalade Truss ne permet pas de contourner un pilier (surtout manette) → les points hauts de test se montent par **rampe** (marche, fiable). |
 | Amendements CORE | `AMENDEMENTS-CORE-proposes.md` : A1-A4 (enums contenu, thème `MAYA`, sarcophage, grille) en attente ; A5-A9 (gameplay v2.1) **repliés dans le CORE**. Objectif à terme : **tous les thèmes** du backlog (l'archi le permet). |
 
 ## 4. Étape technique darklua — ✅ FAIT
@@ -137,7 +146,7 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 >
 > **Contexte** : gameplay **v2.1** câblé (carte ENTRAÎNEMENT `TrainingMap` à relief : portage universel
 > `R-GD-82`, barres Vitesse/Endurance `R-GD-83`, orbes au contact `R-GD-84`, dépôt par zone `R-GD-85`,
-> Danger→effondrement→score, caméra Roblox native, menu unique). Validateur ✅ (17 invariants, 88 tests).
+> Danger→effondrement→score, caméra Roblox native, menu unique). Validateur ✅ (17 invariants, 95 tests).
 > Toolchain **rokit** (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci` (inclut le build),
 > **frktest** (pas jest-lua), **selene** par zone pure (`deny`).
 >
@@ -157,7 +166,7 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > décisions/déviations. La source de vérité de design est `docs/EXPEDITION_CORE.md` ; les specs sont
 > dans `docs/superpowers/specs/`, les plans dans `docs/superpowers/plans/` (dont le plan maître).
 >
-> État : Fondations ✅, Validateur ✅ (17 invariants, harnais 10 000 seeds, 88 tests verts), **darklua** ✅.
+> État : Fondations ✅, Validateur ✅ (17 invariants, harnais 10 000 seeds, 95 tests verts), **darklua** ✅.
 > **Gameplay v2.1 câblé** : carte ENTRAÎNEMENT (`TrainingMap`, relief) jouable — portage universel
 > (R-GD-82), barres Vitesse/Endurance (R-GD-83), orbes au contact (R-GD-84), dépôt par zone (R-GD-85),
 > Danger→effondrement→score, caméra Roblox native, menu unique. `InventoryService` supprimé.
@@ -183,18 +192,16 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > Ordre indicatif ; **le propriétaire tranche la priorité**. « ✅ fondation prête » = la brique dure existe déjà.
 
 ### A. Confirmer le feel du bac à sable (playtest en cours)
-- Rampe praticable montée **et** descente en portant la statue ? Calibrage des barres (`StatsConfigP0`) ?
-  Escalade / dépôt-zone / orbes réactifs ? → ajuster les constantes (données pures) selon le ressenti.
+- Calibrage : dégâts de chute (`HealthConfig`), durée BLESSÉ (`DOWNED_SECONDS`), barres (`StatsConfig`),
+  portage/rampes/dépôt-zone/orbes. → ajuster les constantes (données pures) selon le ressenti.
 
-### B. Court terme — mécaniques manquantes (bac à sable)
-1. **Portage à deux** (`R-GD-15`) : à deux, le malus de vitesse saute (l'attribut `CarryAssisted` est déjà
-   lu par `MovementAuthority` ; reste la logique d'assistance dans `CarryService`).
-2. **Dégâts + Vie utile + blessé/kits** (`R-GD-16/17/48/74`) : il faut une **source de dégâts** (piège/chute) —
-   absente aujourd'hui. Puis `BLESSÉ → kits ×2 → MORT → spectateur` (cœurs `PlayerStateCore`/`ReviveCore`
-   déjà testés ✅). Décision propriétaire : quel(s) danger(s) introduire.
-3. **Spectateur** (caméra libre après mort) + **boussole** (`R-GD-58`) — `SpectatorController`/`CompassController`.
-4. **Extraction « vraie »** : aujourd'hui l'extraction en sandbox ne fige pas ; le flux `EXTRACTED → spectateur`
-   (`R-GD-45`) reste à faire proprement.
+### B. Court terme — mécaniques ✅ FAIT cette session (sauf boussole)
+1. **Portage à deux** (`R-GD-15`) ✅ — aura de proximité (un coéquipier proche annule le malus de poids).
+2. **Dégâts + Vie utile + blessé/kits** (`R-GD-16/17/48/74`) ✅ — source = **chute** (`DamageCore`) ;
+   `BLESSÉ (rampe) → kits ×2 → réanimation auto (10 s)/allié (4 s) → sinon MORT`. Barre Vie câblée.
+3. **Boussole** (`R-GD-58`) — **reste à faire** (`CompassController` : direction camp / blessé).
+4. **Spectateur** + **extraction « vraie »** (`EXTRACTED → spectateur`, `R-GD-45`) — **différés au mode
+   « Jouer »** (exigent le no-respawn ; le bac à sable respawne volontairement).
 
 ### C. Le MODE « JOUER » = le vrai jeu (gros bloc)
 - Vraie boucle **`PREPARATION` (camp) → `EXPEDITION` → `SCORING`** (phases `§3.1`) avec une **vraie carte**

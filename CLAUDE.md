@@ -106,12 +106,14 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 ## État (résumé — détail dans ETAT-ET-SUITE.md)
 
 - **Fondations** ✅ · **Validateur** ✅ (17 invariants, harnais 10 000 seeds) · **darklua** ✅ · **CORE
-  amendé v2.1** (playtest). **Carte ENTRAÎNEMENT jouable** ✅ : porter tout objet (endurance) → déposer
-  sur pad (zone) ; **sprint** (barre Vitesse) ; **orbes** au contact ; **relief** (rampe/échelle/
-  ascenseur) ; Danger 0→5 → effondrement → **écran de fin**. 3 barres, caméra native, menu unique.
-- **Reste** : peaufinage feel (portage à 2, calibrage, boussole) ; **blessé/kits** (besoin d'une source
-  de dégâts, absente) ; **mode « Jouer »** (vraie boucle PREPARATION→EXPEDITION, bouton désactivé) ;
-  **Atelier/générateur** (Spec 4, validateur déjà prêt) ; Contenu/3D, Compétition, Méta. → `ETAT-ET-SUITE.md`.
-- **88 tests verts** (cœurs purs ; le runtime est jugé humain en Studio).
+  amendé v2.1** (playtest). **Carte ENTRAÎNEMENT jouable** ✅ : porter tout objet (endurance) → déposer ;
+  **sprint** ; **orbes** ; **relief** ; **portage à deux** (aura, `R-GD-15`) ; **chute → BLESSÉ (rampe) →
+  kits ×2 / réanimation auto+allié (`R-GD-16/17/48/74`) → mort** ; Danger 0→5 → effondrement → écran de fin.
+  Menu validable clavier ET manette. Bac à sable = banc de test → **respawn actif** (no-respawn réservé au
+  mode « Jouer »).
+- **Reste** : calibrage feel ; **boussole** (`R-GD-58`) ; **mode « Jouer »** (vraie boucle
+  PREPARATION→EXPEDITION→SCORING + mécanismes géométrie + spectateur, bouton désactivé) ;
+  **Atelier/générateur** (validateur déjà prêt) ; Contenu/3D, Compétition, Méta. → `ETAT-ET-SUITE.md`.
+- **95 tests verts** (cœurs purs ; le runtime est jugé humain en Studio).
 - **Pièges** : `darklua` n'efface pas sa sortie (le build la nettoie — rebuild après rename/delete) ;
   Studio ne recharge pas un `.rbxl` ouvert (fermer/rouvrir). `InventoryService` (sac) supprimé en v2.1.
