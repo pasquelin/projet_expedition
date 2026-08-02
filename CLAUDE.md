@@ -57,7 +57,7 @@ src/shared/            → ReplicatedStorage.Shared (pur/partagé) + Net (dual-m
   Types/               types Luau (contrat validateur §42 ; GameTypes ; NetTypes)
   Validator/           ★ Partie VI COMPLÈTE : 17 invariants, pur, prouvé (ZONE PURE)
   Core/                cœurs purs (charge, états, kits, dépôt, danger, score)
-  Models/              builders greybox runtime : Build, TrainingMap (chargée par défaut)
+  Models/              builders greybox runtime : Build, TrainingMap, MapProps (clone les props des assets)
   Net.luau             registre remotes (shared, dual-mode serveur/client)
 src/server/            → ServerScriptService (autorité) : Bootstrap.server (entrée unique) +
                          MovementAuthority, CarryService, StatsService, SprintService, SecuredStore,
@@ -65,9 +65,19 @@ src/server/            → ServerScriptService (autorité) : Bootstrap.server (e
                          ExtractionService, ScoreService, ElevatorController, MatchController
 src/client/            → StarterPlayerScripts : Gameplay.client (entrée), Hud, CarryHud, Inputs, StartMenu
 src/atelier/           → hors ligne (Lune) : Generator (à venir), Harness (ZONE PURE)
+assets/                ★ VISUEL ÉDITABLE (R-RBX-15) : .rbxmx montés par Rojo, retouchables à la souris
+  models/              → prefabs props (Model_Caisse, Model_Statue, Orbe_Vitesse, Orbe_Endurance)
+  maps/                → géométrie des cartes (Entrainement à venir : export Studio) [À VENIR]
+  ui/                  → écrans (Launcher, Scoreboard, Hud) [À VENIR]
 tests/                 → specs frktest (validator/, cores/)
 tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 ```
+> **Authoring (`R-RBX-15`) — deux couches.** Le **visuel** retouchable vit en assets `.rbxmx` (`assets/`,
+> montés sous `ReplicatedStorage.Assets` par les deux `*.project.json`) ; la **logique** vit en code
+> (`src/`). Le contrat entre les deux = **noms + tags** : les `.rbxmx` ne portent QUE du visuel, les
+> métadonnées (tags `ResourceOrb`/`DepositVolume`, attributs `Loot*`…) sont appliquées **en code au
+> chargement** (`MapProps`, couture `R-EN-09`) — jamais figées dans l'asset (elles s'y sérialisent en
+> binaire). Le propriétaire édite l'asset, le code lit la couture ; ni l'un ne casse l'autre.
 > **Gameplay = v2.1** (CORE amendé) : portage universel (plus de sac), barres Vitesse/Endurance,
 > consommables au contact, dépôt par zone, caméra Roblox native. `InventoryService` supprimé.
 

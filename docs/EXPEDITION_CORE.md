@@ -1,7 +1,8 @@
 # PROJET EXPEDITION — Document Cœur
 
-> **Statut :** `v2.1` — **Parties I, II, IV, VI, VII : VERROUILLÉES** · **Parties III et V : STABILISÉES**
-> _(v2.1 : amendements gameplay playtest — portage universel + ressources Vitesse/Endurance, Annexe G)_
+> **Statut :** `v2.2` — **Parties I, II, IV, VI, VII : VERROUILLÉES** · **Parties III et V : STABILISÉES**
+> _(v2.2 : architecture d'authoring — visuel en assets éditables `R-RBX-15`, Annexe G · v2.1 : gameplay
+> playtest — portage universel + ressources Vitesse/Endurance)_
 > **Nom de code :** `EXPEDITION` (nom commercial non arrêté — `Q-01`)
 > **Plateforme :** Roblox — Luau
 > **Date :** 2 août 2026
@@ -1257,6 +1258,14 @@ Attributes :
 `R-RBX-10` — **Les plateformes physiques non-`Anchored` avec des joueurs dessus sont interdites.** Tout mouvement de plateforme, ascenseur ou pont se fait par `CFrame` / `Tween` sur une pièce ancrée.
 
 `R-RBX-14` — Le chargement d'une carte publiée DOIT tenir en **moins de 5 secondes** sur un appareil mobile de milieu de gamme `[À MESURER]`.
+
+`R-RBX-15` — **Le visuel éditable vit en assets, la logique en code.** Toute géométrie ou UI destinée à
+être retouchée à la main (cartes, props, écrans) est un asset `.rbxmx` monté par Rojo (arbre `assets/`),
+éditable à la souris dans Studio. Les **métadonnées de jeu** (tags, attributs, identifiants) ne sont
+**jamais** figées dans l'asset : elles sont appliquées **au chargement, en code**, par nom/tag — c'est la
+couture `R-EN-09` (la géométrie est une représentation, pas la source de vérité). Un asset ne porte que du
+visuel ; le code ne recrée jamais un visuel éditable. Frontière : le propriétaire édite l'asset, le code
+lit la couture ; ni l'un ne casse l'autre. Détail d'arborescence (`ui/`, `maps/`, `models/`) dans `CLAUDE.md`.
 
 ### 32.1 Anti-triche
 
@@ -2551,6 +2560,7 @@ RC-PLACEMENT-INCOMPLETE
 
 | Version | Date | Modification |
 |---|---|---|
+| `2.2` | 2026-08-02 | **Architecture d'authoring (assets éditables).** Ajout de `R-RBX-15` : le visuel retouchable (cartes, props, UI) vit en assets `.rbxmx` montés par Rojo (`assets/{ui,maps,models}`), éditable à la souris dans Studio ; les métadonnées (tags/attributs/ids) sont appliquées **en code au chargement** (couture `R-EN-09`), jamais figées dans l'asset. Premier chantier livré : 4 props (`Model_Caisse`, `Model_Statue`, `Orbe_Vitesse`, `Orbe_Endurance`) + loader `MapProps`. Aucun invariant/contrat de module/validateur modifié (§0.4 pt3 : pas de bump majeur). Détail d'arborescence dans `CLAUDE.md`. Décidé par le propriétaire. |
 | `2.1` | 2026-08-02 | **Amendements de gameplay (playtest PREPARATION).** (1) **Portage universel** (`R-GD-82`) : tout objet se porte en main, un à la fois, action maintenue ; suppression du sac (`R-GD-11` déprécié, `R-GD-10/13/14` amendés). (2) **Deux ressources en course** Vitesse + Endurance (`R-GD-83`) : le sprint consomme la Vitesse, le portage draine l'Endurance ; trois barres HUD avec la Vie (`R-GD-12` amendé). (3) **Consommables au contact** vs butin à l'action maintenue (`R-GD-84`). (4) **Dépôt par zone**, extraction toujours maintenue (`R-GD-85`, `R-GD-45` inchangé). (5) Carte à relief. Aucun invariant, contrat de module ni contrat de validateur modifié (§ 0.4 pt 3 : pas de refonte majeure). Décidé par le propriétaire. |
 | `2.0` | 2026-08-02 | **Refonte majeure.** (1) **Le générateur devient un outil de production hors ligne** (`D-43`) : nouvelle Partie III « L'atelier », suppression de la génération runtime, versionnage des cartes (`D-46`), revalidation obligatoire après retouche (`D-45`), atelier en Luau hors ligne (`D-44`). (2) **Fusion** du contrat technique du validateur, désormais Partie VI. (3) **Réordonnancement du plan** autour de `P0`, prototype de plaisir sans moteur (`D-47`). (4) **Intégration des retours produit** : progression méta et musée des reliques (`D-48`), variation interne du thème (`D-49`), avertissement obligatoire avant toute mort (`D-50`), onboarding et confort du spectateur (§ 14), lisibilité du score et plafonnement du bonus de temps (§ 15), positionnement et identité affichée (§ 1.3). (5) `FREE` devient une bibliothèque cumulative de cartes relues plutôt qu'un flux de seeds aléatoires. Règles dépréciées en Annexe I. |
 | `1.3` | 2026-08-02 | Verrouillage par parties. Consommation et remboursement des tentatives (`D-39`). Boussole (`D-40`). Cycle UTC (`D-41`). |

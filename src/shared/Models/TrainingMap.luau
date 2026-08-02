@@ -9,14 +9,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
 local Build = require(script.Parent.Build)
-local LootTable = require(ReplicatedStorage.Shared.Declarations.LootTable)
+local MapProps = require(script.Parent.MapProps)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 local ResourceKind = require(ReplicatedStorage.Shared.Declarations.ResourceKind)
 
 local TrainingMap = {}
 
 local SPEED_COLOR = Color3.fromRGB(90, 180, 240)
-local END_COLOR = Color3.fromRGB(120, 210, 120)
 
 local function plate(
 	model: Instance,
@@ -112,44 +111,8 @@ local function sign(model: Instance, text: string, pos: Vector3, color: Color3)
 	label.Parent = billboard
 end
 
--- Objet de butin PORTABLE (R-GD-82) : taille/couleur par classe, CarryPrompt (touche maintenue), attributs.
-local function loot(model: Instance, id: string, pos: Vector3, color: Color3)
-	local entry = LootTable[id]
-	local size = if entry.class == "HEAVY"
-		then Vector3.new(3, 5, 3)
-		elseif entry.class == "MEDIUM" or entry.class == "RELIC" then Vector3.new(2, 3, 2)
-		else Vector3.new(1.6, 1.6, 1.6)
-	local part = Build.part({
-		Name = "Loot_" .. id,
-		Size = size,
-		CFrame = CFrame.new(pos),
-		Color = color,
-		Material = if entry.class == "RELIC" then Enum.Material.Neon else Enum.Material.Metal,
-	})
-	part:SetAttribute("LootId", id)
-	part:SetAttribute("LootClass", entry.class)
-	part:SetAttribute("LootWeight", entry.weight)
-	part:SetAttribute("LootValue", entry.value)
-	addPrompt(part, "CarryPrompt", "Porter (maintenir)", id)
-	part.Parent = model
-end
-
--- Orbe de ressource ramassée au CONTACT (R-GD-84). kind = "SPEED" | "ENDURANCE".
-local function orb(model: Instance, kind: string, pos: Vector3)
-	local part = Build.part({
-		Name = "Orb_" .. kind,
-		Shape = Enum.PartType.Ball,
-		Size = Vector3.new(1.4, 1.4, 1.4),
-		CFrame = CFrame.new(pos),
-		Color = if kind == ResourceKind.SPEED then SPEED_COLOR else END_COLOR,
-		Material = Enum.Material.Neon,
-	})
-	part.CanCollide = false
-	part:SetAttribute("ResourceType", kind)
-	part:SetAttribute("Active", true)
-	CollectionService:AddTag(part, "ResourceOrb")
-	part.Parent = model
-end
+-- Le butin portable (R-GD-82) et les orbes (R-GD-84) sont instanciés depuis les assets ÉDITABLES via
+-- MapProps (visuel = .rbxmx, métadonnées = code). Voir src/shared/Models/MapProps.luau.
 
 function TrainingMap.build(parent: Instance): Model
 	local model = Instance.new("Model")
@@ -221,12 +184,12 @@ function TrainingMap.build(parent: Instance): Model
 		Vector3.new(0, 11, -30),
 		Color3.fromRGB(220, 200, 150)
 	)
-	loot(model, "statue", Vector3.new(0, 11, -34), Color3.fromRGB(210, 190, 150))
+	MapProps.placeLoot(model, "statue", Vector3.new(0, 11, -34))
 
 	-- Butin léger (à porter un par un jusqu'au dépôt) sur le relief.
-	loot(model, "coin", Vector3.new(-10, 9.3, -30), Color3.fromRGB(230, 200, 90))
-	loot(model, "gem", Vector3.new(10, 9.3, -30), Color3.fromRGB(120, 230, 200))
-	loot(model, "vase", Vector3.new(-24, 1.3, -6), Color3.fromRGB(200, 130, 90))
+	MapProps.placeLoot(model, "coin", Vector3.new(-10, 9.3, -30))
+	MapProps.placeLoot(model, "gem", Vector3.new(10, 9.3, -30))
+	MapProps.placeLoot(model, "vase", Vector3.new(-24, 1.3, -6))
 
 	-- Station ESCALADE : échelle Truss vers une plateforme haute (niveau +16) portant la relique.
 	plate(
@@ -245,11 +208,11 @@ function TrainingMap.build(parent: Instance): Model
 		Color3.fromRGB(120, 120, 132)
 	)
 	sign(model, "ESCALADE (mains libres)", Vector3.new(40, 19, -6), Color3.fromRGB(160, 200, 160))
-	loot(model, "relic", Vector3.new(40, 18, -10), Color3.fromRGB(240, 200, 60))
+	MapProps.placeLoot(model, "relic", Vector3.new(40, 18, -10))
 
 	-- Station SPRINT : couloir jalonné d'ORBES DE VITESSE (ramassées au passage) — plus de barres.
 	for i = 0, 6 do
-		orb(model, ResourceKind.SPEED, Vector3.new(-40, 2, -2 - i * 8))
+		MapProps.placeOrb(model, ResourceKind.SPEED, Vector3.new(-40, 2, -2 - i * 8))
 	end
 	sign(
 		model,
@@ -259,9 +222,9 @@ function TrainingMap.build(parent: Instance): Model
 	)
 
 	-- Orbes d'ENDURANCE près de la rampe (tu en auras besoin pour porter en montée/descente).
-	orb(model, ResourceKind.ENDURANCE, Vector3.new(-6, 1.4, 6))
-	orb(model, ResourceKind.ENDURANCE, Vector3.new(6, 1.4, 6))
-	orb(model, ResourceKind.ENDURANCE, Vector3.new(0, 9.4, -22))
+	MapProps.placeOrb(model, ResourceKind.ENDURANCE, Vector3.new(-6, 1.4, 6))
+	MapProps.placeOrb(model, ResourceKind.ENDURANCE, Vector3.new(6, 1.4, 6))
+	MapProps.placeOrb(model, ResourceKind.ENDURANCE, Vector3.new(0, 9.4, -22))
 
 	-- Station ASCENSEUR : plateforme ancrée qui monte/descend (T-03).
 	plate(

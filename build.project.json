@@ -3,7 +3,11 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "build/processed/shared" }
+			"Shared": { "$path": "build/processed/shared" },
+			"Assets": {
+				"$className": "Folder",
+				"Models": { "$path": "assets/models" }
+			}
 		},
 		"ServerScriptService": {
 			"Server": { "$path": "build/processed/server" }

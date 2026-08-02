@@ -1,0 +1,17 @@
+<roblox version="4">
+	<Item class="Part" referent="RBX0">
+		<Properties>
+			<string name="Name">Orbe_Vitesse</string>
+			<bool name="Anchored">true</bool>
+			<bool name="CanCollide">false</bool>
+			<token name="shape">0</token>
+			<Vector3 name="size">
+				<X>1.4</X>
+				<Y>1.4</Y>
+				<Z>1.4</Z>
+			</Vector3>
+			<token name="Material">288</token>
+			<Color3uint8 name="Color3uint8">5944560</Color3uint8>
+		</Properties>
+	</Item>
+</roblox>
