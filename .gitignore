@@ -1,0 +1,18 @@
+# --- Roblox / Studio ---
+*.rbxl.lock
+*.rbxlx.lock
+
+# --- Rojo ---
+/sourcemap.json
+
+# --- Wally (dependencies fetched, not committed) ---
+/Packages/
+/ServerPackages/
+/DevPackages/
+
+# --- Build artifacts ---
+/build/
+*.rbxm
+
+# --- Lune / misc ---
+.DS_Store
