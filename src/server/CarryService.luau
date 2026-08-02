@@ -26,10 +26,12 @@ local function gripCFrame(): CFrame
 	return CFrame.new(o.x, o.y, o.z)
 end
 
-local function setCarryPromptText(part: BasePart, carried: boolean)
+-- Pendant le portage, on MASQUE le prompt collé à la statue (illisible en main) ; le lâcher se fait au
+-- clavier/manette (G / bouton), affiché dans le CarryHud. Rétabli le prompt au lâcher.
+local function setCarryPromptEnabled(part: BasePart, promptEnabled: boolean)
 	local prompt = part:FindFirstChild("CarryPrompt")
 	if prompt and prompt:IsA("ProximityPrompt") then
-		prompt.ActionText = if carried then "Lâcher" else "Porter la statue"
+		prompt.Enabled = promptEnabled
 	end
 end
 
@@ -50,7 +52,7 @@ function CarryService.drop(player: Player)
 		part.Massless = false
 		part.CanCollide = true
 		part.Anchored = true
-		setCarryPromptText(part, false)
+		setCarryPromptEnabled(part, true) -- le prompt « Porter » réapparaît
 	end
 
 	local char = player.Character
@@ -87,7 +89,7 @@ local function grab(player: Player, part: BasePart)
 	carrierByPart[part] = player
 	char:SetAttribute("CarryKind", "HEAVY")
 	MovementAuthority.apply(char)
-	setCarryPromptText(part, true)
+	setCarryPromptEnabled(part, false) -- prompt masqué en portage ; lâcher au clavier (G / manette)
 	Net.event("Carry"):FireClient(player, { carrying = true, kind = "HEAVY", twoHanded = true })
 end
 
@@ -109,6 +111,7 @@ function CarryService.consume(player: Player): BasePart?
 	if carry.weld.Parent then
 		carry.weld:Destroy()
 	end
+	setCarryPromptEnabled(carry.part, true)
 	local char = player.Character
 	if char then
 		char:SetAttribute("CarryKind", nil)
@@ -124,6 +127,7 @@ function CarryService.isCarrying(player: Player): boolean
 end
 
 function CarryService.start()
+	-- Prise via le prompt (le prompt est masqué pendant le portage : donc ici, uniquement des prises).
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
 		if prompt.Name ~= "CarryPrompt" then
 			return
@@ -132,12 +136,15 @@ function CarryService.start()
 		if not part or not part:IsA("BasePart") then
 			return
 		end
-		if carrierByPart[part] == player then
-			CarryService.drop(player) -- le porteur relâche
-		elseif carrierByPart[part] == nil then
+		if carrierByPart[part] == nil then
 			grab(player, part)
 		end
 		-- (porté par un autre : le duo d'assistance viendra ; jamais un verrou, R-GD-15)
+	end)
+
+	-- Lâcher au clavier/manette (client -> ReqCarryDrop). Lisible et fonctionnel (fini le prompt en main).
+	Net.event("ReqCarryDrop").OnServerEvent:Connect(function(player: Player)
+		CarryService.drop(player)
 	end)
 
 	-- Sécurités : mort / départ / respawn -> la statue tombe (ne disparaît jamais avec le joueur).

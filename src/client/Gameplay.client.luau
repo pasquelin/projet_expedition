@@ -5,9 +5,11 @@
 local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
 local StartMenu = require(script.Parent.StartMenu)
+local Inputs = require(script.Parent.Inputs)
 
 Hud.init()
 CarryHud.init()
+Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
 
 StartMenu.init({
 	onPlay = function()

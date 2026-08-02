@@ -92,8 +92,9 @@ function InventoryService.start()
 			return
 		end
 		bags[player] = newBag
-		part:Destroy() -- objet ramassé
+		part:Destroy() -- objet ramassé (retiré de la carte)
 		refreshCharge(player)
+		Net.event("Notice"):FireClient(player, { text = "Ramassé : " .. tostring(id) })
 
 		if class == "RELIC" then
 			for _, fn in ipairs(relicListeners) do

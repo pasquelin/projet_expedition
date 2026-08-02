@@ -27,6 +27,7 @@ local EVENT_NAMES: { string } = {
 	"ReqDeposit",
 	"ReqExtract",
 	"ReqRevive", -- {mode}
+	"ReqSprint", -- {active}
 }
 
 local Net = {}

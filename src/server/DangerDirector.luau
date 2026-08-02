@@ -6,6 +6,7 @@
 -- (R-GD-75, Q3). Palier 5 -> COLLAPSE (via MatchController). N'avance qu'en phase EXPEDITION.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -63,6 +64,15 @@ function DangerDirector.start()
 		Net.event("Notice"):FireAllClients({ text = "La relique s'éveille — le Danger monte !" })
 		DangerDirector.impulse(DangerConfigP0.relicImpulse)
 	end)
+
+	-- Station d'entraînement : le bouton Danger monte le palier d'un cran (tester l'ambiance 2->4, Q3).
+	ProximityPromptService.PromptTriggered:Connect(
+		function(prompt: ProximityPrompt, _player: Player)
+			if prompt.Name == "DangerButtonPrompt" then
+				DangerDirector.impulse(1)
+			end
+		end
+	)
 
 	RunService.Heartbeat:Connect(function(dt: number)
 		if MatchController.getPhase() ~= GamePhaseP0.EXPEDITION then

@@ -33,11 +33,23 @@ function MovementAuthority.apply(character: Instance)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
 	elseif carryKind == "DOWNED" then
 		mul = math.min(mul, CarryConfigP0.downedWalkMul)
+	else
+		-- Sprint (Maj / L3) : bonus de vitesse, INTERDIT en charge 70-100 % (sprintAllowed=false, ligne 262).
+		local sprinting = character:GetAttribute("Sprinting") == true
+		if sprinting and info.sprintAllowed then
+			mul *= MovementConfigP0.sprintMul
+		end
 	end
 
 	humanoid.WalkSpeed = MovementConfigP0.baseWalkSpeed * mul
 	humanoid.JumpPower = if jumpBlocked then 0 else MovementConfigP0.baseJumpPower
 	humanoid.JumpHeight = if jumpBlocked then 0 else MovementConfigP0.baseJumpHeight
+
+	-- Escalade = seul verbe vertical, INTERDITE en charge 70-100 % (climbAllowed) ou en portage (R-GD-13).
+	humanoid:SetStateEnabled(
+		Enum.HumanoidStateType.Climbing,
+		info.climbAllowed and carryKind == nil
+	)
 end
 
 return MovementAuthority
