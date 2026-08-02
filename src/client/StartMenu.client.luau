@@ -4,11 +4,16 @@
 -- le système de manche viendra avec MVP-1. À tester/tuner en Studio.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local Settings = require(script.Parent.Settings)
 local CameraController = require(script.Parent.CameraController)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+-- Contrôles Roblox du personnage (clavier + manette) : désactivés pendant le menu (soit menu, soit jeu).
+local playerScripts = player:WaitForChild("PlayerScripts")
+local controls = require(playerScripts:WaitForChild("PlayerModule")):GetControls()
 
 local function new(class: string, props: { [string]: any }, children: { Instance }?): Instance
 	local inst = Instance.new(class)
@@ -133,21 +138,26 @@ local function refreshSettingsUi()
 	sensLabel.Text = string.format("Sensibilité : %.2f", Settings.get("sensitivity"))
 end
 
--- Menu <-> caméra : caméra custom active (souris verrouillée) hors menu ; souris libre menu ouvert.
+-- Menu <-> jeu : soit menu (contrôles OFF, souris/manette pour l'UI), soit jeu (contrôles ON,
+-- caméra custom active). Jamais les deux.
 local function closeMenu()
 	settingsPanel.Visible = false
 	mainCol.Visible = true
 	title.Visible = true
 	root.Visible = false
-	CameraController.enable()
+	GuiService.SelectedObject = nil -- rend la manette au jeu
+	controls:Enable() -- le personnage bouge (clavier + manette)
+	CameraController.enable() -- souris + stick droit pour la caméra
 end
 
 local function openMenu()
 	CameraController.disable()
+	controls:Disable() -- fige le personnage pendant le menu
 	root.Visible = true
 	mainCol.Visible = true
 	title.Visible = true
 	settingsPanel.Visible = false
+	GuiService.SelectedObject = playBtn -- navigation manette dans le menu
 end
 
 playBtn.Activated:Connect(closeMenu)
@@ -156,12 +166,14 @@ settingsBtn.Activated:Connect(function()
 	mainCol.Visible = false
 	title.Visible = false
 	settingsPanel.Visible = true
+	GuiService.SelectedObject = invertBtn
 end)
 
 backBtn.Activated:Connect(function()
 	settingsPanel.Visible = false
 	mainCol.Visible = true
 	title.Visible = true
+	GuiService.SelectedObject = playBtn
 end)
 
 invertBtn.Activated:Connect(function()
@@ -193,5 +205,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
-refreshSettingsUi()
 gui.Parent = playerGui
+refreshSettingsUi()
+openMenu() -- état initial : menu ouvert, personnage figé, sélection manette active
