@@ -1,0 +1,79 @@
+--!strict
+-- PROJET EXPEDITION — DangerDirector : déroule le Danger scripté 0->5 (doc §6, R-GD-22/24). Autorité
+-- serveur : le palier (entier unique) est calculé serveur via DangerCore (monotone) et DIFFUSÉ. Timeline
+-- temporelle + impulsion à la prise d'une relique (R-GD-22) ; le dépôt n'ajoute rien (R-GD-21). Les
+-- EFFETS par palier (obscurcissement/brouillard qui se referme) rendent le passage 2->4 observable
+-- (R-GD-75, Q3). Palier 5 -> COLLAPSE (via MatchController). N'avance qu'en phase EXPEDITION.
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local DangerCore = require(ReplicatedStorage.Shared.P0Core.DangerCore)
+local DangerConfigP0 = require(ReplicatedStorage.Shared.Declarations.DangerConfigP0)
+local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
+local MatchController = require(script.Parent.MatchController)
+local InventoryService = require(script.Parent.InventoryService)
+
+local DangerDirector = {}
+
+local state = { level = 0, elapsed = 0 }
+local lastBroadcast = -1
+
+local BASE_AMBIENT = Color3.fromRGB(70, 70, 78)
+local DANGER_AMBIENT = Color3.fromRGB(25, 12, 12)
+local BASE_FOG = Color3.fromRGB(120, 125, 140)
+local DANGER_FOG = Color3.fromRGB(120, 30, 20)
+
+-- Effet observable par palier (Q3 : le comportement change réellement de 2 à 4). t = level/5.
+local function applyEffects(level: number)
+	local t = level / DangerCore.MAX_LEVEL
+	Lighting.Ambient = BASE_AMBIENT:Lerp(DANGER_AMBIENT, t)
+	Lighting.OutdoorAmbient = BASE_AMBIENT:Lerp(DANGER_AMBIENT, t)
+	Lighting.FogColor = BASE_FOG:Lerp(DANGER_FOG, t)
+	Lighting.FogEnd = 1200 - (1200 - 180) * t -- le brouillard se referme avec le Danger
+	Lighting.FogStart = 0
+end
+
+local function broadcast(level: number)
+	if level ~= lastBroadcast then
+		lastBroadcast = level
+		Net.event("Danger"):FireAllClients({ level = level })
+		applyEffects(level)
+	end
+end
+
+-- Monte le Danger d'une impulsion (relique). Peut déclencher le COLLAPSE.
+function DangerDirector.impulse(amount: number)
+	state = DangerCore.impulse(state, amount)
+	broadcast(state.level)
+	if state.level >= DangerCore.MAX_LEVEL then
+		MatchController.setPhase(GamePhaseP0.COLLAPSE)
+	end
+end
+
+function DangerDirector.getLevel(): number
+	return state.level
+end
+
+function DangerDirector.start()
+	broadcast(0)
+
+	InventoryService.onRelicPicked(function()
+		Net.event("Notice"):FireAllClients({ text = "La relique s'éveille — le Danger monte !" })
+		DangerDirector.impulse(DangerConfigP0.relicImpulse)
+	end)
+
+	RunService.Heartbeat:Connect(function(dt: number)
+		if MatchController.getPhase() ~= GamePhaseP0.EXPEDITION then
+			return
+		end
+		state = DangerCore.advance(state, dt, DangerConfigP0)
+		broadcast(state.level)
+		if state.level >= DangerCore.MAX_LEVEL then
+			MatchController.setPhase(GamePhaseP0.COLLAPSE)
+		end
+	end)
+end
+
+return DangerDirector

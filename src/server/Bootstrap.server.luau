@@ -11,6 +11,8 @@ local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
 local InventoryService = require(script.Parent.InventoryService)
 local DepositService = require(script.Parent.DepositService)
+local DangerDirector = require(script.Parent.DangerDirector)
+local CollapseSequencer = require(script.Parent.CollapseSequencer)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -23,6 +25,8 @@ MatchController.start()
 CarryService.start() -- mécanique signature T-10 (statue HEAVY)
 InventoryService.start() -- ramassage léger + charge
 DepositService.start() -- dépôt au camp -> sécurisé
+DangerDirector.start() -- Danger scripté 0->5 (après Inventory : hook relique)
+CollapseSequencer.start() -- palier 5 -> COLLAPSE -> SCORING
 
 print(
 	"[P0] Bootstrap : remotes + carte + MatchController (phase "

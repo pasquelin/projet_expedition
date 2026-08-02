@@ -4,5 +4,6 @@
 return {
 	timeToMax = 600, -- 10 min pour atteindre le palier 5 par le temps seul
 	relicImpulse = 2, -- montée instantanée de 2 paliers à la prise d'une relique
+	collapseSeconds = 75, -- durée du COLLAPSE (palier 5) avant fin de partie (§3.2, 60-90 s)
 	-- 6 paliers : 0..5 ; le palier = floor(level), plafonné à 5.
 }
