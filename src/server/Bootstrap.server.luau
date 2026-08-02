@@ -9,6 +9,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local P0Map = require(ReplicatedStorage.Shared.Models.P0Map)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
+local InventoryService = require(script.Parent.InventoryService)
+local DepositService = require(script.Parent.DepositService)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -19,6 +21,8 @@ P0Map.build(Workspace)
 -- 3. Systèmes. La partie P0 démarre en EXPEDITION (scripté, 1 carte).
 MatchController.start()
 CarryService.start() -- mécanique signature T-10 (statue HEAVY)
+InventoryService.start() -- ramassage léger + charge
+DepositService.start() -- dépôt au camp -> sécurisé
 
 print(
 	"[P0] Bootstrap : remotes + carte + MatchController (phase "

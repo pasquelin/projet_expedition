@@ -97,6 +97,28 @@ function CarryService.getCarriedPart(player: Player): BasePart?
 	return if carry then carry.part else nil
 end
 
+-- Consomme le portage (dépôt/versement) : fin de portage SANS réancrer, rend la part au caller (qui la
+-- sécurise/détruit). Rend les mains. Retourne nil si le joueur ne porte rien.
+function CarryService.consume(player: Player): BasePart?
+	local carry = carriesByPlayer[player]
+	if not carry then
+		return nil
+	end
+	carriesByPlayer[player] = nil
+	carrierByPart[carry.part] = nil
+	if carry.weld.Parent then
+		carry.weld:Destroy()
+	end
+	local char = player.Character
+	if char then
+		char:SetAttribute("CarryKind", nil)
+		char:SetAttribute("CarryAssisted", nil)
+		MovementAuthority.apply(char)
+	end
+	Net.event("Carry"):FireClient(player, { carrying = false, kind = nil, twoHanded = false })
+	return carry.part
+end
+
 function CarryService.isCarrying(player: Player): boolean
 	return carriesByPlayer[player] ~= nil
 end
