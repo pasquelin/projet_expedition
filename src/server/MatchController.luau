@@ -2,6 +2,7 @@
 -- PROJET EXPEDITION — MatchController : machine de phases d'UNE carte P0 (doc §3.2). Scaffold : les
 -- transitions finales (COLLAPSE -> SCORING) sont étendues par les Tasks 16/17. Autorité serveur
 -- (R-GD-19) ; diffuse la phase courante aux clients via Net. Runtime : require par instance.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -59,6 +60,12 @@ function MatchController.start()
 		return
 	end
 	started = true
+
+	-- Renvoie la phase courante à tout joueur qui rejoint (sinon il rate la diffusion faite au boot).
+	Players.PlayerAdded:Connect(function(player)
+		Net.event("MatchPhase"):FireClient(player, { phase = currentPhase })
+	end)
+
 	MatchController.setPhase(GamePhaseP0.PREPARATION)
 end
 
