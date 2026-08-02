@@ -91,9 +91,14 @@ tools/                 → ci.luau, run-tests.luau (Lune)
 
 ## État (résumé — détail dans ETAT-ET-SUITE.md)
 
-- **Fondations** ✅ · **Validateur** ✅ (17 invariants, harnais 10 000 seeds) · **P0** en cours :
-  cœurs purs ✅, carte greybox jouable ✅, menu + réglages (invert Y, sensibilité) + caméra custom
-  (3e/semi/1ère pers., clavier+manette) ✅. **Reste P0** : boucle de jeu (portage statue, dépôt,
-  Danger, extraction, blessé/mort, HUD) — nécessite darklua.
-- **88 tests verts.** Blocs suivants non commencés : MVP-1, Atelier, Contenu/3D, Compétition, Méta.
+- **Fondations** ✅ · **Validateur** ✅ (17 invariants, harnais 10 000 seeds) · **darklua** ✅ (runtime
+  consomme les cœurs `@Shared`) · **P0 boucle de jeu câblée** ✅ : ramasser (charge) → **porter la
+  statue** (T-10) → déposer au camp → **Danger 0→5** + effondrement → extraction/mort → **écran de
+  fin**. HUD + menu/caméra ✅.
+- **Reste P0** (déféré, nécessite une greybox VERTICALE que la carte plate n'a pas) : escalade T-02,
+  ascenseur T-03/eau/porte 1-sens, puits DROP_ONLY, Revive/DOWNED (aucun dégât en P0, S2-08), duo de
+  portage, boussole/spectateur. **Porte réelle = playtest 4 joueurs (5 questions §54.2).** Détails +
+  décision de scope : `ETAT-ET-SUITE.md`.
+- **88 tests verts** (cœurs purs ; le runtime est jugé humain en Studio). Blocs suivants non commencés :
+  MVP-1, Atelier, Contenu/3D, Compétition, Méta.
 - Menu/réglages/caméra sont des **ajouts hors spec P0** (demande propriétaire ; accessibilité axe Y).

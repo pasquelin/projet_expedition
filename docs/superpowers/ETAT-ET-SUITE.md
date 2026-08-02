@@ -22,13 +22,22 @@ Les 10 étapes du §53 : `Types`, `StateCodec` (§43), `Traversal` + `TraversalT
 par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **harnais 10 000 seeds**
 (0 violation, 0 Part, VC-55). Pur, déterministe, testé.
 
-### P0 (Spec 2) — EN COURS
-- **Couche 1 — cœurs purs** ✅ : `Declarations/` (ChargeTiers, ScoreConstantsP0, DangerConfigP0),
-  `Types/P0Types`, `P0Core/` (ChargeCore, InventoryCore, PlayerStateCore, ReviveCore, DepositCore,
-  DangerCore, ScoreCore) + tests.
-- **Couche 2 — carte greybox jouable** ✅ : `Models/Build`, `Models/P0Map` (blockout ~zones camp/hub/
-  eau/ascenseur/trésor/sanctuaire + statue + relique + pad dépôt + spawn), `server/MapBootstrap`.
-  Parcourable en Studio.
+### P0 (Spec 2) — BOUCLE DE JEU CÂBLÉE ✅ (playtest humain en attente)
+- **Couche 1 — cœurs purs** ✅ : `Declarations/` (ChargeTiers, ScoreConstantsP0, DangerConfigP0,
+  + GamePhaseP0, LootTableP0, MovementConfigP0, CarryConfigP0), `Types/P0Types` + `NetTypes`,
+  `P0Core/` (7 cœurs) + tests.
+- **Couche 2 — carte greybox jouable** ✅ : `Models/Build`, `Models/P0Map` (blockout + **seams
+  nommés** : ProximityPrompts Carry/Pickup/Deposit/Extract + attributs LootTable data-driven),
+  `server/Bootstrap.server` (entrée unique ordonnée).
+- **Couche 3 — RUNTIME câblé (darklua)** ✅ : `Net` (registre remotes shared) + `MatchController`
+  (phases LOBBY→EXPEDITION→COLLAPSE→SCORING) ; `MovementAuthority` (writer unique WalkSpeed/saut) ;
+  **`CarryService`** (statue HEAVY 2 mains, weld, malus, saut interdit, lâchable — spike **T-10**) ;
+  `InventoryService` (charge), `SecuredStore`+`DepositService` (dépôt irréversible), `DangerDirector`
+  (0→5 + effets Lighting) + `CollapseSequencer` (COLLAPSE→SCORING), `PlayerStateService`
+  (EXTRACTED / DEAD→SPECTATING à l'effondrement), `ExtractionService`, `ScoreService`. Client :
+  `Hud` (charge/danger/sécurisé/phase/toasts + **écran de fin**), `CarryHud`, `Gameplay.client`.
+  **Boucle complète** : ramasser (charge ralentit) → porter la statue → déposer au camp → Danger monte
+  (brouillard se referme) → extraction OU pris par l'effondrement → écran de fin (sécurisé en grand).
 - **Couche client — menu + réglages + caméra** ✅ (AJOUT hors spec P0, demande propriétaire) :
   `client/Settings` (invertY accessibilité, sensitivity), `client/CameraController` (caméra custom
   toujours active en jeu : molette/R3 → 3e/semi/1ère pers., perso masqué en subjective ; entrées
@@ -38,18 +47,25 @@ par phase (§47.3), `StateReducer` (simulate/commit), `validate()` (§48), **har
 
 ## 2. Ce qui RESTE
 
-### P0 — la boucle de jeu (priorité immédiate)
-Câbler les cœurs purs au runtime. **Prérequis : installer darklua** (§4). Puis, d'après
-`docs/superpowers/plans/2026-08-02-plan-p0.md` (tâches 10-18) :
-- `Net` (registre RemoteEvent) ; `MatchController` (phases).
-- Ramassage butin léger + **charge** appliquée à `WalkSpeed` (ChargeService ← ChargeCore).
-- **Portage HEAVY** de la statue (mécanique signature, spike T-10) : prise 2 mains, weld, malus
-  vitesse, escalade/saut interdits, lâcher. + portage joueur `DOWNED`.
-- **Dépôt** au camp (pad jaune) → valeur sécurisée (DepositCore) ; **extraction** volontaire.
-- **Danger** 0→5 scripté (DangerService ← DangerCore) + effondrement final ; états blessé/mort/
-  spectateur (PlayerStateCore) ; kits (ReviveCore).
-- **HUD** client : palier de charge, Danger, valeur sécurisée ; écran de fin (ScoreCore).
-- **Test humain** : les 5 questions §54.2 (le fun à 4 — R-GD-80/81).
+### P0 — boucle câblée ✅ ; RESTE = playtest humain + spikes de verticalité
+La boucle cœur est jouable (ci-dessus). **Reste côté machine** (déféré, tout nécessite une géométrie
+que la greybox PLATE actuelle n'a pas — c'est un travail de greybox à part) :
+- **T-02 escalade** (Task 11) : surface grimpable + `ClimbController` bidirectionnel, bloqué en charge
+  70-100 % / portage HEAVY. Nécessite un mur/échelle.
+- **T-03 ascenseur** + vanne d'eau scriptée + porte 1-sens (Task 15) : nécessite verticalité/salles.
+- **Puits DROP_ONLY** (Task 14, R-GD-29/30) : nécessite une salle S7 avec puits.
+- **ReviveService / DOWNED / kits** (Task 13) : **aucun déclencheur organique en P0** (S2-08 : pas
+  d'ennemis/dégâts) → à activer avec un aléa/hasard, ou à traiter dans une spec ultérieure.
+- **Duo de portage** (R-GD-15) : le solo fonctionne et ne verrouille jamais ; lever le malus à deux =
+  refinement.
+- `CompassController` + `SpectatorController` (Task 17) ; fermeture de passages « en arrière »
+  au COLLAPSE (R-GD-23, nécessite des salles).
+- **Playtest 4 joueurs** + 5 questions §54.2 (R-GD-80/81) : **la vraie porte du bloc**. Le propriétaire
+  teste en Studio (`lune run tools/build` puis ouvrir le `.rbxl` — PAS le live-sync, cf. §4).
+
+> **Décision de scope à trancher (propriétaire)** : soit **construire la greybox verticale** (salles S0-S7,
+> échelle, ascenseur, eau, puits) pour livrer T-02/T-03 et le playtest « complet » ; soit **playtester
+> d'abord la boucle actuelle** (Q1/Q2/Q3/Q4 déjà répondables sur la carte plate) puis décider.
 
 ### Blocs suivants (non commencés) — voir plans
 MVP-1 runtime (Spec 3, branche le validateur), Atelier/générateur (Spec 4, + shim Random Lune),
