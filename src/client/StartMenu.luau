@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
+local ContextActionService = game:GetService("ContextActionService")
 
 local player = Players.LocalPlayer
 
@@ -103,7 +104,10 @@ function StartMenu.init(callbacks: Callbacks)
 	playBtn.TextColor3 = Color3.fromRGB(120, 120, 130)
 	playBtn.Parent = mainCol
 
+	local CONFIRM_ACTION = "MenuConfirm"
+
 	local function closeMenu()
+		ContextActionService:UnbindAction(CONFIRM_ACTION)
 		root.Visible = false
 		GuiService.SelectedObject = nil
 		controls:Enable()
@@ -116,6 +120,14 @@ function StartMenu.init(callbacks: Callbacks)
 		mainCol.Visible = true
 		title.Visible = true
 		GuiService.SelectedObject = trainBtn
+		-- Manette (A) + clavier (Entrée) : voie FIABLE via ContextActionService (Sink) — l'InputBegan seul
+		-- ne captait pas ButtonA (absorbé par la sélection GUI), laissant le joueur bloqué au menu.
+		ContextActionService:BindAction(CONFIRM_ACTION, function(_, state)
+			if state == Enum.UserInputState.Begin then
+				closeMenu()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.KeyCode.ButtonA, Enum.KeyCode.Return)
 		callbacks.onMenu() -- masque le HUD
 	end
 
@@ -123,20 +135,8 @@ function StartMenu.init(callbacks: Callbacks)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local kc = input.KeyCode
-		-- Bascule menu : clavier M (ignore si l'input est déjà consommé par une autre GUI).
-		if kc == Enum.KeyCode.M and not processed then
-			if root.Visible then
-				closeMenu()
-			else
-				openMenu()
-			end
-			return
-		end
-		-- Manette : A confirme « Entraînement » quand le menu est ouvert (fallback fiable si la sélection
-		-- GUI ne déclenche pas Activated) ; ButtonSelect (Vue) rouvre/ferme le menu en jeu.
-		if root.Visible and kc == Enum.KeyCode.ButtonA then
-			closeMenu()
-		elseif kc == Enum.KeyCode.ButtonSelect then
+		-- Bascule du menu : clavier M (si non consommé) / manette Vue (ButtonSelect).
+		if (kc == Enum.KeyCode.M and not processed) or kc == Enum.KeyCode.ButtonSelect then
 			if root.Visible then
 				closeMenu()
 			else

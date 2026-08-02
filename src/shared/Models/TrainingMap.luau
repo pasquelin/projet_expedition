@@ -290,50 +290,48 @@ function TrainingMap.build(parent: Instance): Model
 	)
 	sign(model, "ASCENSEUR", Vector3.new(-40, 3, -44), Color3.fromRGB(170, 190, 210))
 
-	-- Station CHUTE (R-GD-57) : DEUX tours indépendantes, chacune avec SA propre échelle vers SA
-	-- plateforme (comme la station Escalade — pas de palier au milieu d'une échelle, injoignable). Les
-	-- autres points hauts (16) sont sous le seuil létal ; il faut ~40 pour vider la Vie (safeFallStuds 12).
+	-- Station CHUTE (R-GD-57) : deux plateformes accessibles par RAMPE (on MARCHE — fiable clavier ET
+	-- manette ; l'escalade libre de colonne n'est pas un verbe V1, R-GD-33). Les autres points hauts (16)
+	-- sont sous le seuil létal ; il faut ~40 pour vider la Vie (safeFallStuds 12).
 
 	-- Tour MODÉRÉE (Y22) : sauter -> ~50 dégâts (test du seuil).
-	plate(
+	ramp(
 		model,
-		"FallBaseMid",
-		Vector3.new(55, 0.2, -30),
-		Vector3.new(12, 0.4, 12),
-		Color3.fromRGB(112, 104, 100)
+		Vector3.new(55, 0.5, -2),
+		Vector3.new(55, 22, -38),
+		8,
+		Color3.fromRGB(120, 112, 106)
 	)
-	truss(model, "FallLadderMid", Vector3.new(55, 0, -24), 24) -- dépasse ~1.5 la plateforme (remontage facile)
 	plate(
 		model,
 		"FallTopMid",
-		Vector3.new(55, 22, -30),
-		Vector3.new(12, 1, 12),
+		Vector3.new(55, 22, -42),
+		Vector3.new(14, 1, 14),
 		Color3.fromRGB(122, 112, 108)
 	)
 	sign(
 		model,
 		"CHUTE MODÉRÉE — saute (~50 dégâts)",
-		Vector3.new(55, 25, -30),
+		Vector3.new(55, 25, -42),
 		Color3.fromRGB(235, 185, 120)
 	)
 
 	-- Tour BLESSÉ (Y40) : sauter -> Vie vidée -> BLESSÉ.
-	plate(
+	ramp(
 		model,
-		"FallBaseTop",
-		Vector3.new(85, 0.2, -30),
-		Vector3.new(16, 0.4, 16),
-		Color3.fromRGB(112, 100, 100)
+		Vector3.new(85, 0.5, 22),
+		Vector3.new(85, 40, -42),
+		8,
+		Color3.fromRGB(120, 106, 106)
 	)
-	truss(model, "FallLadderTop", Vector3.new(85, 0, -24), 42) -- dépasse ~1.5 la plateforme (remontage facile)
 	plate(
 		model,
 		"FallTop",
-		Vector3.new(85, 40, -30),
-		Vector3.new(14, 1, 14),
+		Vector3.new(85, 40, -46),
+		Vector3.new(16, 1, 16),
 		Color3.fromRGB(132, 108, 108)
 	)
-	sign(model, "SAUTE ICI → BLESSÉ", Vector3.new(85, 43, -30), Color3.fromRGB(240, 120, 120))
+	sign(model, "SAUTE ICI → BLESSÉ", Vector3.new(85, 43, -46), Color3.fromRGB(240, 120, 120))
 
 	sign(
 		model,
