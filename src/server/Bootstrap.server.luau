@@ -8,15 +8,17 @@ local Workspace = game:GetService("Workspace")
 local Net = require(ReplicatedStorage.Shared.Net)
 local P0Map = require(ReplicatedStorage.Shared.Models.P0Map)
 local MatchController = require(script.Parent.MatchController)
+local CarryService = require(script.Parent.CarryService)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
 
--- 2. Carte (les services lieront ensuite les instances nommées de la couture, jamais la géométrie).
+-- 2. Carte (les services lient ensuite les instances nommées de la couture, jamais la géométrie).
 P0Map.build(Workspace)
 
 -- 3. Systèmes. La partie P0 démarre en EXPEDITION (scripté, 1 carte).
 MatchController.start()
+CarryService.start() -- mécanique signature T-10 (statue HEAVY)
 
 print(
 	"[P0] Bootstrap : remotes + carte + MatchController (phase "
