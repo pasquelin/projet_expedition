@@ -33,14 +33,14 @@ ne sont pas trouvés : ouvrir un nouveau terminal, ou `export PATH="$HOME/.rokit
 | `lune run tools/run-tests` | tests seuls (frktest sous Lune) |
 | `lune run src/atelier/cli/harness -- 10000` | harnais validateur (10 000 seeds, 0 violation) |
 | `rojo serve default.project.json` | live-sync vers Studio (localhost:34872) |
-| `rojo build default.project.json -o build/ProjetExpedition.rbxl` | construit la place jouable |
+| `lune run tools/build` | **build jouable** (pipeline darklua) → `build/ProjetExpedition.rbxl` |
 
 **Un bloc n'est « fini » que si `lune run tools/ci` est vert.** Toujours `stylua src/ tests/ tools/`
 avant la CI (un hook d'éditeur peut reformater — reformater puis relancer si `stylua --check` échoue).
 
 ## Lancer / tester le jeu
 
-`rojo build` puis ouvrir `build/ProjetExpedition.rbxl` dans Studio → **Play**. OU Studio + Baseplate +
+`lune run tools/build` puis ouvrir `build/ProjetExpedition.rbxl` dans Studio → **Play**. OU Studio + Baseplate +
 plugin Rojo → **Connect** (le serveur `rojo serve` doit tourner) → **Play**. Au spawn : menu (Jouer /
 Réglages) ; **M** rouvre le menu en jeu. La carte est un blockout greybox parcourable.
 
@@ -72,9 +72,11 @@ tools/                 → ci.luau, run-tests.luau (Lune)
 | selene | zones pures : `std = expedition-pure` (**deny**) via `selene.pure.toml` + `--config` (voir `tools/ci.luau` `PURE_ZONES`) | `std = roblox` (racine `selene.toml`) |
 | Interdits | `pairs`, `game`, `workspace`, `Instance`, `task`, `math.random` (garde-fou de build) | rien de spécial |
 
-> **`darklua` PAS ENCORE configuré.** Le runtime ne peut donc pas encore `require` les modules purs à
-> alias `@Shared` (ces alias ne résolvent pas dans Roblox). Câbler `P0Core`/`Validator` au runtime
-> exige d'abord d'installer darklua (convert_require alias→instance au build). Voir ETAT-ET-SUITE.md.
+> **`darklua` configuré** (`.darklua.json`, `seaofvoices/darklua` dans rokit). Le pipeline
+> `lune run tools/build` (aussi appelé par la CI) fait `rojo sourcemap` → `darklua process`
+> (`convert_require` path→roblox : `@Shared/...` → `require(script.Parent...:FindFirstChild(...))`) →
+> `rojo build build.project.json` (arbre = `build/processed/`). Le runtime peut donc `require` les
+> cœurs purs à alias `@Shared`. Les requires par instance déjà présents ne sont pas touchés.
 
 ## Conventions & garde-fous
 

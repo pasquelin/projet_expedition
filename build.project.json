@@ -1,0 +1,22 @@
+{
+	"name": "ProjetExpedition",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": { "$path": "build/processed/shared" }
+		},
+		"ServerScriptService": {
+			"Server": { "$path": "build/processed/server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Client": { "$path": "build/processed/client" }
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": true
+			}
+		}
+	}
+}

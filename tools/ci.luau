@@ -54,4 +54,8 @@ run("stylua --check", "stylua", { "--check", "src/", "tests/", "tools/" })
 -- 3. Tests hors ligne (frktest sous Lune).
 run("tests (frktest)", "lune", { "run", "tools/run-tests" })
 
+-- 4. Build jouable (pipeline darklua) : garde-fou de résolution des requires @Shared -> instance.
+-- Un require alias non résoluble fait échouer `darklua process` ; un arbre invalide, `rojo build`.
+run("build jouable (darklua + rojo)", "lune", { "run", "tools/build" })
+
 stdio.write("\n✓ CI verte\n")

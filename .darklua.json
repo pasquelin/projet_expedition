@@ -1,0 +1,22 @@
+{
+	"rules": [
+		{
+			"rule": "convert_require",
+			"current": {
+				"name": "path",
+				"sources": {
+					"Shared": "./src/shared",
+					"Server": "./src/server",
+					"Client": "./src/client",
+					"DevPackages": "./DevPackages",
+					"Packages": "./Packages",
+					"Tests": "./tests"
+				}
+			},
+			"target": {
+				"name": "roblox",
+				"rojo_sourcemap": "./sourcemap.json"
+			}
+		}
+	]
+}

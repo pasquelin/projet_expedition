@@ -61,33 +61,36 @@ Contenu & 3D (Spec 5), Bibliothèque & compétition (Spec 6), Progression méta 
 |---|---|
 | Tests | **frktest** sous Lune (jest-lua utilise `script.Parent`, incompatible Lune). S0-02 mis à jour. |
 | selene | pas d'auto-découverte des configs imbriqués → lint **par zone** avec `--config` + lint `deny` pour rendre la pureté bloquante. |
-| **darklua** | **PAS encore installé.** Nécessaire pour que le RUNTIME consomme les modules purs à alias `@Shared`. Bloque le câblage P0/MVP-1. |
+| **darklua** | **Installé + configuré** (`seaofvoices/darklua@0.19.0`, `.darklua.json`, `build.project.json`, `tools/build.luau`). Le RUNTIME peut consommer les modules purs `@Shared` (convertis au build). Débloque le câblage P0/MVP-1. |
 | Dossier | renommé `PROJET EXPEDITION` → `projet_expedition`. `main.rbxl` supprimé (récupérable git `af923ae`). |
 | Menu/caméra | **ajouts hors spec P0** (demande propriétaire, accessibilité axe Y). Caméra custom = base des futurs réglages. Non spécifiés dans EXPEDITION_CORE — envisager un amendement ou une Spec « UX/Options ». |
 | Amendements CORE | `AMENDEMENTS-CORE-proposes.md` **en attente de ratification** (enums contenu, thème `MAYA` + archétypes, sarcophage, grille). Bloque Contenu/Atelier. Le propriétaire penche pour un thème **pyramide égyptienne** ; objectif à terme : **tous les thèmes** du backlog (l'archi le permet — `theme` est un attribut libre hors matching). |
 
-## 4. Étape technique bloquante : darklua
+## 4. Étape technique darklua — ✅ FAIT
 
 Le code pur (`Validator/`, `P0Core/`, `Declarations/`) utilise `require("@Shared/...")` (résolu par
-`.luaurc` sous Lune). En Roblox runtime, ces alias **ne résolvent pas**. Pour que `server/`/`client/`
-consomment ces modules, il faut **darklua** :
-1. `rokit add seaofvoices/darklua` (vérifier le nom exact du dépôt).
-2. `.darklua.json` avec une règle `convert_require` : `current` = path/alias (`@Shared` → `src/shared`,
-   `@DevPackages`, `@Tests`), `target` = `roblox` avec `rojo_sourcemap`.
-3. Pipeline build : `rojo sourcemap default.project.json -o sourcemap.json` → `darklua process` →
-   `rojo build` sur la sortie transformée. Mettre à jour `tools/ci.luau` / un `tools/build.luau`.
-4. Vérifier en Studio qu'un `require` converti résout (impossible à prouver hors Studio — test humain).
-> Consulter la doc darklua à jour (Context7) avant de configurer. Alternative de repli : requires par
-> instance dans le runtime + cœurs dupliqués (à éviter).
+`.luaurc` sous Lune). En Roblox runtime, ces alias **ne résolvent pas**. **darklua** les convertit au
+build. Config livrée :
+1. `rokit add seaofvoices/darklua@0.19.0` (dans `rokit.toml`). Nécessite `rokit trust seaofvoices/darklua`.
+2. **`.darklua.json`** : règle unique `convert_require`, `current` = `path` avec `sources`
+   (`Shared`→`./src/shared`, `Server`, `Client`, `DevPackages`, `Packages`, `Tests`), `target` =
+   `roblox` + `rojo_sourcemap: ./sourcemap.json`. (Règle unique ⇒ pas de minification, code lisible en Studio.)
+3. **`tools/build.luau`** (aussi appelé par `tools/ci.luau`, étape 4) : `rojo sourcemap
+   default.project.json` → `darklua process src/{shared,server,client}` → `build/processed/*` →
+   `rojo build build.project.json`. `src/atelier` **n'est pas traité** (requires `@lune` non mappables)
+   ni dans l'arbre de build. Vérifié machine : `@Shared/Types/P0Types` →
+   `require(script.Parent.Parent:FindFirstChild('Types'):FindFirstChild('P0Types'))`.
+4. Résolution runtime finale confirmée **en Studio** (test humain) — le code généré est prouvablement
+   des chemins d'instance valides.
 
 ## 5. Comment lancer / tester (rappel)
 
 ```bash
 export PATH="$HOME/.rokit/bin:$PATH"     # si outils introuvables
-lune run tools/ci                        # qualité (doit finir « ✓ CI verte »)
+lune run tools/ci                        # qualité + build (doit finir « ✓ CI verte »)
 lune run src/atelier/cli/harness -- 10000
-rojo build default.project.json -o build/ProjetExpedition.rbxl   # puis ouvrir dans Studio + Play
-rojo serve default.project.json          # live-sync (localhost:34872)
+lune run tools/build                     # build jouable darklua -> build/ProjetExpedition.rbxl (Studio + Play)
+rojo serve default.project.json          # live-sync (localhost:34872) — NB : @Shared non résolu en live-sync
 ```
 
 ## 6. Prompt de continuation (à coller dans la nouvelle session)
