@@ -21,7 +21,6 @@ function StateCodec.build(mechanisms: { Mechanism }): MechanismOrder
 
 	local order: MechanismOrder = {}
 	local weight = 1
-	local capacity = 1
 	for _, m in ipairs(sorted) do
 		local valueIndex: { [string]: number } = {}
 		for i, v in ipairs(m.values) do
@@ -36,11 +35,10 @@ function StateCodec.build(mechanisms: { Mechanism }): MechanismOrder
 			radixWeight = weight,
 		})
 		weight *= domainSize
-		capacity *= domainSize
 	end
 
-	-- capacity = Π domainSize doit tenir dans un number exact (VC-19).
-	assert(capacity <= 2 ^ 53, "VC-19: espace d'encodage hors de la précision exacte")
+	-- Après la boucle, weight == Π domainSize (la capacité) : doit tenir dans un number exact (VC-19).
+	assert(weight <= 2 ^ 53, "VC-19: espace d'encodage hors de la précision exacte")
 	return order
 end
 
@@ -57,7 +55,7 @@ end
 function StateCodec.decode(code: EncodedState, order: MechanismOrder): GlobalState
 	local state: GlobalState = {}
 	for _, e in ipairs(order) do
-		local index = math.floor(code / e.radixWeight) % e.domainSize
+		local index = (code // e.radixWeight) % e.domainSize
 		state[e.mechanismId] = e.values[index + 1]
 	end
 	return state

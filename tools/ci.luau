@@ -3,6 +3,13 @@
 -- Sort en code != 0 au premier échec. Lancer : lune run tools/ci
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
+local fs = require("@lune/fs")
+
+-- Zones PURES : source unique. Chacune est lintée avec selene.pure.toml (expedition-pure, deny) et
+-- DOIT figurer dans l'exclude du selene.toml racine — sinon `selene src/` la linterait avec std
+-- roblox (pairs/game/math.random réautorisés) et le garde-fou de pureté serait silencieusement perdu.
+local PURE_ZONES = { "src/shared/Validator", "src/atelier" }
+local PURE_CONFIG = "selene.pure.toml"
 
 local function run(label: string, program: string, args: { string })
 	stdio.write("\n▶ " .. label .. "\n")
@@ -19,19 +26,27 @@ local function run(label: string, program: string, args: { string })
 	end
 end
 
--- 1. Lint. Zones pures lintées séparément avec leur std expedition-pure (selene n'auto-découvre
---    pas les configs imbriqués).
+-- Garde fail-closed : toute zone pure absente de l'exclude racine ferait échouer la pureté en
+-- silence. On le rend visible : CI rouge avant même de linter.
+local rootConfig = fs.readFile("selene.toml")
+for _, zone in ipairs(PURE_ZONES) do
+	if not string.find(rootConfig, zone, 1, true) then
+		stdio.write(
+			"\n✗ ÉCHEC : zone pure '" .. zone .. "' absente de l'exclude de selene.toml\n"
+		)
+		process.exit(1)
+	end
+end
+
+-- 1. Lint. Runtime (std roblox), zones pures exclues du run racine puis lintées avec leur config.
 run("selene — runtime (std roblox)", "selene", { "src/" })
-run(
-	"selene — Validator (expedition-pure, deny)",
-	"selene",
-	{ "--config", "src/shared/Validator/selene.toml", "src/shared/Validator" }
-)
-run(
-	"selene — atelier (expedition-pure, deny)",
-	"selene",
-	{ "--config", "src/atelier/selene.toml", "src/atelier" }
-)
+for _, zone in ipairs(PURE_ZONES) do
+	run(
+		"selene — " .. zone .. " (expedition-pure, deny)",
+		"selene",
+		{ "--config", PURE_CONFIG, zone }
+	)
+end
 
 -- 2. Format.
 run("stylua --check", "stylua", { "--check", "src/", "tests/", "tools/" })

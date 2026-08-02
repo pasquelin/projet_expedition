@@ -1,0 +1,8 @@
+# Config selene des ZONES PURES (Validator, atelier). Appliquée via --config par tools/ci.luau
+# (selene n'auto-découvre pas les configs imbriqués). std expedition-pure + deny => usage d'un global
+# retiré (pairs/game/workspace/Instance/task/math.random) = ERREUR bloquante
+# (VC-34, VC-53, R-RBX-02/03, R-AT-22). Source unique partagée par toutes les zones pures.
+std = "expedition-pure"
+
+[lints]
+incorrect_standard_library_use = "deny"

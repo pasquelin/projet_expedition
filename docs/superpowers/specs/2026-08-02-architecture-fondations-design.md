@@ -196,8 +196,11 @@ Application par zone. **Correction vérifiée à l'implémentation :** selene **
 CI lint donc **chaque zone séparément** :
 
 - racine `selene.toml` → `std = "roblox"`, avec `exclude` des zones pures ; lint `selene src/`.
-- `selene --config src/shared/Validator/selene.toml src/shared/Validator` → `std = "expedition-pure"`.
-- `selene --config src/atelier/selene.toml src/atelier` → `std = "expedition-pure"`.
+- une **config pure unique** `selene.pure.toml` (`std = "expedition-pure"` + `deny`), appliquée à
+  chaque zone pure via `--config` par `tools/ci.luau`, piloté par une **liste unique** `PURE_ZONES`
+  (pas de config dupliquée par dossier).
+- un **garde fail-closed** dans `tools/ci.luau` : toute zone de `PURE_ZONES` absente de l'`exclude`
+  racine fait échouer la CI **avant** le lint (sinon la pureté serait silencieusement perdue).
 
 De plus, un global retiré produit par défaut un **avertissement** (exit 0). Pour le rendre
 **bloquant**, les `selene.toml` des zones pures fixent `[lints] incorrect_standard_library_use =
