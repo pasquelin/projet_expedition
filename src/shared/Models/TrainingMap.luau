@@ -36,6 +36,19 @@ local function plate(
 	return p
 end
 
+-- Mur de périmètre (semi-transparent) : empêche de sortir de la carte et de tomber dans le vide.
+local function wall(model: Instance, name: string, pos: Vector3, size: Vector3)
+	local p = Build.part({
+		Name = name,
+		Size = size,
+		CFrame = CFrame.new(pos),
+		Color = Color3.fromRGB(44, 46, 54),
+		Transparency = 0.75,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	p.Parent = model
+end
+
 -- Rampe = planche inclinée reliant A (bas) à B (haut). Orientation déterministe (walkable dans les deux
 -- sens, y compris en portant la statue) : slab de longueur |B-A| orienté le long de A->B.
 local function ramp(model: Instance, from: Vector3, to: Vector3, width: number, color: Color3)
@@ -145,6 +158,12 @@ function TrainingMap.build(parent: Instance): Model
 		Vector3.new(60, 0.2, 44),
 		Color3.fromRGB(86, 150, 96)
 	)
+
+	-- Murs de périmètre (bords du Floor : x ±110, z -160..100) — hauteur 50, on ne tombe plus dans le vide.
+	wall(model, "WallXPos", Vector3.new(110, 24, -30), Vector3.new(2, 50, 262))
+	wall(model, "WallXNeg", Vector3.new(-110, 24, -30), Vector3.new(2, 50, 262))
+	wall(model, "WallZPos", Vector3.new(0, 24, 100), Vector3.new(222, 50, 2))
+	wall(model, "WallZNeg", Vector3.new(0, 24, -160), Vector3.new(222, 50, 2))
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "CampSpawn"

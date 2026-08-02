@@ -119,6 +119,12 @@ function PlayerStateService.start()
 		ensure(player)
 		broadcast(player)
 		player.CharacterAdded:Connect(function(char)
+			-- Respawn (banc de test) : le personnage revient VIVANT, jamais BLESSÉ ; invalide un timer
+			-- BLESSÉ->MORT encore en vol et efface l'attribut Downed (rampe).
+			records[player] = { status = "ALIVE" }
+			downedToken[player] = (downedToken[player] or 0) + 1
+			char:SetAttribute(Attr.Downed, nil)
+			broadcast(player)
 			local humanoid = char:WaitForChild("Humanoid") :: Humanoid
 			humanoid.Died:Connect(function()
 				applyDeath(player) -- mort directe (effondrement, HP moteur) -> DEAD ; la chute passe par down()
