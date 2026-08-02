@@ -1,15 +1,15 @@
 --!strict
 -- PROJET EXPEDITION — PlayerStateService : machine d'états joueur (doc §4.4) via PlayerStateCore (pur).
--- Autorité serveur. AUCUN respawn (R-GD-16). États exercés en P0 : ALIVE -(extraction)-> EXTRACTED ;
+-- Autorité serveur. AUCUN respawn (R-GD-16). États exercés : ALIVE -(extraction)-> EXTRACTED ;
 -- ALIVE -(fin d'effondrement, non extrait)-> DEAD -> SPECTATING. À la mort : la statue retombe et le
 -- sac est perdu (le sécurisé, lui, survit — R-GD-46). NB : le chemin DOWNED/kits n'a AUCUN déclencheur
--- organique en P0 (S2-08 : pas d'ennemis/dégâts) -> ReviveService déféré. Runtime : require par instance.
+-- organique (S2-08 : pas d'ennemis/dégâts) -> ReviveService déféré. Runtime : require par instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local PlayerStateCore = require(ReplicatedStorage.Shared.P0Core.PlayerStateCore)
-local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
+local PlayerStateCore = require(ReplicatedStorage.Shared.Core.PlayerStateCore)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
 
@@ -78,7 +78,7 @@ function PlayerStateService.start()
 	-- Fin d'effondrement (phase SCORING) : tout joueur encore ALIVE est laissé pour compte (DEAD).
 	-- S'abonne AVANT ScoreService pour que `deaths` soit figé quand le score se calcule.
 	MatchController.onPhase(function(phase: string)
-		if phase == GamePhaseP0.SCORING then
+		if phase == GamePhase.SCORING then
 			for _, player in ipairs(Players:GetPlayers()) do
 				if ensure(player).status == "ALIVE" then
 					applyDeath(player)
@@ -93,7 +93,7 @@ function PlayerStateService.start()
 		player.CharacterAdded:Connect(function(char)
 			local humanoid = char:WaitForChild("Humanoid") :: Humanoid
 			humanoid.Died:Connect(function()
-				applyDeath(player) -- toute mort (ex. chute) -> DEAD (pas de DOWNED en P0)
+				applyDeath(player) -- toute mort (ex. chute) -> DEAD (pas de DOWNED : pas de source de dégâts, S2-08)
 			end)
 		end)
 	end

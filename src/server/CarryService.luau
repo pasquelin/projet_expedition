@@ -11,7 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local MovementAuthority = require(script.Parent.MovementAuthority)
-local CarryConfigP0 = require(ReplicatedStorage.Shared.Declarations.CarryConfigP0)
+local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 
 local CarryService = {}
 
@@ -24,7 +24,7 @@ local carrierByPart: { [BasePart]: Player } = {}
 -- Offset de prise : HEAVY tenu selon la config (devant/haut) ; objet léger tenu devant, calé sur sa taille.
 local function gripCFrame(part: BasePart, heavy: boolean): CFrame
 	if heavy then
-		local o = CarryConfigP0.gripOffset
+		local o = CarryConfig.gripOffset
 		return CFrame.new(o.x, o.y, o.z)
 	end
 	return CFrame.new(0, 0.2, -(part.Size.Z / 2 + 1.5))

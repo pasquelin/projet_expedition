@@ -9,8 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
 local Build = require(script.Parent.Build)
-local LootTableP0 = require(ReplicatedStorage.Shared.Declarations.LootTableP0)
-local CarryConfigP0 = require(ReplicatedStorage.Shared.Declarations.CarryConfigP0)
+local LootTable = require(ReplicatedStorage.Shared.Declarations.LootTable)
+local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 
 local TrainingMap = {}
 
@@ -54,8 +54,8 @@ local function addPrompt(part: BasePart, name: string, actionText: string, objec
 	prompt.Name = name
 	prompt.ActionText = actionText
 	prompt.ObjectText = objectText
-	prompt.HoldDuration = CarryConfigP0.promptHoldSeconds
-	prompt.MaxActivationDistance = CarryConfigP0.promptDistance
+	prompt.HoldDuration = CarryConfig.promptHoldSeconds
+	prompt.MaxActivationDistance = CarryConfig.promptDistance
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = part
 end
@@ -88,7 +88,7 @@ end
 
 -- Objet de butin PORTABLE (R-GD-82) : taille/couleur par classe, CarryPrompt (touche maintenue), attributs.
 local function loot(model: Instance, id: string, pos: Vector3, color: Color3)
-	local entry = LootTableP0[id]
+	local entry = LootTable[id]
 	local size = if entry.class == "HEAVY"
 		then Vector3.new(3, 5, 3)
 		elseif entry.class == "MEDIUM" then Vector3.new(2, 3, 2)

@@ -10,9 +10,9 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local DangerCore = require(ReplicatedStorage.Shared.P0Core.DangerCore)
-local DangerConfigP0 = require(ReplicatedStorage.Shared.Declarations.DangerConfigP0)
-local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
+local DangerCore = require(ReplicatedStorage.Shared.Core.DangerCore)
+local DangerConfig = require(ReplicatedStorage.Shared.Declarations.DangerConfig)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
 
@@ -49,7 +49,7 @@ function DangerDirector.impulse(amount: number)
 	state = DangerCore.impulse(state, amount)
 	broadcast(state.level)
 	if state.level >= DangerCore.MAX_LEVEL then
-		MatchController.setPhase(GamePhaseP0.COLLAPSE)
+		MatchController.setPhase(GamePhase.COLLAPSE)
 	end
 end
 
@@ -63,7 +63,7 @@ function DangerDirector.start()
 	-- Prendre une relique (portage universel R-GD-82) réveille le Danger (R-GD-22).
 	CarryService.onRelicGrabbed(function()
 		Net.event("Notice"):FireAllClients({ text = "La relique s'éveille — le Danger monte !" })
-		DangerDirector.impulse(DangerConfigP0.relicImpulse)
+		DangerDirector.impulse(DangerConfig.relicImpulse)
 	end)
 
 	-- Station d'entraînement : le bouton Danger monte le palier d'un cran (tester l'ambiance 2->4, Q3).
@@ -76,13 +76,13 @@ function DangerDirector.start()
 	)
 
 	RunService.Heartbeat:Connect(function(dt: number)
-		if MatchController.getPhase() ~= GamePhaseP0.EXPEDITION then
+		if MatchController.getPhase() ~= GamePhase.EXPEDITION then
 			return
 		end
-		state = DangerCore.advance(state, dt, DangerConfigP0)
+		state = DangerCore.advance(state, dt, DangerConfig)
 		broadcast(state.level)
 		if state.level >= DangerCore.MAX_LEVEL then
-			MatchController.setPhase(GamePhaseP0.COLLAPSE)
+			MatchController.setPhase(GamePhase.COLLAPSE)
 		end
 	end)
 end

@@ -5,8 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local DepositCore = require(ReplicatedStorage.Shared.P0Core.DepositCore)
-local Types = require(ReplicatedStorage.Shared.Types.P0Types)
+local DepositCore = require(ReplicatedStorage.Shared.Core.DepositCore)
+local Types = require(ReplicatedStorage.Shared.Types.GameTypes)
 
 local SecuredStore = {}
 

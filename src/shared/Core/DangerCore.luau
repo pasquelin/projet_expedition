@@ -1,7 +1,7 @@
 --!strict
 -- PROJET EXPEDITION — Danger scripté (doc §6). Entier 0..5 MONOTONE CROISSANT (R-GD-22).
 -- Le dépôt n'ajoute rien (R-GD-21) : advance ne prend que le temps + impulsions explicites. Pur.
-local Types = require("@Shared/Types/P0Types")
+local Types = require("@Shared/Types/GameTypes")
 
 type DangerState = Types.DangerState
 type DangerConfig = Types.DangerConfig

@@ -1,12 +1,12 @@
 --!strict
--- PROJET EXPEDITION — Net : registre UNIQUE des RemoteEvent P0 (autorité serveur R-GD-19, R-RBX-11).
+-- PROJET EXPEDITION — Net : registre UNIQUE des RemoteEvent (autorité serveur R-GD-19, R-RBX-11).
 -- Shared, dual-mode : le SERVEUR crée le dossier + tous les remotes (Net.init) ; le CLIENT les attend
 -- (WaitForChild). Un seul endroit déclare les noms ; NetTypes documente les payloads. Le client émet
 -- des REQUÊTES (Req*) ; le serveur seul décide et DIFFUSE l'état. Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local FOLDER_NAME = "P0Net"
+local FOLDER_NAME = "ExpeditionNet"
 
 -- Source unique des noms de RemoteEvent (croît par tâche). Deux sens réunis dans un seul registre.
 local EVENT_NAMES: { string } = {

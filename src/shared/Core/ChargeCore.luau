@@ -1,6 +1,6 @@
 --!strict
 -- PROJET EXPEDITION — Charge : poids -> palier + modificateurs (doc §4.2). Pur, testable, zéro Roblox.
-local Types = require("@Shared/Types/P0Types")
+local Types = require("@Shared/Types/GameTypes")
 local ChargeTiers = require("@Shared/Declarations/ChargeTiers")
 
 type ChargeInfo = Types.ChargeInfo

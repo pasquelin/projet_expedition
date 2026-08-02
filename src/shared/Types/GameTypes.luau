@@ -1,5 +1,5 @@
 --!strict
--- PROJET EXPEDITION — Types du prototype P0 (Spec 2). Consommés par les cœurs purs et le runtime.
+-- PROJET EXPEDITION — Types de gameplay partagés. Consommés par les cœurs purs et le runtime.
 export type LightClass = "LIGHT" | "MEDIUM" | "RELIC" -- HEAVY n'entre jamais dans le sac (R-GD-14)
 export type Item = { id: string, class: LightClass, weight: number, value: number }
 export type Bag = { items: { Item } }

@@ -6,10 +6,10 @@
 -- Sprint (R-GD-83) gouverné par la Vitesse via CanSprint. Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ChargeCore = require(ReplicatedStorage.Shared.P0Core.ChargeCore)
+local ChargeCore = require(ReplicatedStorage.Shared.Core.ChargeCore)
 local ChargeTiers = require(ReplicatedStorage.Shared.Declarations.ChargeTiers)
-local MovementConfigP0 = require(ReplicatedStorage.Shared.Declarations.MovementConfigP0)
-local CarryConfigP0 = require(ReplicatedStorage.Shared.Declarations.CarryConfigP0)
+local MovementConfig = require(ReplicatedStorage.Shared.Declarations.MovementConfig)
+local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 
 local MovementAuthority = {}
 
@@ -30,11 +30,10 @@ function MovementAuthority.apply(character: Instance)
 	local jumpBlocked = false
 	if carryKind == "HEAVY" then
 		local assisted = character:GetAttribute("CarryAssisted") == true
-		mul =
-			math.min(mul, if assisted then CarryConfigP0.duoWalkMul else CarryConfigP0.soloWalkMul)
+		mul = math.min(mul, if assisted then CarryConfig.duoWalkMul else CarryConfig.soloWalkMul)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
 	elseif carryKind == "DOWNED" then
-		mul = math.min(mul, CarryConfigP0.downedWalkMul)
+		mul = math.min(mul, CarryConfig.downedWalkMul)
 	end
 
 	-- Sprint (R-GD-83) : bonus de vitesse tant que la Vitesse > 0 (CanSprint) ; interdit en portage HEAVY.
@@ -42,13 +41,13 @@ function MovementAuthority.apply(character: Instance)
 		local sprinting = character:GetAttribute("Sprinting") == true
 		local canSprint = character:GetAttribute("CanSprint") ~= false
 		if sprinting and canSprint then
-			mul *= MovementConfigP0.sprintMul
+			mul *= MovementConfig.sprintMul
 		end
 	end
 
-	humanoid.WalkSpeed = MovementConfigP0.baseWalkSpeed * mul
-	humanoid.JumpPower = if jumpBlocked then 0 else MovementConfigP0.baseJumpPower
-	humanoid.JumpHeight = if jumpBlocked then 0 else MovementConfigP0.baseJumpHeight
+	humanoid.WalkSpeed = MovementConfig.baseWalkSpeed * mul
+	humanoid.JumpPower = if jumpBlocked then 0 else MovementConfig.baseJumpPower
+	humanoid.JumpHeight = if jumpBlocked then 0 else MovementConfig.baseJumpHeight
 
 	-- Escalade = seul verbe vertical, INTERDITE en charge 70-100 % (climbAllowed) ou en portage (R-GD-13).
 	humanoid:SetStateEnabled(

@@ -1,8 +1,8 @@
 --!strict
--- PROJET EXPEDITION — Payloads typés des remotes P0 (documentation des contrats Net, R-GD-19).
+-- PROJET EXPEDITION — Payloads typés des remotes (documentation des contrats Net, R-GD-19).
 -- Les RemoteEvent Roblox ne portent pas de type ; ces types servent de contrat lisible/vérifié aux
--- deux bouts. Réf. plan P0 Task 10. Croît par tâche.
-local Types = require(script.Parent.P0Types)
+-- deux bouts. Croît par tâche.
+local Types = require(script.Parent.GameTypes)
 
 -- Serveur -> client (diffusions)
 export type MatchPhasePayload = { phase: string }

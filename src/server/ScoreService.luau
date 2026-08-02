@@ -5,8 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local ScoreCore = require(ReplicatedStorage.Shared.P0Core.ScoreCore)
-local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
+local ScoreCore = require(ReplicatedStorage.Shared.Core.ScoreCore)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local MatchController = require(script.Parent.MatchController)
 local SecuredStore = require(script.Parent.SecuredStore)
 local PlayerStateService = require(script.Parent.PlayerStateService)
@@ -44,7 +44,7 @@ end
 function ScoreService.start()
 	-- S'abonne APRÈS PlayerStateService : `deaths` est déjà figé quand on calcule (ordre du Bootstrap).
 	MatchController.onPhase(function(phase: string)
-		if phase == GamePhaseP0.SCORING then
+		if phase == GamePhase.SCORING then
 			computeAndBroadcast()
 		end
 	end)

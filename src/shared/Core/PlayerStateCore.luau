@@ -2,7 +2,7 @@
 -- PROJET EXPEDITION — Machine d'états du joueur (doc §4.4). AUCUN respawn (R-GD-16). Pur, zéro Roblox.
 -- ALIVE -(HP=0)-> DOWNED -(timeout)-> DEAD -> SPECTATING ; DOWNED -(relève)-> ALIVE ;
 -- ALIVE -(extraction)-> EXTRACTED. Transitions pures.
-local Types = require("@Shared/Types/P0Types")
+local Types = require("@Shared/Types/GameTypes")
 
 type PlayerRecord = Types.PlayerRecord
 type StateEvent = Types.StateEvent

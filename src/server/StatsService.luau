@@ -10,7 +10,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local StatsConfigP0 = require(ReplicatedStorage.Shared.Declarations.StatsConfigP0)
+local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local CarryService = require(script.Parent.CarryService)
 
@@ -23,7 +23,7 @@ local sinceBroadcast = 0
 local function get(player: Player): Stats
 	local s = stats[player]
 	if not s then
-		s = { speed = StatsConfigP0.maxSpeed, endurance = StatsConfigP0.maxEndurance }
+		s = { speed = StatsConfig.maxSpeed, endurance = StatsConfig.maxEndurance }
 		stats[player] = s
 	end
 	return s
@@ -38,9 +38,9 @@ end
 function StatsService.addResource(player: Player, kind: string, amount: number)
 	local s = get(player)
 	if kind == "SPEED" then
-		s.speed = math.min(StatsConfigP0.maxSpeed, s.speed + amount)
+		s.speed = math.min(StatsConfig.maxSpeed, s.speed + amount)
 	elseif kind == "ENDURANCE" then
-		s.endurance = math.min(StatsConfigP0.maxEndurance, s.endurance + amount)
+		s.endurance = math.min(StatsConfig.maxEndurance, s.endurance + amount)
 	end
 	broadcast(player)
 end
@@ -56,23 +56,21 @@ local function step(dt: number)
 		local sprinting = char:GetAttribute("Sprinting") == true
 
 		-- Régénérations.
-		s.speed = math.min(StatsConfigP0.maxSpeed, s.speed + StatsConfigP0.speedRegenPerSec * dt)
-		s.endurance = math.min(
-			StatsConfigP0.maxEndurance,
-			s.endurance + StatsConfigP0.enduranceRegenPerSec * dt
-		)
+		s.speed = math.min(StatsConfig.maxSpeed, s.speed + StatsConfig.speedRegenPerSec * dt)
+		s.endurance =
+			math.min(StatsConfig.maxEndurance, s.endurance + StatsConfig.enduranceRegenPerSec * dt)
 
 		-- Sprint -> consomme la Vitesse (sauf en portage HEAVY, où le sprint est de toute façon interdit).
 		if sprinting and carryKind ~= "HEAVY" then
-			s.speed = math.max(0, s.speed - StatsConfigP0.sprintDrainPerSec * dt)
+			s.speed = math.max(0, s.speed - StatsConfig.sprintDrainPerSec * dt)
 		end
 
 		-- Portage -> draine l'Endurance (× poids de l'objet / poids de référence).
 		if carryKind ~= nil then
 			local weight = (char:GetAttribute("CarryWeight") :: number?)
-				or StatsConfigP0.carryRefWeight
-			local factor = weight / StatsConfigP0.carryRefWeight
-			s.endurance = math.max(0, s.endurance - StatsConfigP0.carryDrainPerSec * factor * dt)
+				or StatsConfig.carryRefWeight
+			local factor = weight / StatsConfig.carryRefWeight
+			s.endurance = math.max(0, s.endurance - StatsConfig.carryDrainPerSec * factor * dt)
 		end
 
 		-- Sprint impossible à 0 de Vitesse -> coupe le sprint (attribut lu par MovementAuthority).
@@ -109,8 +107,7 @@ function StatsService.start()
 	-- Init au spawn (barres pleines) + attribut CanSprint.
 	local function bindPlayer(player: Player)
 		local function onChar(char: Model)
-			stats[player] =
-				{ speed = StatsConfigP0.maxSpeed, endurance = StatsConfigP0.maxEndurance }
+			stats[player] = { speed = StatsConfig.maxSpeed, endurance = StatsConfig.maxEndurance }
 			char:SetAttribute("CanSprint", true)
 			char:SetAttribute("CanCarry", true)
 			broadcast(player)
@@ -145,12 +142,12 @@ function StatsService.start()
 			local amount = (orb:GetAttribute("Amount") :: number?)
 				or (
 					if kind == "SPEED"
-						then StatsConfigP0.speedItemAmount
-						else StatsConfigP0.enduranceItemAmount
+						then StatsConfig.speedItemAmount
+						else StatsConfig.enduranceItemAmount
 				)
 			StatsService.addResource(player, kind, amount)
 			Net.event("Notice"):FireClient(player, { text = "+" .. amount .. " " .. kind })
-			task.delay(StatsConfigP0.orbRespawnSeconds, function()
+			task.delay(StatsConfig.orbRespawnSeconds, function()
 				if orb.Parent then
 					orb:SetAttribute("Active", true)
 					orb.Transparency = 0

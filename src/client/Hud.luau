@@ -138,7 +138,7 @@ function Hud.init()
 		end)
 	end
 
-	vieFill.Size = UDim2.fromScale(1, 1) -- Vie pleine (aucun dégât en P0)
+	vieFill.Size = UDim2.fromScale(1, 1) -- Vie pleine (aucun dégât : pas de source de dégâts, S2-08)
 	Net.event("Stats").OnClientEvent:Connect(function(p: { speed: number, endurance: number })
 		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / 100, 0, 1), 1)
 		enduranceFill.Size = UDim2.fromScale(math.clamp(p.endurance / 100, 0, 1), 1)

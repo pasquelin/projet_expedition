@@ -1,27 +1,27 @@
 --!strict
--- PROJET EXPEDITION — MatchController : machine de phases d'UNE carte P0 (doc §3.2). Scaffold : les
+-- PROJET EXPEDITION — MatchController : machine de phases d'UNE carte (doc §3.2). Scaffold : les
 -- transitions finales (COLLAPSE -> SCORING) sont étendues par les Tasks 16/17. Autorité serveur
 -- (R-GD-19) ; diffuse la phase courante aux clients via Net. Runtime : require par instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 
 type Phase = string
 type Listener = (phase: Phase) -> ()
 
 local MatchController = {}
 
-local currentPhase: Phase = GamePhaseP0.LOBBY
+local currentPhase: Phase = GamePhase.LOBBY
 local listeners: { Listener } = {}
 local started = false
 
 -- Transitions autorisées (§3.1). Scripté, unidirectionnel : aucune boucle, aucun respawn de partie.
 local NEXT: { [Phase]: Phase } = {
-	[GamePhaseP0.PREPARATION] = GamePhaseP0.EXPEDITION,
-	[GamePhaseP0.EXPEDITION] = GamePhaseP0.COLLAPSE,
-	[GamePhaseP0.COLLAPSE] = GamePhaseP0.SCORING,
+	[GamePhase.PREPARATION] = GamePhase.EXPEDITION,
+	[GamePhase.EXPEDITION] = GamePhase.COLLAPSE,
+	[GamePhase.COLLAPSE] = GamePhase.SCORING,
 }
 
 function MatchController.getPhase(): Phase
@@ -66,7 +66,7 @@ function MatchController.start()
 		Net.event("MatchPhase"):FireClient(player, { phase = currentPhase })
 	end)
 
-	MatchController.setPhase(GamePhaseP0.PREPARATION)
+	MatchController.setPhase(GamePhase.PREPARATION)
 end
 
 return MatchController

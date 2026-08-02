@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 utilise les chemins avec `projet_expedition`). Dépôt git local.
 
 Le projet a **dépassé la phase de conception** : il y a maintenant une base de code réelle (toolchain,
-validateur complet, P0 partiel). Trois strates de vérité, dans cet ordre :
+validateur complet, gameplay v2.1 câblé). Trois strates de vérité, dans cet ordre :
 
 1. **`docs/EXPEDITION_CORE.md`** — la **source de vérité de DESIGN** (v2.0). Toute décision qui la
    contredit est invalide tant qu'elle n'est pas amendée. Système d'identifiants stables
@@ -54,10 +54,10 @@ graphes/données ; la géométrie est une représentation.
 ```
 src/shared/            → ReplicatedStorage.Shared (pur/partagé) + Net (dual-mode)
   Declarations/        ★ data-driven : TOUTES les mécaniques en données (ZONE PURE)
-  Types/               types Luau (contrat validateur §42 ; P0 ; NetTypes)
+  Types/               types Luau (contrat validateur §42 ; GameTypes ; NetTypes)
   Validator/           ★ Partie VI COMPLÈTE : 17 invariants, pur, prouvé (ZONE PURE)
-  P0Core/              cœurs purs (charge, inventaire[legacy], états, kits, dépôt, danger, score)
-  Models/              builders greybox runtime : Build, TrainingMap (chargée), P0Map (legacy)
+  Core/                cœurs purs (charge, états, kits, dépôt, danger, score)
+  Models/              builders greybox runtime : Build, TrainingMap (chargée par défaut)
   Net.luau             registre remotes (shared, dual-mode serveur/client)
 src/server/            → ServerScriptService (autorité) : Bootstrap.server (entrée unique) +
                          MovementAuthority, CarryService, StatsService, SprintService, SecuredStore,
@@ -65,7 +65,7 @@ src/server/            → ServerScriptService (autorité) : Bootstrap.server (e
                          ExtractionService, ScoreService, ElevatorController, MatchController
 src/client/            → StarterPlayerScripts : Gameplay.client (entrée), Hud, CarryHud, Inputs, StartMenu
 src/atelier/           → hors ligne (Lune) : Generator (à venir), Harness (ZONE PURE)
-tests/                 → specs frktest (validator/, P0/)
+tests/                 → specs frktest (validator/, cores/)
 tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 ```
 > **Gameplay = v2.1** (CORE amendé) : portage universel (plus de sac), barres Vitesse/Endurance,
@@ -75,7 +75,7 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 
 | | Code PUR (testé sous Lune) | Code RUNTIME (tourne dans Roblox) |
 |---|---|---|
-| Où | `Validator/`, `Declarations/`, `P0Core/`, `atelier/`, `tests/` | `server/`, `client/`, `Models/` |
+| Où | `Validator/`, `Declarations/`, `Core/`, `atelier/`, `tests/` | `server/`, `client/`, `Models/` |
 | `require` | **alias** `@Shared/...`, `@DevPackages/...`, `@Tests/...` (résolus par `.luaurc`) | **instance** `require(script.Parent.X)` / `require(game.ReplicatedStorage.Shared...)` |
 | selene | zones pures : `std = expedition-pure` (**deny**) via `selene.pure.toml` + `--config` (voir `tools/ci.luau` `PURE_ZONES`) | `std = roblox` (racine `selene.toml`) |
 | Interdits | `pairs`, `game`, `workspace`, `Instance`, `task`, `math.random` (garde-fou de build) | rien de spécial |
@@ -88,6 +88,12 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 
 ## Conventions & garde-fous
 
+- **⛔ ZÉRO DUPLICATION DE CODE — interdiction formelle (exigée par le propriétaire).** Aucune logique,
+  constante, table de données ou bloc n'est copié-collé. Une règle/valeur/algorithme a **une seule
+  source** : un cœur pur (`Core/`), une déclaration data-driven (`Declarations/`), ou un helper partagé.
+  Avant d'écrire du code, chercher l'existant (`grep`) et **réutiliser/étendre** plutôt que redupliquer.
+  Toute répétition repérée doit être **factorisée immédiatement** (pas « plus tard »). Le code doit
+  rester **propre et optimisé** ; `/simplify` et la revue traquent toute duplication résiduelle.
 - `--!strict` partout. Déterminisme dans les zones pures : `ipairs` sur listes ordonnées, tables
   associatives jamais itérées, file BFS par index (`VC-33`).
 - Autorité serveur pour tout ce qui touche score/butin/Danger (`R-GD-19`, `R-RBX-11`).

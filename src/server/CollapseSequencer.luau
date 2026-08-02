@@ -8,8 +8,8 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local DangerConfigP0 = require(ReplicatedStorage.Shared.Declarations.DangerConfigP0)
-local GamePhaseP0 = require(ReplicatedStorage.Shared.Declarations.GamePhaseP0)
+local DangerConfig = require(ReplicatedStorage.Shared.Declarations.DangerConfig)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local MatchController = require(script.Parent.MatchController)
 
 local CollapseSequencer = {}
@@ -18,7 +18,7 @@ local triggered = false
 
 function CollapseSequencer.start()
 	MatchController.onPhase(function(phase: string)
-		if phase ~= GamePhaseP0.COLLAPSE or triggered then
+		if phase ~= GamePhase.COLLAPSE or triggered then
 			return
 		end
 		triggered = true
@@ -29,8 +29,8 @@ function CollapseSequencer.start()
 		Lighting.FogColor = Color3.fromRGB(90, 20, 15)
 		Lighting.FogEnd = 140
 
-		task.delay(DangerConfigP0.collapseSeconds, function()
-			MatchController.setPhase(GamePhaseP0.SCORING)
+		task.delay(DangerConfig.collapseSeconds, function()
+			MatchController.setPhase(GamePhase.SCORING)
 		end)
 	end)
 end

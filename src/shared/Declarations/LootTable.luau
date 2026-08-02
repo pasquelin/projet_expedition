@@ -1,5 +1,5 @@
 --!strict
--- PROJET EXPEDITION — Table de butin P0 en DONNÉES (doc §12, R-GD-07/14). Types d'objets présents sur
+-- PROJET EXPEDITION — Table de butin en DONNÉES (doc §12, R-GD-07/14). Types d'objets présents sur
 -- la carte : poids (charge R-GD-10/11) + valeur (score R-GD-07) + classe. HEAVY (statue) n'entre jamais
 -- dans le sac (R-GD-14) ; RELIC pousse le Danger (R-GD-22). [À CALIBRER]. Zone PURE (data uniquement).
 return {

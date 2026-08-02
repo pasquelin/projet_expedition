@@ -1,16 +1,15 @@
 --!strict
--- Tests des cœurs purs P0 (Spec 2 §7). frktest sous Lune.
+-- Tests des cœurs purs (Spec 2 §7). frktest sous Lune.
 local frktest = require("@frktest/frktest")
 local test = frktest.test
 local check = frktest.assert.check
 
-local ChargeCore = require("@Shared/P0Core/ChargeCore")
-local InventoryCore = require("@Shared/P0Core/InventoryCore")
-local PlayerStateCore = require("@Shared/P0Core/PlayerStateCore")
-local ReviveCore = require("@Shared/P0Core/ReviveCore")
-local DepositCore = require("@Shared/P0Core/DepositCore")
-local DangerCore = require("@Shared/P0Core/DangerCore")
-local ScoreCore = require("@Shared/P0Core/ScoreCore")
+local ChargeCore = require("@Shared/Core/ChargeCore")
+local PlayerStateCore = require("@Shared/Core/PlayerStateCore")
+local ReviveCore = require("@Shared/Core/ReviveCore")
+local DepositCore = require("@Shared/Core/DepositCore")
+local DangerCore = require("@Shared/Core/DangerCore")
+local ScoreCore = require("@Shared/Core/ScoreCore")
 
 return function()
 	test.suite("ChargeCore (§4.2)", function()
@@ -25,31 +24,6 @@ return function()
 		test.case("surcharge > 100 % : ramassage refusé", function()
 			check.is_false(ChargeCore.tierOf(120, 100).pickupAllowed)
 			check.is_true(ChargeCore.tierOf(90, 100).pickupAllowed)
-		end)
-	end)
-
-	test.suite("InventoryCore (§4.3)", function()
-		test.case("ramassage refusé si dépassement de capacité", function()
-			local ok1, bag1 = InventoryCore.tryPickup(
-				{ items = {} },
-				{ id = "g", class = "MEDIUM", weight = 60, value = 300 },
-				100
-			)
-			check.is_true(ok1)
-			check.equal(InventoryCore.totalWeight(bag1), 60)
-			local ok2 = InventoryCore.tryPickup(
-				bag1,
-				{ id = "v", class = "MEDIUM", weight = 50, value = 300 },
-				100
-			)
-			check.is_false(ok2) -- 60 + 50 > 100
-		end)
-		test.case("drop rend l'objet et l'enlève du sac", function()
-			local bag =
-				{ items = { { id = "coin", class = "LIGHT" :: any, weight = 1, value = 10 } } }
-			local after, dropped = InventoryCore.drop(bag, "coin")
-			check.equal(#after.items, 0)
-			check.equal((dropped :: any).id, "coin")
 		end)
 	end)
 

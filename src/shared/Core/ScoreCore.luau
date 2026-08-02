@@ -1,8 +1,8 @@
 --!strict
--- PROJET EXPEDITION — Score P0 (doc §3.4, simplifié). SEUL le sécurisé compte (R-GD-07) ; serveur
+-- PROJET EXPEDITION — Score (doc §3.4, simplifié). SEUL le sécurisé compte (R-GD-07) ; serveur
 -- uniquement (R-GD-08) ; la défaite conserve le déposé (R-GD-46). Pur, déterministe, zéro Roblox.
-local Types = require("@Shared/Types/P0Types")
-local K = require("@Shared/Declarations/ScoreConstantsP0")
+local Types = require("@Shared/Types/GameTypes")
+local K = require("@Shared/Declarations/ScoreConstants")
 
 type ScoreInputs = Types.ScoreInputs
 type ScoreBreakdown = Types.ScoreBreakdown
