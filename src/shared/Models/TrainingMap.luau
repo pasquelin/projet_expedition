@@ -49,6 +49,18 @@ local function wall(model: Instance, name: string, pos: Vector3, size: Vector3)
 	p.Parent = model
 end
 
+-- Échelle Truss (grimpable mains libres), depuis `base` (sol) sur `height` studs de haut.
+local function truss(model: Instance, name: string, base: Vector3, height: number): TrussPart
+	local t = Instance.new("TrussPart")
+	t.Name = name
+	t.Anchored = true
+	t.Size = Vector3.new(2, height, 2)
+	t.CFrame = CFrame.new(base.X, base.Y + height / 2, base.Z)
+	t.Color = Color3.fromRGB(150, 130, 90)
+	t.Parent = model
+	return t
+end
+
 -- Rampe = planche inclinée reliant A (bas) à B (haut). Orientation déterministe (walkable dans les deux
 -- sens, y compris en portant la statue) : slab de longueur |B-A| orienté le long de A->B.
 local function ramp(model: Instance, from: Vector3, to: Vector3, width: number, color: Color3)
@@ -224,13 +236,7 @@ function TrainingMap.build(parent: Instance): Model
 		Vector3.new(16, 0.4, 16),
 		Color3.fromRGB(110, 110, 120)
 	)
-	local ladder = Instance.new("TrussPart")
-	ladder.Name = "ClimbLadder"
-	ladder.Anchored = true
-	ladder.Size = Vector3.new(2, 16, 2)
-	ladder.CFrame = CFrame.new(40, 8, 2)
-	ladder.Color = Color3.fromRGB(150, 130, 90)
-	ladder.Parent = model
+	truss(model, "ClimbLadder", Vector3.new(40, 0, 2), 16)
 	plate(
 		model,
 		"ClimbTop",
@@ -284,48 +290,50 @@ function TrainingMap.build(parent: Instance): Model
 	)
 	sign(model, "ASCENSEUR", Vector3.new(-40, 3, -44), Color3.fromRGB(170, 190, 210))
 
-	-- Station CHUTE (R-GD-57) : tour à gravir pour tester les dégâts de chute -> BLESSÉ. Les autres
-	-- points hauts (16) sont sous le seuil létal ; il faut ~40 pour vider la Vie (safeFallStuds 12).
+	-- Station CHUTE (R-GD-57) : DEUX tours indépendantes, chacune avec SA propre échelle vers SA
+	-- plateforme (comme la station Escalade — pas de palier au milieu d'une échelle, injoignable). Les
+	-- autres points hauts (16) sont sous le seuil létal ; il faut ~40 pour vider la Vie (safeFallStuds 12).
+
+	-- Tour MODÉRÉE (Y22) : sauter -> ~50 dégâts (test du seuil).
 	plate(
 		model,
-		"FallTowerBase",
-		Vector3.new(75, 0.2, -30),
-		Vector3.new(18, 0.4, 18),
-		Color3.fromRGB(112, 100, 100)
+		"FallBaseMid",
+		Vector3.new(55, 0.2, -30),
+		Vector3.new(12, 0.4, 12),
+		Color3.fromRGB(112, 104, 100)
 	)
-	local fallLadder = Instance.new("TrussPart")
-	fallLadder.Name = "FallLadder"
-	fallLadder.Anchored = true
-	fallLadder.Size = Vector3.new(2, 40, 2)
-	fallLadder.CFrame = CFrame.new(75, 20, -24)
-	fallLadder.Color = Color3.fromRGB(150, 120, 120)
-	fallLadder.Parent = model
+	truss(model, "FallLadderMid", Vector3.new(55, 0, -24), 22)
 	plate(
 		model,
-		"FallLedgeMid",
-		Vector3.new(75, 22, -30),
+		"FallTopMid",
+		Vector3.new(55, 22, -30),
 		Vector3.new(12, 1, 12),
-		Color3.fromRGB(122, 108, 108)
+		Color3.fromRGB(122, 112, 108)
 	)
 	sign(
 		model,
-		"CHUTE MODÉRÉE (~22) — saute",
-		Vector3.new(75, 25, -30),
+		"CHUTE MODÉRÉE — saute (~50 dégâts)",
+		Vector3.new(55, 25, -30),
 		Color3.fromRGB(235, 185, 120)
 	)
+
+	-- Tour BLESSÉ (Y40) : sauter -> Vie vidée -> BLESSÉ.
+	plate(
+		model,
+		"FallBaseTop",
+		Vector3.new(85, 0.2, -30),
+		Vector3.new(16, 0.4, 16),
+		Color3.fromRGB(112, 100, 100)
+	)
+	truss(model, "FallLadderTop", Vector3.new(85, 0, -24), 40)
 	plate(
 		model,
 		"FallTop",
-		Vector3.new(75, 40, -30),
+		Vector3.new(85, 40, -30),
 		Vector3.new(14, 1, 14),
 		Color3.fromRGB(132, 108, 108)
 	)
-	sign(
-		model,
-		"SAUTE ICI → BLESSÉ (chute)",
-		Vector3.new(75, 43, -30),
-		Color3.fromRGB(240, 120, 120)
-	)
+	sign(model, "SAUTE ICI → BLESSÉ", Vector3.new(85, 43, -30), Color3.fromRGB(240, 120, 120))
 
 	sign(
 		model,

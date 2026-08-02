@@ -94,6 +94,7 @@ function StartMenu.init(callbacks: Callbacks)
 	-- « Entraînement » = bac à sable (la seule carte pour l'instant). « Jouer » (jeu réel :
 	-- PREPARATION -> EXPEDITION) viendra plus tard. Caméra/sensibilité/axe Y = réglages Roblox natifs (Échap).
 	local trainBtn = button("Entraînement", 1)
+	trainBtn.Selectable = true -- navigable à la manette (sélection GUI)
 	trainBtn.Parent = mainCol
 	local playBtn = button("Jouer (bientôt)", 2)
 	playBtn.Active = false
@@ -121,10 +122,21 @@ function StartMenu.init(callbacks: Callbacks)
 	trainBtn.Activated:Connect(closeMenu)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed then
+		local kc = input.KeyCode
+		-- Bascule menu : clavier M (ignore si l'input est déjà consommé par une autre GUI).
+		if kc == Enum.KeyCode.M and not processed then
+			if root.Visible then
+				closeMenu()
+			else
+				openMenu()
+			end
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.M then
+		-- Manette : A confirme « Entraînement » quand le menu est ouvert (fallback fiable si la sélection
+		-- GUI ne déclenche pas Activated) ; ButtonSelect (Vue) rouvre/ferme le menu en jeu.
+		if root.Visible and kc == Enum.KeyCode.ButtonA then
+			closeMenu()
+		elseif kc == Enum.KeyCode.ButtonSelect then
 			if root.Visible then
 				closeMenu()
 			else
