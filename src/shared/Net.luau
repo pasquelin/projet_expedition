@@ -22,14 +22,9 @@ local EVENT_NAMES: { string } = {
 	"Carry", -- {carrying, kind, twoHanded}
 	"Notice", -- {text}
 	"Score", -- ScoreBreakdown (écran de fin)
-	-- Client -> serveur (requêtes ; l'autorité tranche)
-	"ReqPickup",
-	"ReqDrop", -- {itemId}
-	"ReqCarryGrab",
+	-- Client -> serveur (requêtes ; l'autorité tranche). En v2.1 la prise/dépôt/extraction/réanimation
+	-- passent par des ProximityPrompt ; seuls le lâcher et le sprint restent des requêtes explicites.
 	"ReqCarryDrop",
-	"ReqDeposit",
-	"ReqExtract",
-	"ReqRevive", -- {mode}
 	"ReqSprint", -- {active}
 }
 

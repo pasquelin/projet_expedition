@@ -18,6 +18,7 @@ local StatsCore = require(ReplicatedStorage.Shared.Core.StatsCore)
 local GameTypes = require(ReplicatedStorage.Shared.Types.GameTypes)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local CarryService = require(script.Parent.CarryService)
+local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 
 local StatsService = {}
 
@@ -105,24 +106,14 @@ local function step(dt: number)
 end
 
 function StatsService.start()
-	-- Init au spawn (barres pleines) + gates de départ.
-	local function bindPlayer(player: Player)
-		local function onChar(char: Model)
-			stats[player] = StatsCore.default(StatsConfig)
-			char:SetAttribute(Attr.CanSprint, true)
-			char:SetAttribute(Attr.CanCarry, true)
-			broadcast(player)
-		end
-		if player.Character then
-			onChar(player.Character)
-		end
-		player.CharacterAdded:Connect(onChar)
-	end
-	for _, player in ipairs(Players:GetPlayers()) do
-		bindPlayer(player)
-	end
-	Players.PlayerAdded:Connect(bindPlayer)
-	Players.PlayerRemoving:Connect(function(player)
+	-- Init au spawn (barres pleines) + gates de départ. Câblage cycle de vie via la source UNIQUE.
+	PlayerLifecycle.onCharacter(function(player: Player, char: Model)
+		stats[player] = StatsCore.default(StatsConfig)
+		char:SetAttribute(Attr.CanSprint, true)
+		char:SetAttribute(Attr.CanCarry, true)
+		broadcast(player)
+	end)
+	PlayerLifecycle.onRemoving(function(player: Player)
 		stats[player] = nil
 		lastSent[player] = nil
 	end)

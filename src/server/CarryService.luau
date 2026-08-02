@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local MovementAuthority = require(script.Parent.MovementAuthority)
+local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
@@ -220,26 +221,15 @@ function CarryService.start()
 	end)
 
 	-- Sécurités : mort / départ / respawn -> la statue tombe (ne disparaît jamais avec le joueur).
-	local function bindCharacter(player: Player, char: Model)
+	-- Câblage cycle de vie via la source UNIQUE (PlayerLifecycle) : présents + futurs, sans variante.
+	PlayerLifecycle.onCharacter(function(player: Player, char: Model)
+		CarryService.drop(player) -- respawn : lâche l'ancien portage (no-op si rien n'est porté)
 		local humanoid = char:WaitForChild("Humanoid") :: Humanoid
 		humanoid.Died:Connect(function()
 			CarryService.drop(player)
 		end)
-	end
-	local function bindPlayer(player: Player)
-		if player.Character then
-			bindCharacter(player, player.Character)
-		end
-		player.CharacterAdded:Connect(function(char)
-			CarryService.drop(player) -- respawn : lâche l'ancien portage
-			bindCharacter(player, char)
-		end)
-	end
-	for _, player in Players:GetPlayers() do
-		bindPlayer(player)
-	end
-	Players.PlayerAdded:Connect(bindPlayer)
-	Players.PlayerRemoving:Connect(CarryService.drop)
+	end)
+	PlayerLifecycle.onRemoving(CarryService.drop)
 
 	-- Aura de portage à deux (R-GD-15), throttlée (~5 Hz : la proximité n'a pas besoin de 60 Hz).
 	local sinceAssist = 0
