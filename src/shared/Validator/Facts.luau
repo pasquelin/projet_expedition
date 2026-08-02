@@ -25,6 +25,30 @@ export type StateExploration = {
 	actionableByState: { [EncodedState]: { MechanismId } }?,
 }
 
+export type FactsMetrics = {
+	reachableStateCount: number,
+	roomCount: number,
+	connectionCount: number,
+	bfsRuns: number,
+}
+
+export type ValidationFacts = {
+	ok: true,
+	order: Types.MechanismOrder,
+	reachableStates: { EncodedState },
+	reachableRoomsByState: { [EncodedState]: RoomSet },
+	returnableRoomsByState: { [EncodedState]: RoomSet },
+	heavyCarryRoomsByState: { [EncodedState]: RoomSet },
+	heavyExtractRoomsByState: { [EncodedState]: RoomSet },
+	actionableMechanismsByState: { [EncodedState]: { MechanismId } },
+	everReachableRooms: RoomSet,
+	everHeavyExtractRooms: RoomSet,
+	metrics: FactsMetrics,
+}
+
+export type FactsFailure = { ok: false, reasonCode: string, countedStates: number }
+export type BuildResult = ValidationFacts | FactsFailure
+
 local Facts = {}
 
 function Facts.exploreStates(
@@ -94,6 +118,74 @@ function Facts.exploreStates(
 		reachableStates = ordered,
 		reachableRoomsByState = reachableRoomsByState,
 		actionableByState = actionableByState,
+	}
+end
+
+-- buildFacts : appelé UNE fois par validate (VC-35). Calcule les quatre ensembles par état + unions.
+-- Les unions itèrent la liste ORDONNÉE monument.rooms (jamais pairs sur un RoomSet) -> déterministe.
+function Facts.buildFacts(
+	monument: Monument,
+	startState: GlobalState,
+	limits: ExploreLimits
+): BuildResult
+	local exploration = Facts.exploreStates(monument, startState, limits)
+	if not exploration.ok then
+		return {
+			ok = false,
+			reasonCode = exploration.reasonCode :: string,
+			countedStates = exploration.countedStates :: number,
+		}
+	end
+
+	local order = monument.mechanismOrder
+	local reachableStates = exploration.reachableStates :: { EncodedState }
+	local reachableRoomsByState = exploration.reachableRoomsByState :: { [EncodedState]: RoomSet }
+	local actionableByState = exploration.actionableByState :: { [EncodedState]: { MechanismId } }
+
+	local returnableRoomsByState: { [EncodedState]: RoomSet } = {}
+	local heavyCarryRoomsByState: { [EncodedState]: RoomSet } = {}
+	local heavyExtractRoomsByState: { [EncodedState]: RoomSet } = {}
+	local everReachableRooms: RoomSet = {}
+	local everHeavyExtractRooms: RoomSet = {}
+
+	local camp = monument.campRoomId
+	for _, code in ipairs(reachableStates) do
+		local state = StateCodec.decode(code, order)
+		returnableRoomsByState[code] =
+			Reachability.backwardTo(monument, state, camp, Traversal.canTraverseNormally)
+		heavyCarryRoomsByState[code] =
+			Reachability.backwardTo(monument, state, camp, Traversal.canTraverseWithHeavy)
+		local extract = Reachability.backwardTo(monument, state, camp, Traversal.canMoveHeavyObject)
+		heavyExtractRoomsByState[code] = extract
+
+		local reach = reachableRoomsByState[code]
+		for _, room in ipairs(monument.rooms) do
+			if reach[room.id] then
+				everReachableRooms[room.id] = true
+			end
+			if extract[room.id] then
+				everHeavyExtractRooms[room.id] = true
+			end
+		end
+	end
+
+	return {
+		ok = true,
+		order = order,
+		reachableStates = reachableStates,
+		reachableRoomsByState = reachableRoomsByState,
+		returnableRoomsByState = returnableRoomsByState,
+		heavyCarryRoomsByState = heavyCarryRoomsByState,
+		heavyExtractRoomsByState = heavyExtractRoomsByState,
+		actionableMechanismsByState = actionableByState,
+		everReachableRooms = everReachableRooms,
+		everHeavyExtractRooms = everHeavyExtractRooms,
+		metrics = {
+			reachableStateCount = #reachableStates,
+			roomCount = #monument.rooms,
+			connectionCount = #monument.connections,
+			bfsRuns = #reachableStates * 4, -- 1 forward (explore) + 3 backward par état
+		},
 	}
 end
 
