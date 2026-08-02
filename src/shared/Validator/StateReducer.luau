@@ -18,4 +18,17 @@ function StateReducer.applyMechanism(
 	return updated
 end
 
+export type MechanismEvent = { mechanismId: MechanismId, value: string }
+
+-- simulate retourne TOUJOURS une nouvelle table, ne mute jamais la source (VC-48/09).
+function StateReducer.simulate(state: GlobalState, event: MechanismEvent): GlobalState
+	return StateReducer.applyMechanism(state, event.mechanismId, event.value)
+end
+
+-- commit n'est appelé qu'APRÈS un rapport favorable (VC-49) — cette garde vit dans l'orchestrateur
+-- runtime (TransactionService, Spec 3). Ici : application immuable, identique à simulate.
+function StateReducer.commit(state: GlobalState, event: MechanismEvent): GlobalState
+	return StateReducer.applyMechanism(state, event.mechanismId, event.value)
+end
+
 return StateReducer
