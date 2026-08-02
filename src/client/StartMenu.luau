@@ -9,8 +9,11 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UiTemplate = require(script.Parent.UiTemplate)
+local Net = require(ReplicatedStorage.Shared.Net)
+local GameMode = require(ReplicatedStorage.Shared.Declarations.GameMode)
 
 local player = Players.LocalPlayer
 
@@ -35,8 +38,9 @@ function StartMenu.init(callbacks: Callbacks)
 	local playBtn = UiTemplate.find(gui, "PlayButton") :: TextButton
 	-- Propriétés de COMPORTEMENT (le visuel/disabled vient de l'asset) : « Jouer » inactif, Entraînement
 	-- navigable à la manette.
-	playBtn.Active = false
-	playBtn.AutoButtonColor = false
+	playBtn.Active = true
+	playBtn.AutoButtonColor = true
+	playBtn.Selectable = true
 	trainBtn.Selectable = true
 
 	local CONFIRM_ACTION = "MenuConfirm"
@@ -71,13 +75,26 @@ function StartMenu.init(callbacks: Callbacks)
 		callbacks.onPlay() -- révèle le HUD (entre dans l'entraînement)
 	end
 
+	-- Émet le choix de mode au serveur (autorité : verrouillage de session + chargement de carte,
+	-- R-GD-19) puis ferme le menu. Définie AVANT openMenu/les câblages de boutons (Luau : pas de
+	-- hoisting des `local function`).
+	local function choose(mode: string)
+		Net.event("SelectMode"):FireServer({ mode = mode })
+		closeMenu()
+	end
+
 	local function openMenu()
 		root.Visible = true
 		-- CAS EN PREMIER : la validation marche même si un appel suivant échoue. Manette (A) + clavier
 		-- (Entrée / Espace), en Sink pour capter avant tout le reste.
 		ContextActionService:BindAction(CONFIRM_ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
-				closeMenu()
+				local selected = GuiService.SelectedObject
+				if selected == playBtn then
+					choose(GameMode.PLAY)
+				else
+					choose(GameMode.TRAINING)
+				end
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.KeyCode.ButtonA, Enum.KeyCode.Return, Enum.KeyCode.Space)
@@ -88,7 +105,12 @@ function StartMenu.init(callbacks: Callbacks)
 		callbacks.onMenu() -- masque le HUD
 	end
 
-	trainBtn.Activated:Connect(closeMenu)
+	trainBtn.Activated:Connect(function()
+		choose(GameMode.TRAINING)
+	end)
+	playBtn.Activated:Connect(function()
+		choose(GameMode.PLAY)
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local kc = input.KeyCode
