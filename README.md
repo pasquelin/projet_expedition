@@ -1,12 +1,10 @@
 # PROJET EXPEDITION
 
-Jeu d'extraction coopératif **Roblox / Luau**. Sources de vérité :
+Jeu d'extraction coopératif **Roblox / Luau**.
 
-- **Design** → [`docs/EXPEDITION_CORE.md`](docs/EXPEDITION_CORE.md) (la « bible », enums fermés).
-- **Architecture, commandes, conventions** → [`CLAUDE.md`](CLAUDE.md).
-- **État & suite** → [`docs/superpowers/ETAT-ET-SUITE.md`](docs/superpowers/ETAT-ET-SUITE.md).
+Ce README explique **comment éditer une carte** à la souris.
 
-## Deux couches : visuel éditable vs logique (`R-RBX-15`)
+## Deux couches : visuel éditable vs logique
 
 Le **visuel** retouchable (cartes, props, UI) vit en assets `.rbxmx` éditables à la souris dans Studio
 (`assets/`). La **logique** vit en code (`src/`). La frontière entre les deux, c'est le **nom** (et les
