@@ -7,6 +7,7 @@
 		"Shared": "src/shared",
 		"Server": "src/server",
 		"Client": "src/client",
-		"Atelier": "src/atelier"
+		"Atelier": "src/atelier",
+		"Tests": "tests"
 	}
 }
