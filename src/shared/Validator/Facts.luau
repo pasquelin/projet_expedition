@@ -49,6 +49,19 @@ export type ValidationFacts = {
 export type FactsFailure = { ok: false, reasonCode: string, countedStates: number }
 export type BuildResult = ValidationFacts | FactsFailure
 
+-- Contrat d'un module d'invariant (doc §47.2, VC-38..VC-40). Un invariant est PUR, n'écrit jamais
+-- dans facts, et retourne une LISTE de verdicts (vide si conforme).
+export type InvariantModule = {
+	id: Types.InvariantId,
+	label: string,
+	factsUsed: { string },
+	check: (
+		monument: Monument,
+		facts: ValidationFacts,
+		context: Types.ValidationContext
+	) -> { Types.InvariantVerdict },
+}
+
 local Facts = {}
 
 function Facts.exploreStates(
