@@ -10,9 +10,11 @@
 -- dans l'arbre de build. Lancer : lune run tools/build
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
+local fs = require("@lune/fs")
 
 local SOURCEMAP = "sourcemap.json"
 local OUT_PLACE = "build/ProjetExpedition.rbxl"
+local PROCESSED = "build/processed"
 -- Zones du runtime consommées par la place jouable (mirroir de default.project.json / build.project.json).
 local ZONES = {
 	{ src = "src/shared", out = "build/processed/shared" },
@@ -33,6 +35,12 @@ local function run(label: string, program: string, args: { string })
 		stdio.write("\n✗ ÉCHEC : " .. label .. " (code " .. tostring(res.code) .. ")\n")
 		process.exit(if res.code ~= 0 then res.code else 1)
 	end
+end
+
+-- 0. NETTOYAGE : darklua process n'efface pas la sortie -> les fichiers supprimés/renommés du source y
+-- restent et sont buildés en DOUBLON (bug observé : ancien menu + ancienne caméra custom). On repart de zéro.
+if fs.isDir(PROCESSED) then
+	fs.removeDir(PROCESSED)
 end
 
 -- 1. Sourcemap canonique (darklua y lit où chaque fichier atterrit dans le DataModel).
