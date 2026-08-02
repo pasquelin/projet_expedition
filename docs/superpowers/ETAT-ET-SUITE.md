@@ -122,6 +122,36 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 
 ## 6. Prompt de continuation (à coller dans la nouvelle session)
 
+> Tu reprends le développement de **PROJET EXPEDITION**
+> (`/Users/pasquelin/Applications/roblox/projet_expedition`) — jeu d'extraction coopératif Roblox (Luau).
+>
+> ⛔ **OBLIGATION NON NÉGOCIABLE — AVANT TOUTE ACTION, TOUTE QUESTION, TOUT OUTIL :**
+> 1. Lis **INTÉGRALEMENT** `docs/EXPEDITION_CORE.md` — la **BIBLE** (source de vérité de design, **v2.1**,
+>    enums **fermés** `R-EN-52`, éditée directement via §0.4 + changelog Annexe G).
+> 2. Lis **INTÉGRALEMENT** `CLAUDE.md` — conventions, architecture, commandes, garde-fous.
+>
+> Tu ne produis **rien** tant que ces deux lectures ne sont pas faites **en entier**. Tu **cites les
+> identifiants** (`R-GD`/`R-EN`/`D`/`T`…) dans le code et les décisions. Puis lis **ce fichier**
+> (`ETAT-ET-SUITE.md`) pour l'état exact. Les `docs/superpowers/specs/` et `plans/` sont **partiellement
+> obsolètes** (ancien P0 à sac/carte plate) : la vérité vit dans le **CORE + ETAT-ET-SUITE**.
+>
+> **Contexte** : gameplay **v2.1** câblé (carte ENTRAÎNEMENT `TrainingMap` à relief : portage universel
+> `R-GD-82`, barres Vitesse/Endurance `R-GD-83`, orbes au contact `R-GD-84`, dépôt par zone `R-GD-85`,
+> Danger→effondrement→score, caméra Roblox native, menu unique). Validateur ✅ (17 invariants, 88 tests).
+> Toolchain **rokit** (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci` (inclut le build),
+> **frktest** (pas jest-lua), **selene** par zone pure (`deny`).
+>
+> **Pièges** : `darklua` n'efface pas sa sortie → le build nettoie `build/processed` (rebuild après tout
+> rename/delete) ; Studio ne recharge pas un `.rbxl` ouvert (fermer/rouvrir) ; `InventoryService` (sac)
+> **supprimé** en v2.1 ; live-sync `rojo serve` ne résout PAS `@Shared` (passer par `lune run tools/build`).
+>
+> **Respecte** : commits par tâche, `--!strict`, autorité serveur, cœurs purs testés / runtime en requires
+> instance, `lune run tools/ci` **vert** avant chaque commit. Le propriétaire teste le ressenti en Studio ;
+> toi tu livres et vérifies (CI + build). **Demande au propriétaire la priorité** (voir §7 « À faire »),
+> puis continue.
+
+## 6bis. Ancien prompt (P0, conservé pour historique)
+
 > Reprends le développement de **PROJET EXPEDITION** (`/Users/pasquelin/Applications/roblox/projet_expedition`).
 > Lis d'abord `CLAUDE.md` puis `docs/superpowers/ETAT-ET-SUITE.md` pour l'état exact et les
 > décisions/déviations. La source de vérité de design est `docs/EXPEDITION_CORE.md` ; les specs sont
@@ -147,3 +177,45 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > le ressenti en Studio ; toi tu livres et vérifies (CI + build).
 >
 > Continue.
+
+## 7. À FAIRE — feuille de route pour continuer le dev (compte rendu)
+
+> Ordre indicatif ; **le propriétaire tranche la priorité**. « ✅ fondation prête » = la brique dure existe déjà.
+
+### A. Confirmer le feel du bac à sable (playtest en cours)
+- Rampe praticable montée **et** descente en portant la statue ? Calibrage des barres (`StatsConfigP0`) ?
+  Escalade / dépôt-zone / orbes réactifs ? → ajuster les constantes (données pures) selon le ressenti.
+
+### B. Court terme — mécaniques manquantes (bac à sable)
+1. **Portage à deux** (`R-GD-15`) : à deux, le malus de vitesse saute (l'attribut `CarryAssisted` est déjà
+   lu par `MovementAuthority` ; reste la logique d'assistance dans `CarryService`).
+2. **Dégâts + Vie utile + blessé/kits** (`R-GD-16/17/48/74`) : il faut une **source de dégâts** (piège/chute) —
+   absente aujourd'hui. Puis `BLESSÉ → kits ×2 → MORT → spectateur` (cœurs `PlayerStateCore`/`ReviveCore`
+   déjà testés ✅). Décision propriétaire : quel(s) danger(s) introduire.
+3. **Spectateur** (caméra libre après mort) + **boussole** (`R-GD-58`) — `SpectatorController`/`CompassController`.
+4. **Extraction « vraie »** : aujourd'hui l'extraction en sandbox ne fige pas ; le flux `EXTRACTED → spectateur`
+   (`R-GD-45`) reste à faire proprement.
+
+### C. Le MODE « JOUER » = le vrai jeu (gros bloc)
+- Vraie boucle **`PREPARATION` (camp) → `EXPEDITION` → `SCORING`** (phases `§3.1`) avec une **vraie carte**
+  (camp + monument), **distincte** du bac à sable ENTRAÎNEMENT. Activer le bouton « Jouer (bientôt) ».
+- Mécanismes à géométrie dédiée : **vanne d'eau**, **porte 1-sens** (`R-GD-28`), **puits DROP_ONLY**
+  (`R-GD-29/30`), fermeture de passages « en arrière » au COLLAPSE (`R-GD-23`).
+
+### D. ATELIER / GÉNÉRATEUR (Partie III CORE / Spec 4) — **demandé par le propriétaire**
+- Script **dev hors ligne** (Lune) : `archétype + thème + budgets → N candidats` → **validation auto**
+  (les 17 invariants — **validateur DÉJÀ FAIT ✅**) → filtrage/classement → **revue + retouche Studio**
+  (fichier éditable) → **REVALIDATION obligatoire** (`R-AT-06`) → **publication versionnée**.
+- Reste à bâtir : le **générateur** (étapes 1-2) et le **round-trip Studio** (export éditable ↔ revalidation).
+  La géométrie n'est **pas** la source de vérité (`R-EN-09`) : la logique vit dans un graphe/données.
+
+### E. Blocs lointains (CORE Parties III/V/VII)
+- **Contenu & 3D** (Spec 5) : thème **pyramide** puis **tous les thèmes** du backlog (couture `Model→MeshPart`).
+- **Bibliothèque & compétition** (Spec 6), **Progression méta** (Spec 7), **MVP-1** (brancher le validateur
+  sur une carte runtime).
+
+### Rappels transverses (à chaque tâche)
+- `lune run tools/ci` **vert** (lint + format + tests + **build**) avant tout commit ; un commit par tâche.
+- Cœurs purs (zéro API Roblox) testés sous Lune ; runtime en requires par **instance** ; darklua convertit
+  les `@Shared` des cœurs au build. Autorité **serveur** pour score/butin/Danger/états.
+- Toute nouvelle règle/enum/valeur → **amender le CORE** (§0.4 : changelog + version + Annexe I si dépréciation).
