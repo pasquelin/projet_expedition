@@ -1,0 +1,11 @@
+{
+	"languageMode": "strict",
+	"aliases": {
+		"DevPackages": "DevPackages",
+		"Packages": "Packages",
+		"Shared": "src/shared",
+		"Server": "src/server",
+		"Client": "src/client",
+		"Atelier": "src/atelier"
+	}
+}

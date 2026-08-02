@@ -1,0 +1,10 @@
+base: roblox
+name: expedition-pure
+globals:
+  game: { removed: true } # VC-53, R-AT-22
+  workspace: { removed: true } # VC-53, R-AT-22
+  Instance: { removed: true } # VC-53, R-AT-22
+  task: { removed: true } # VC-03
+  shared: { removed: true }
+  pairs: { removed: true } # R-RBX-03, VC-34
+  math.random: { removed: true } # R-RBX-02 -> force Random.new(seed)

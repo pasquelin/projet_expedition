@@ -1,0 +1,11 @@
+std = "roblox"
+# Les zones PURES sont exclues ici et lintées séparément avec leur propre std
+# (expedition-pure, deny) via --config dans tools/ci.luau. selene n'auto-découvre pas
+# les configs imbriqués : chaque zone est passée explicitement.
+exclude = [
+	"Packages/**",
+	"DevPackages/**",
+	"ServerPackages/**",
+	"src/shared/Validator/**",
+	"src/atelier/**",
+]

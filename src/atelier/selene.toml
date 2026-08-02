@@ -1,0 +1,5 @@
+std = "expedition-pure"
+
+# Garde-fous de pureté bloquants (R-AT-22, R-RBX-02/03) : usage d'un global retiré = erreur.
+[lints]
+incorrect_standard_library_use = "deny"
