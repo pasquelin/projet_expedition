@@ -58,28 +58,34 @@ function PrepFlow.enter(player: Player, dest: string)
 end
 
 function PrepFlow.start()
-	-- Marcher dans le Portal de la prép (sa Part `Ground`) = partir tout de suite vers la destination retenue.
-	local maps = Workspace:WaitForChild("Maps")
-	local prep = maps:WaitForChild(PrepConfig.MAP)
-	local portal = prep:FindFirstChild("Portal")
-	local ground = portal and portal:FindFirstChild("Ground")
-	if ground and ground:IsA("BasePart") then
-		StepTrigger.on(ground, 1, function(player: Player)
-			if pending[player] then
-				launch(player)
-			end
-		end)
-	else
-		warn(
-			"[PrepFlow] 'Portal/Ground' introuvable dans la map "
-				.. PrepConfig.MAP
-				.. " — départ par timer seul."
-		)
-	end
-
+	-- Nettoyage synchrone (ne bloque rien).
 	Players.PlayerRemoving:Connect(function(player)
 		pending[player] = nil
 		token[player] = nil
+	end)
+
+	-- Câbler « marcher dans le Portal de la prép = partir » SANS BLOQUER le démarrage : la map Preparation
+	-- peut arriver après le boot (ou être absente selon la place jouée). ⚠ BUG CORRIGÉ : un WaitForChild
+	-- bloquant ici empêchait HubPortals.setup() (appelé juste après) → aucun portail câblé. On le fait donc
+	-- en tâche de fond avec timeout ; le départ par timer fonctionne de toute façon.
+	task.spawn(function()
+		local maps = Workspace:FindFirstChild("Maps")
+		local prep = maps and maps:WaitForChild(PrepConfig.MAP, 20)
+		local portal = prep and prep:FindFirstChild("Portal")
+		local ground = portal and portal:FindFirstChild("Ground")
+		if ground and ground:IsA("BasePart") then
+			StepTrigger.on(ground, 1, function(player: Player)
+				if pending[player] then
+					launch(player)
+				end
+			end)
+		else
+			warn(
+				"[PrepFlow] 'Portal/Ground' introuvable dans "
+					.. PrepConfig.MAP
+					.. " — départ par timer seul."
+			)
+		end
 	end)
 end
 
