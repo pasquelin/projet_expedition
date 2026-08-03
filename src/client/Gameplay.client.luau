@@ -5,9 +5,11 @@ local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
 local Inputs = require(script.Parent.Inputs)
 local SpectatorController = require(script.Parent.SpectatorController)
+local MapVisibility = require(script.Parent.MapVisibility)
 
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
 SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)
+MapVisibility.init() -- n'affiche que la carte où tu es ; masque les autres
 
 -- Le HUD dépend des assets UI (ReplicatedStorage.Assets.UI). En code-only, si l'UI n'est pas encore dans
 -- ta place, on ne bloque PAS le reste (déplacement, portails) — on prévient juste dans l'Output.
