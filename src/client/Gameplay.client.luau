@@ -6,6 +6,7 @@ local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
 local Inputs = require(script.Parent.Inputs)
 local SpectatorController = require(script.Parent.SpectatorController)
+local PrepHud = require(script.Parent.PrepHud)
 -- MapVisibility DÉSACTIVÉ : le monde acheté est un espace COHÉRENT (zones réparties, StreamingEnabled gère
 -- la distance). Le masquage par carte (conçu pour des maps séparées) cacherait le monde. À réactiver si on
 -- veut isoler visuellement chaque zone au téléport.
@@ -15,6 +16,7 @@ LoadingScreen.init() -- voile plein écran d'emblée -> évite l'attente « dans
 
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
 SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)
+PrepHud.init() -- chrono du sas de préparation (autonome, indépendant de l'asset UI — P-03)
 
 -- Le HUD dépend des assets UI (ReplicatedStorage.Assets.UI). En code-only, si l'UI n'est pas encore dans
 -- ta place, on ne bloque PAS le reste (déplacement, portails) — on prévient juste dans l'Output.

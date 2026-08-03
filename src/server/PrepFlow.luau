@@ -32,6 +32,14 @@ local function launch(player: Player)
 	PortalService.teleport(player, dest)
 end
 
+-- Retour au Hub depuis le sas (portail « Return to hub ») : annule le départ prévu et renvoie au Hub.
+local function returnToHub(player: Player)
+	pending[player] = nil
+	token[player] = (token[player] or 0) + 1 -- annule le timer en vol
+	Net.event("PrepCountdown"):FireClient(player, { dest = "", seconds = 0 }) -- efface le chrono
+	PortalService.teleport(player, PrepConfig.HUB)
+end
+
 -- Compte à rebours PAR JOUEUR : diffuse chaque seconde, part à 0 si le jeton est toujours valide.
 local function startCountdown(player: Player, dest: string)
 	token[player] = (token[player] or 0) + 1
@@ -57,6 +65,30 @@ function PrepFlow.enter(player: Player, dest: string)
 	startCountdown(player, dest)
 end
 
+-- Étiquette flottante au-dessus d'un portail de la prép (couture VISUELLE appliquée EN CODE, R-RBX-15 : le
+-- texte n'est pas figé dans l'asset). Idempotent (posée une seule fois).
+local function floatingLabel(parent: Instance, anchor: BasePart, text: string)
+	if parent:FindFirstChild("PortalLabel") then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "PortalLabel"
+	bb.Adornee = anchor
+	bb.Size = UDim2.fromOffset(230, 56)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+	bb.AlwaysOnTop = true
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.TextScaled = true
+	l.Font = Enum.Font.GothamBold
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0.3
+	l.Text = text
+	l.Parent = bb
+	bb.Parent = parent
+end
+
 function PrepFlow.start()
 	-- Nettoyage synchrone (ne bloque rien).
 	Players.PlayerRemoving:Connect(function(player)
@@ -71,21 +103,29 @@ function PrepFlow.start()
 	task.spawn(function()
 		local maps = Workspace:FindFirstChild("Maps")
 		local prep = maps and maps:WaitForChild(PrepConfig.MAP, 20)
-		local portal = prep and prep:FindFirstChild("Portal")
-		local ground = portal and portal:FindFirstChild("Ground")
-		if ground and ground:IsA("BasePart") then
-			StepTrigger.on(ground, 1, function(player: Player)
-				if pending[player] then
-					launch(player)
-				end
-			end)
-		else
-			warn(
-				"[PrepFlow] 'Portal/Ground' introuvable dans "
-					.. PrepConfig.MAP
-					.. " — départ par timer seul."
-			)
+		if not prep then
+			warn("[PrepFlow] map " .. PrepConfig.MAP .. " absente — départ par timer seul.")
+			return
 		end
+		-- Câble un portail de la prép : marcher sur son `Ground` → action, + pose son étiquette flottante.
+		local function wirePortal(name: string, label: string, onStep: (Player) -> ())
+			local portal = prep:FindFirstChild(name)
+			local ground = portal and portal:FindFirstChild("Ground")
+			if portal and ground and ground:IsA("BasePart") then
+				StepTrigger.on(ground, 1, onStep)
+				floatingLabel(portal, ground, label)
+			end
+		end
+		-- Sortie vers la map choisie (P-01) : marcher dedans = partir maintenant.
+		wirePortal(PrepConfig.EXIT_PORTAL, PrepConfig.EXIT_LABEL, function(player: Player)
+			if pending[player] then
+				launch(player)
+			end
+		end)
+		-- Retour au Hub : actif SEULEMENT si la map contient un Model `ReturnPortal` (sinon ignoré).
+		wirePortal(PrepConfig.RETURN_PORTAL, PrepConfig.RETURN_LABEL, function(player: Player)
+			returnToHub(player)
+		end)
 	end)
 end
 

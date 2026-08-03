@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
 local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
-local MapCatalog = require(ReplicatedStorage.Shared.Declarations.MapCatalog)
 local UiTemplate = require(script.Parent.UiTemplate)
 
 local Hud = {}
@@ -90,22 +89,6 @@ function Hud.init()
 	end)
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phaseLine.Text = "Phase : " .. p.phase
-	end)
-	-- Sas de préparation (P-03) : destination (thème lisible via MapCatalog) + compte à rebours de départ.
-	local function themeOf(internal: string): string
-		for _, e in ipairs(MapCatalog) do
-			if e.internal == internal then
-				return e.theme
-			end
-		end
-		return internal
-	end
-	Net.event("PrepCountdown").OnClientEvent:Connect(function(p: { dest: string, seconds: number })
-		if p.seconds > 0 then
-			phaseLine.Text = "Destination : " .. themeOf(p.dest) .. " — " .. p.seconds .. " s"
-		else
-			phaseLine.Text = "Phase : PREPARATION"
-		end
 	end)
 	Net.event("Notice").OnClientEvent:Connect(function(p: { text: string })
 		showToast(p.text)
