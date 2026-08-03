@@ -1,8 +1,9 @@
 # PROJET EXPEDITION — Document Cœur
 
-> **Statut :** `v2.3` — **Parties I, II, IV, VI, VII : VERROUILLÉES** · **Parties III et V : STABILISÉES**
-> _(v2.3 : PROTOTYPE de coquille de navigation — hub + portails physiques, workflow live-sync, Annexe G ·
-> v2.2 : authoring assets éditables `R-RBX-15` · v2.1 : gameplay playtest — portage universel + ressources)_
+> **Statut :** `v2.4` — **Parties I, II, IV, VI, VII : VERROUILLÉES** · **Parties III et V : STABILISÉES**
+> _(v2.4 : respawn borné — budget de vies par map `R-GD-86` (supersede `D-02`) · v2.3 : PROTOTYPE de coquille
+> de navigation — hub + portails physiques, workflow live-sync · v2.2 : authoring assets éditables `R-RBX-15`
+> · v2.1 : gameplay playtest — portage universel + ressources)_
 > **Nom de code :** `EXPEDITION` (nom commercial non arrêté — `Q-01`)
 > **Plateforme :** Roblox — Luau
 > **Date :** 2 août 2026
@@ -317,21 +318,26 @@ seul le graphe porteur (§ 20).
 
 `R-GD-73` — Le portage lourd est la **mécanique signature** du jeu. Sa qualité de sensation — prise en main, poids perçu, animation, contrainte de traversée, abandon — a priorité sur toute autre optimisation de gameplay. Voir § 57.
 
-### 4.4 États du joueur
+### 4.4 États du joueur `[amendé v2.4 — Annexe G]`
 
 ```
-VIVANT ──(PV = 0)──► BLESSÉ ──(timer)──► MORT ──► SPECTATEUR
-                        │
-                        └──(relevé / kit)──► VIVANT
+                      ┌──(relevé / kit, GRATUIT)──────────────────────► VIVANT
+                      │
+VIVANT ──(PV = 0)──► BLESSÉ ──(timer, non relevé)──► MORT ──┬──(vies > 0)──► réapparition CAMP (−1 vie) ──► VIVANT
+                                                            └──(vies = 0)──► SPECTATEUR
 ```
 
 **BLESSÉ** — le joueur rampe, ne combat pas, n'actionne aucun mécanisme. Il peut être relevé, soigné, ou **porté** — en occupant le même emplacement qu'un objet `HEAVY`, avec les mêmes restrictions de traversée. Timer : **60 s** `[À CALIBRER]`.
 
-**MORT** — le sac tombe au sol avec tout son contenu et l'équipement. Passage en spectateur.
+**MORT** `[amendé v2.4]` — le **butin porté tombe au sol** à l'endroit de la mort (`§12`). Puis, selon le **budget de vies** (`R-GD-86`) : **réapparition au camp** s'il reste des vies, sinon passage en **SPECTATEUR**.
 
-`R-GD-16` — Il n'existe **aucun respawn en cours de partie**.
+`R-GD-16` `[amendé v2.4 → R-GD-86]` — Le respawn en cours de partie est **borné par un budget de vies par map** (`R-GD-86`), jamais illimité. Il n'existe **aucun respawn une fois ce budget épuisé** : la dernière mort est définitive (SPECTATEUR).
 
-`R-GD-74` — L'état `BLESSÉ` DOIT être long, lisible et visible à distance par les coéquipiers. C'est la principale fenêtre de sauvetage du jeu, donc la principale source de moments mémorables — et le principal amortisseur de la règle de non-respawn.
+`R-GD-86` `[nouveau v2.4]` — **Budget de vies par map.** Chaque joueur dispose de **N vies** en course, `N` étant un **attribut de la map** (défaut **3** `[À CALIBRER]`). Une **mort réelle** — état BLESSÉ non relevé à la fin du timer, ou mort directe — consomme **une vie** : s'il reste des vies, le joueur **réapparaît au camp** (zone sûre `R-GD-20`) et son **butin porté tombe au sol** là où il est mort (`§12`, pénalité conservée, récupérable) ; à **0 vie**, la mort suivante fait passer en **SPECTATEUR** définitif. Le budget ne se recharge pas et est **en course uniquement** (ne viole pas `R-GD-65` : aucune progression méta ne le modifie).
+
+`R-GD-87` `[nouveau v2.4]` — **La relève depuis BLESSÉ ne consomme pas de vie.** Un allié — ou soi-même via un kit (`R-GD-48`) — qui relève un joueur BLESSÉ **avant** la fin du timer le ramène à VIVANT **sans coûter de vie**. La fenêtre de sauvetage coopérative (`R-GD-74`) reste intacte et **prime** sur le budget : seule une mort **non évitée** consomme une vie (`R-GD-86`).
+
+`R-GD-74` — L'état `BLESSÉ` DOIT être long, lisible et visible à distance par les coéquipiers. C'est la principale fenêtre de sauvetage du jeu, donc la principale source de moments mémorables — et le principal amortisseur du budget de vies fini (`R-GD-86`).
 
 ### 4.5 Kits de réanimation
 
@@ -2472,7 +2478,7 @@ RC-PLACEMENT-INCOMPLETE
 | ID | Décision | Justification |
 |---|---|---|
 | `D-01` | Jeu d'extraction, pas de sortie de labyrinthe | Toute la tension vient de « rentrer ou continuer » |
-| `D-02` | Aucun respawn en cours de partie | Le respawn immédiat détruit la tension |
+| `D-02` | ~~Aucun respawn en cours de partie~~ **superseded par `D-51` (v2.4)** | Le respawn immédiat détruit la tension — conservé comme **borne** : le respawn reste **fini et punitif** |
 | `D-03` | Seul le butin sécurisé compte | Sans risque de perte, la boucle logistique disparaît |
 | `D-04` | Portage à deux = bonus, jamais verrou | Une exigence dure casse le solo et les déconnexions |
 | `D-05` | Le dépôt au camp n'augmente pas le Danger | Sinon l'optimum devient « un seul voyage » |
@@ -2521,6 +2527,7 @@ RC-PLACEMENT-INCOMPLETE
 | **`D-48`** | **Progression méta cosmétique, centrée sur le musée des reliques** | **Transforme le butin en trace plutôt qu'en monnaie abstraite, sans toucher à l'équité** |
 | **`D-49`** | **Variation interne obligatoire du thème unique** | **Vingt salles identiques rendent le générateur visible en trois minutes** |
 | **`D-50`** | **Aucune mort sans avertissement lisible** | **Une mort incomprise ne produit pas de la tension, elle produit un abandon** |
+| **`D-51`** | **Respawn borné par un budget de vies par map (supersede `D-02`)** | **Le no-respawn strict rend le solo/sans-soigneur trop punitif. Un budget de vies FINI et param. par map garde la tension (vies limitées, butin porté perdu à la mort, Danger toujours croissant vers l'effondrement) tout en rendant le jeu accessible. Décidé par le propriétaire.** |
 
 ---
 
@@ -2560,6 +2567,7 @@ RC-PLACEMENT-INCOMPLETE
 
 | Version | Date | Modification |
 |---|---|---|
+| `2.4` | 2026-08-03 | **Respawn borné — budget de vies par map (playtest, décidé par le propriétaire).** Amende `R-GD-16` et supersede `D-02` : le no-respawn strict devient un **budget de N vies par joueur, attribut de la map** (défaut 3, `R-GD-86`). Une **mort réelle** réapparaît au camp en **−1 vie** et **lâche le butin porté** (`§12`) ; à **0 vie** → **SPECTATEUR** définitif. La **relève depuis BLESSÉ ne coûte pas de vie** (`R-GD-87` : la coop `R-GD-74` prime). Nouvelle décision `D-51` supersede `D-02` (respawn **fini et punitif**, jamais illimité). Motif : le no-respawn strict rend le solo / sans-soigneur trop punitif ; la borne préserve la tension (vies finies, butin perdu, Danger croissant) tout en rendant le jeu accessible. Aucun invariant / contrat de module / contrat de validateur modifié (§0.4 pt3 : pas de bump majeur). |
 | `2.3` | 2026-08-03 | **Prototype de coquille de navigation + bascule d'authoring (playtest, exploratoire).** (1) **HUB + PORTAILS physiques** : suppression du menu 2D et du verrouillage de mode ; on spawne sur une carte `Launch` (hall) et on **presse un bloc `Portal_<Map>`** (action « carré » manette / `E` clavier, prompt) pour se **téléporter** vers une carte de `Workspace.Maps` (`Entrainement`, `Jouer`, `Score`). Les cartes coexistent dans le monde ; **masquage par joueur** des cartes voisines (`MapVisibility`, `LocalTransparencyModifier` + labels). ⚠️ **PROTOTYPE, NON verrouillé** : le flux de phases (`§3.1`) et le mode « Jouer » de la tranche 1 (Session/SelectMode/no-respawn/extraction/spectateur, déjà codés) restent la **cible** et devront être re-branchés sur les portails (le hall ne remplace pas la boucle PREPARATION→EXPEDITION→SCORING). (2) **Workflow dév = live-sync unique** `tools/dev` (`rojo sourcemap` + `darklua` en `--watch` + `rojo serve`) ; cartes/UI vivent dans `Workspace.Maps`/`ReplicatedStorage.Assets` (full-sync + `$ignoreUnknownInstances` → les ajouts Studio du propriétaire persistent) ; **atelier `.rbxl` supprimé**, dossier généré **caché** (`.build/`). (3) Murs uniformes sur les 4 cartes. Aucun invariant/contrat de module/validateur modifié (§0.4 pt3 : pas de bump majeur). Piloté par le propriétaire. |
 | `2.2` | 2026-08-02 | **Architecture d'authoring (assets éditables).** Ajout de `R-RBX-15` : le visuel retouchable (cartes, props, UI) vit en assets `.rbxmx` montés par Rojo (`assets/{ui,maps,models}`), éditable à la souris dans Studio ; les métadonnées (tags/attributs/ids) sont appliquées **en code au chargement** (couture `R-EN-09`), jamais figées dans l'asset. Premier chantier livré : 4 props (`Model_Caisse`, `Model_Statue`, `Orbe_Vitesse`, `Orbe_Endurance`) + loader `MapProps`. Aucun invariant/contrat de module/validateur modifié (§0.4 pt3 : pas de bump majeur). Détail d'arborescence dans `CLAUDE.md`. Décidé par le propriétaire. |
 | `2.1` | 2026-08-02 | **Amendements de gameplay (playtest PREPARATION).** (1) **Portage universel** (`R-GD-82`) : tout objet se porte en main, un à la fois, action maintenue ; suppression du sac (`R-GD-11` déprécié, `R-GD-10/13/14` amendés). (2) **Deux ressources en course** Vitesse + Endurance (`R-GD-83`) : le sprint consomme la Vitesse, le portage draine l'Endurance ; trois barres HUD avec la Vie (`R-GD-12` amendé). (3) **Consommables au contact** vs butin à l'action maintenue (`R-GD-84`). (4) **Dépôt par zone**, extraction toujours maintenue (`R-GD-85`, `R-GD-45` inchangé). (5) Carte à relief. Aucun invariant, contrat de module ni contrat de validateur modifié (§ 0.4 pt 3 : pas de refonte majeure). Décidé par le propriétaire. |
