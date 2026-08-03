@@ -31,6 +31,8 @@ local function applySeam(root: Instance)
 			MapProps.applyElevator(inst)
 		elseif name == "StartPad" then
 			MapProps.applyStartPad(inst)
+		elseif string.sub(name, 1, 7) == "Portal_" then
+			MapProps.applyPortal(inst, string.sub(name, 8))
 		end
 	end
 end

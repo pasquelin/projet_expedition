@@ -65,6 +65,36 @@ function MapProps.applyStartPad(part: BasePart)
 	})
 end
 
+-- Bloc portail du hall (navigation physique) : `Portal_<Map>`. Pose (1) un prompt « carré » (ButtonX
+-- manette / E clavier), PRESSION (hold 0), lu par PortalService pour téléporter vers `<Map>` ; (2) un
+-- label flottant toujours visible = le nom de la destination. `mapName` = ce qui suit `Portal_`.
+function MapProps.applyPortal(part: BasePart, mapName: string)
+	Prompt.attach(part, {
+		name = "PortalPrompt",
+		actionText = "Y aller",
+		objectText = mapName,
+		hold = 0, -- pression (carré / E), pas de maintien
+		distance = 10,
+	})
+	if not part:FindFirstChild("PortalLabel") then
+		local billboard = Instance.new("BillboardGui")
+		billboard.Name = "PortalLabel"
+		billboard.Size = UDim2.fromOffset(200, 48)
+		billboard.StudsOffsetWorldSpace = Vector3.new(0, 3.5, 0)
+		billboard.AlwaysOnTop = true
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeTransparency = 0.4
+		label.Text = mapName
+		label.Parent = billboard
+		billboard.Parent = part
+	end
+end
+
 -- Cabine d'ascenseur (T-03) : bornes basse/haute (défaut de secours si l'asset ne les porte pas) + prompt.
 function MapProps.applyElevator(part: BasePart)
 	if part:GetAttribute("LowY") == nil then

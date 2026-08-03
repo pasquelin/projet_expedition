@@ -15,13 +15,13 @@
 				<Vector3 name="size"><X>30</X><Y>2</Y><Z>30</Z></Vector3>
 			</Properties>
 		</Item>
-		<Item class="Part" referent="RBXscorearrivee">
+		<Item class="SpawnLocation" referent="RBXscorespawn">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<bool name="CanCollide">false</bool>
-				<float name="Transparency">1</float>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>3</Y><Z>-294</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<bool name="Enabled">false</bool>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>-294</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Arrivee</string>
+				<bool name="Neutral">true</bool>
 				<Vector3 name="size"><X>4</X><Y>1</Y><Z>4</Z></Vector3>
 			</Properties>
 		</Item>
@@ -37,9 +37,41 @@
 		<Item class="Part" referent="RBXscoreboard">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>-314</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>-313</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Scoreboard</string>
 				<Vector3 name="size"><X>20</X><Y>12</Y><Z>1</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXscorewalln">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>-285</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<string name="Name">WallNord</string>
+				<Vector3 name="size"><X>32</X><Y>16</Y><Z>1</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXscorewalls">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>-315</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<string name="Name">WallSud</string>
+				<Vector3 name="size"><X>32</X><Y>16</Y><Z>1</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXscorewalle">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>15</X><Y>8</Y><Z>-300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<string name="Name">WallEst</string>
+				<Vector3 name="size"><X>1</X><Y>16</Y><Z>32</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXscorewallw">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>-15</X><Y>8</Y><Z>-300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<string name="Name">WallOuest</string>
+				<Vector3 name="size"><X>1</X><Y>16</Y><Z>32</Z></Vector3>
 			</Properties>
 		</Item>
 	</Item>
