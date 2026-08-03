@@ -21,35 +21,34 @@ assets/                VISUEL éditable            src/                  LOGIQUE
 
 ---
 
-## 🔴 Développement live (une seule place, tout visible, zéro build manuel)
+## 🔴 Développement live — CODE SEUL (Studio commande le monde)
 
-Une **seule commande**, une **seule place** ouverte **une seule fois** — tout apparaît dans l'Explorer et
-se met à jour **en direct** (plus de `lune run tools/build`, plus de fermer/rouvrir un `.rbxl`).
+**Le modèle :** Rojo ne synchronise **que le code** (`src/` → scripts). Le **monde** (cartes, UI,
+agencement) t'appartient : tu le construis dans **ta place**, `Ctrl+S` le sauvegarde, **Rojo n'y touche
+jamais**. Moi je pousse le **code en direct** (tu n'édites pas de script dans Studio).
 
 ```bash
 ./tools/dev        # (ou : bash tools/dev)
 ```
-Puis dans Studio : plugin **Rojo → « Connect »**. Tu vois alors, live-synced :
-- **toutes les cartes posées côte à côte DANS LE MONDE 3D** (`Workspace.Maps` : `Entrainement`, `Jouer`,
-  + toute carte générée, chacune dans sa « voie » en X) — visibles et éditables directement à la souris.
-- **l'UI** (`ReplicatedStorage.Assets.UI`), **les props** (`Assets.Models`), **et tous les scripts**.
-- Toute création/modif de fichier (asset ou script) apparaît **immédiatement**, sans rien fermer.
+Puis dans Studio : plugin **Rojo → « Connect »**. Seuls apparaissent/se mettent à jour en direct :
+`ServerScriptService.Server`, `ReplicatedStorage.Shared`, `StarterPlayerScripts.Client`.
 
-> Au **Play**, le jeu active la carte du mode choisi (spawn à son camp) ; les autres cartes restent des
-> décors inertes à côté. Pour ajouter une carte : je la génère dans `assets/maps/` (voie X suivante) →
-> elle surgit dans `Workspace.Maps`.
+`tools/dev` lance en tâche de fond : `rojo sourcemap --watch` + `darklua process --watch` (conversion auto
+des requires `@Shared`) + `rojo serve dev.project.json`. **Ctrl-C** arrête tout.
+Le **build complet** (cartes/UI incluses, pour la CI/publication) reste `lune run tools/build`.
 
-`tools/dev` lance en tâche de fond : `rojo sourcemap --watch` + `darklua process --watch` (conversion
-automatique des requires `@Shared`, tu n'y touches jamais) + `rojo serve build.project.json`. **Ctrl-C**
-arrête tout. (`lune run tools/build` ne sert plus qu'à la CI et à la publication — jamais à la main.)
+### 🗺️ Cartes & visuel : « je te livre, tu insères »
 
-### ✏️ Éditer une carte (dans la place live)
+Le code lit les cartes dans **`Workspace.Maps`** (par nom) et l'UI dans **`ReplicatedStorage.Assets.UI`**.
+Comme le monde t'appartient, tu y déposes ces éléments **une fois** :
 
-1. **Édite** à la souris (déplace des murs, ajoute/duplique des objets, change des couleurs…).
-2. **Persiste** : clic droit sur le model de la carte → **« Save to File… »** → **écrase** le
-   `.rbxmx` correspondant (ex. `assets/maps/Entrainement.rbxmx`). Rojo synchronise **fichiers → Studio**,
-   donc une édition faite à la souris n'est enregistrée que par « Save to File ».
-3. C'est tout : le fichier changé se re-synchronise, la logique se rebranche par les noms (ci-dessous).
+1. Je te livre un élément en **fichier `.rbxmx`** (`assets/maps/…`, `assets/ui/…`).
+2. Dans Studio : clic droit sur `Workspace.Maps` (ou `ReplicatedStorage.Assets.UI`) → **« Insert from
+   File… »** → choisis le `.rbxmx`. Il est maintenant **à toi** : tu le déplaces, l'édites, `Ctrl+S`.
+3. Tant que tu **gardes les noms de couture** (catalogue ci-dessous), la logique se rebranche seule au Play.
+
+> Sauvegarde ta place une fois (`Ctrl+S` → un `.rbxl` à toi) et rouvre **celle-là** — pas « New ». Ton
+> monde y reste intact, le code arrive par-dessus via **Connect**.
 
 ### 📛 Catalogue des objets — la couture (à respecter)
 

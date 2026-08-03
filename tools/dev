@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# PROJET EXPEDITION — DÉVELOPPEMENT LIVE (une seule place, tout visible, zéro build manuel).
+# PROJET EXPEDITION — DÉVELOPPEMENT LIVE, CODE SEUL (Studio commande le monde).
 #
 # Lance en tâche de fond, ensemble :
 #   1. rojo sourcemap --watch  -> maintient sourcemap.json (topologie DataModel) à jour.
 #   2. darklua process --watch -> reconvertit les requires @Shared en requires par instance
-#      (src/{shared,server,client} -> build/processed/*), automatiquement à chaque changement.
-#   3. rojo serve build.project.json -> LIVE-SYNC vers Studio (scripts convertis + assets éditables).
+#      (src/{shared,server,client} -> .build/processed/*), automatiquement à chaque changement.
+#   3. rojo serve dev.project.json -> LIVE-SYNC du CODE SEUL vers Studio (scripts).
 #
 # UTILISATION :
 #   ./tools/dev            (ou : bash tools/dev)
-#   puis dans Studio : plugin Rojo -> « Connect ». Tout apparaît dans l'Explorer, mis à jour EN DIRECT.
+#   puis dans Studio : plugin Rojo -> « Connect ». Le CODE apparaît/se met à jour EN DIRECT.
 #   Plus besoin de « lune run tools/build » ni de fermer/rouvrir un .rbxl.
 #
-# NB (sens de synchro) : Rojo pousse FICHIERS -> Studio. Si tu édites un asset à la souris dans Studio,
-# fais « clic droit -> Save to File » pour le persister (voir README § « Éditer une carte »).
+# LE MONDE (cartes, UI, agencement) T'APPARTIENT : tu le construis dans TA place, Ctrl+S le sauvegarde,
+# Rojo n'y touche JAMAIS. Je te livre les éléments visuels en fichiers .rbxmx (assets/) à importer une
+# fois (« Insert from File »). Le code reste, lui, poussé depuis les fichiers (tu n'édites pas de script
+# dans Studio). Le build complet (cartes incluses) = « lune run tools/build » (CI/publication).
 #
 # Ctrl-C arrête TOUT (sourcemap, darklua, serve).
 set -euo pipefail
@@ -22,7 +24,8 @@ cd "$(dirname "$0")/.."
 
 SOURCEMAP="sourcemap.json"
 PROJECT="default.project.json"     # topologie canonique (source de la sourcemap)
-SERVE="build.project.json"         # arbre servi : build/processed/* (scripts convertis) + assets/
+SERVE="dev.project.json"           # arbre servi : CODE SEUL (.build/processed/*). Le monde (cartes/UI/
+                                   # agencement) t'appartient dans ta place Studio — Rojo n'y touche jamais.
 PROCESSED=".build/processed"
 
 # darklua ne nettoie pas sa sortie : on repart propre (sinon un fichier renommé/supprimé reste en double).

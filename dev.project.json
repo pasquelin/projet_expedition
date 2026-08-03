@@ -1,0 +1,24 @@
+{
+	"name": "ExpeditionDev",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$ignoreUnknownInstances": true,
+			"Shared": { "$path": ".build/processed/shared" }
+		},
+		"ServerScriptService": {
+			"$ignoreUnknownInstances": true,
+			"Server": { "$path": ".build/processed/server" }
+		},
+		"StarterPlayer": {
+			"$ignoreUnknownInstances": true,
+			"StarterPlayerScripts": {
+				"$ignoreUnknownInstances": true,
+				"Client": { "$path": ".build/processed/client" }
+			}
+		},
+		"Workspace": {
+			"$ignoreUnknownInstances": true
+		}
+	}
+}
