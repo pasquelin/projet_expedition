@@ -5,7 +5,8 @@
 --   hubModel  = nom du modèle-portail du pack DANS le Hub (sert de POSITION de placement), ou nil ;
 --   color     = couleur par défaut du portail, {r,g,b} 0-255 (override possible via l'attribut `Color`
 --               de l'instance). Tuple et non Color3 : zone pure (pas d'API Roblox).
--- Le Hub n'est pas une destination. Liste ORDONNÉE (ipairs). Zone pure : données seules.
+-- Le Hub n'est pas une destination. Accès : `.list` (liste ORDONNÉE, ipairs) ou `.byInternal(nom)` (lookup
+-- O(1), source unique — les appelants ne recopient plus le scan linéaire). Zone pure : données seules.
 export type MapEntry = {
 	internal: string,
 	theme: string,
@@ -13,7 +14,7 @@ export type MapEntry = {
 	color: { number },
 }
 
-local MapCatalog: { MapEntry } = {
+local ENTRIES: { MapEntry } = {
 	{
 		internal = "Entrainement",
 		theme = "Entraînement",
@@ -53,5 +54,17 @@ local MapCatalog: { MapEntry } = {
 	{ internal = "Map11", theme = "Island", hubModel = nil, color = { 240, 210, 90 } },
 	{ internal = "Map12", theme = "Secret World", hubModel = nil, color = { 120, 70, 160 } },
 }
+
+local MapCatalog = { list = ENTRIES }
+
+-- Index O(1) par nom interne, construit une fois au chargement (déterministe, ipairs sur liste ordonnée).
+local byInternal: { [string]: MapEntry } = {}
+for _, e in ipairs(ENTRIES) do
+	byInternal[e.internal] = e
+end
+
+function MapCatalog.byInternal(internal: string): MapEntry?
+	return byInternal[internal]
+end
 
 return MapCatalog

@@ -13,12 +13,8 @@ local PrepHud = {}
 
 -- Nom interne (Map08) -> thème lisible (Samurai Land), via la source unique MapCatalog.
 local function themeOf(internal: string): string
-	for _, e in ipairs(MapCatalog) do
-		if e.internal == internal then
-			return e.theme
-		end
-	end
-	return internal
+	local e = MapCatalog.byInternal(internal)
+	return (e and e.theme) or internal
 end
 
 function PrepHud.init()

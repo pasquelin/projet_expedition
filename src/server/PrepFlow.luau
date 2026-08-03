@@ -14,42 +14,41 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local PrepConfig = require(ReplicatedStorage.Shared.Declarations.PrepConfig)
 local PortalService = require(script.Parent.PortalService)
 local StepTrigger = require(script.Parent.StepTrigger)
+local PortalScan = require(script.Parent.PortalScan)
 
 local PrepFlow = {}
 
 local pending: { [Player]: string } = {} -- destination retenue par joueur (nom de map)
 local token: { [Player]: number } = {} -- jeton anti-course du timer par joueur
 
--- Départ effectif : téléporte vers la destination retenue (si présente) et nettoie. Idempotent.
-local function launch(player: Player)
-	local dest = pending[player]
-	if not dest then
-		return
-	end
-	token[player] = (token[player] or 0) + 1 -- invalide tout timer encore en vol
+-- Départ effectif depuis le sas vers `target` : invalide le timer en vol, nettoie, ferme le chrono, téléporte.
+-- Idempotent. (Le client ignore `dest` quand `seconds == 0` — on envoie "" pour toute sortie.)
+local function depart(player: Player, target: string)
+	token[player] = (token[player] or 0) + 1
 	pending[player] = nil
-	Net.event("PrepCountdown"):FireClient(player, { dest = dest, seconds = 0 }) -- ferme l'affichage
-	PortalService.teleport(player, dest)
+	Net.event("PrepCountdown"):FireClient(player, { dest = "", seconds = 0 })
+	PortalService.teleport(player, target)
 end
 
--- Départ DIRECT vers une map fixe depuis le sas (ex. `Hub` = retour) : annule le départ prévu + le chrono.
-local function directDepart(player: Player, target: string)
-	pending[player] = nil
-	token[player] = (token[player] or 0) + 1 -- annule le timer en vol
-	Net.event("PrepCountdown"):FireClient(player, { dest = "", seconds = 0 }) -- efface le chrono
-	PortalService.teleport(player, target)
+-- Départ vers la destination RETENUE (map choisie au Hub) : portail « GO to play » ou fin du timer.
+local function launch(player: Player)
+	local dest = pending[player]
+	if dest then
+		depart(player, dest)
+	end
 end
 
 -- Compte à rebours PAR JOUEUR : diffuse chaque seconde, part à 0 si le jeton est toujours valide.
 local function startCountdown(player: Player, dest: string)
 	token[player] = (token[player] or 0) + 1
 	local myToken = token[player]
+	local ev = Net.event("PrepCountdown") -- résolu une fois (au lieu de chaque tick)
 	task.spawn(function()
 		for remaining = PrepConfig.COUNTDOWN, 1, -1 do
 			if token[player] ~= myToken then
 				return -- départ anticipé (Portal) ou ré-entrée : ce timer est annulé
 			end
-			Net.event("PrepCountdown"):FireClient(player, { dest = dest, seconds = remaining })
+			ev:FireClient(player, { dest = dest, seconds = remaining })
 			task.wait(1)
 		end
 		if token[player] == myToken then
@@ -83,38 +82,21 @@ function PrepFlow.start()
 			warn("[PrepFlow] map " .. PrepConfig.MAP .. " absente — départ par timer seul.")
 			return
 		end
-		-- HOMOGÈNE AVEC LE HUB : scan des descendants pour tout Model `Portal` portant l'attribut `Destination`
-		-- (nichable dans un parent déco). CHOSEN → sortie dynamique (map choisie, pending) ; autre valeur →
-		-- téléport direct (ex. `Hub` = retour). Marcher sur son `Ground` déclenche l'action. Le libellé et la
-		-- couleur du portail sont BAKÉS dans l'asset (Text + Color des meshes) — le code ne pose plus d'étiquette.
-		local count = 0
-		for _, model in ipairs(prep:GetDescendants()) do
-			if not (model:IsA("Model") and model.Name == PrepConfig.PORTAL_NAME) then
-				continue
+		-- HOMOGÈNE AVEC LE HUB (PortalScan, couture unique) : chaque Model `Portal` de la prép. CHOSEN → sortie
+		-- dynamique (map choisie, pending) ; toute autre valeur → départ direct (ex. `Hub` = retour). Le libellé
+		-- et la couleur sont BAKÉS dans l'asset (Text + Color, R-RBX-15) — le code ne pose plus d'étiquette.
+		local count = PortalScan.each(
+			prep,
+			function(ground: BasePart, dest: string, _model: Instance)
+				if dest == PrepConfig.CHOSEN then
+					StepTrigger.on(ground, 1, launch)
+				else
+					StepTrigger.on(ground, 1, function(player: Player)
+						depart(player, dest)
+					end)
+				end
 			end
-			local dest = model:GetAttribute(PrepConfig.DEST_ATTR)
-			local ground = model:FindFirstChild("Ground")
-			if
-				typeof(dest) ~= "string"
-				or dest == ""
-				or not (ground and ground:IsA("BasePart"))
-			then
-				continue
-			end
-			if dest == PrepConfig.CHOSEN then
-				StepTrigger.on(ground, 1, function(player: Player)
-					if pending[player] then
-						launch(player)
-					end
-				end)
-			else
-				local target = dest
-				StepTrigger.on(ground, 1, function(player: Player)
-					directDepart(player, target)
-				end)
-			end
-			count += 1
-		end
+		)
 		if count == 0 then
 			warn(
 				"[PrepFlow] aucun Model 'Portal' avec attribut 'Destination' dans "

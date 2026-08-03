@@ -14,20 +14,19 @@ local Debris = game:GetService("Debris")
 
 local MapCatalog = require(ReplicatedStorage.Shared.Declarations.MapCatalog)
 local StepTrigger = require(script.Parent.StepTrigger)
+local PortalScan = require(script.Parent.PortalScan)
 local PrepFlow = require(script.Parent.PrepFlow)
 
 local HubPortals = {}
 
-local ATTR = "Destination" -- attribut « où ça emmène », posé sur le Model `Portal`
 local RETRIGGER_COOLDOWN = 2 -- s : évite un re-déclenchement immédiat (arrivée / rebond)
 local EFFECT_LEAD = 0.35 -- s : laisse l'effet démarrer avant l'entrée dans le sas
 
 -- Couleur d'effet par défaut d'une carte (depuis MapCatalog), sinon blanc.
 local function colorFor(dest: string): Color3
-	for _, e in ipairs(MapCatalog) do
-		if e.internal == dest then
-			return Color3.fromRGB(e.color[1], e.color[2], e.color[3])
-		end
+	local e = MapCatalog.byInternal(dest)
+	if e then
+		return Color3.fromRGB(e.color[1], e.color[2], e.color[3])
 	end
 	return Color3.new(1, 1, 1)
 end
@@ -67,31 +66,13 @@ function HubPortals.setup()
 		warn("[HubPortals] Carte 'Hub' introuvable dans Workspace.Maps.")
 		return
 	end
-	local count = 0
-	for _, model in ipairs(hub:GetDescendants()) do
-		if not (model:IsA("Model") and model.Name == "Portal") then
-			continue
-		end
-		local dest = model:GetAttribute(ATTR)
-		if typeof(dest) ~= "string" or dest == "" then
-			continue
-		end
-		local ground = model:FindFirstChild("Ground")
-		if not (ground and ground:IsA("BasePart")) then
-			warn(
-				"[HubPortals] Model 'Portal' (Destination="
-					.. dest
-					.. ") sans 'Ground' — ignoré."
-			)
-			continue
-		end
+	local count = PortalScan.each(hub, function(ground: BasePart, dest: string, model: Instance)
 		local color = model:GetAttribute("PortalColor")
 		if typeof(color) ~= "Color3" then
 			color = colorFor(dest)
 		end
 		wireTouch(ground, dest, color :: Color3)
-		count += 1
-	end
+	end)
 	print("[HubPortals] " .. count .. " Model 'Portal' câblé(s) via l'attribut 'Destination'.")
 end
 
