@@ -64,9 +64,10 @@ end
 -- Verrouillage effectué : charge la carte du mode, démarre les services, gère le régime de spawn, puis
 -- pilote LOADING -> PREPARATION. Appelé UNE seule fois (mode verrouillé).
 local function beginSession(mode: string)
+	local isPlay = mode == GameMode.PLAY
 	MatchController.setPhase(GamePhase.LOADING)
 
-	if mode == GameMode.PLAY then
+	if isPlay then
 		MapLoader.load(Workspace, "Jouer", "Play") -- vraie carte (R-AT-03)
 	else
 		MapLoader.load(Workspace, "Entrainement", "Training") -- banc de test
@@ -74,18 +75,18 @@ local function beginSession(mode: string)
 
 	startServices() -- APRÈS le chargement (DepositService lit les tags de la carte)
 
-	if mode == GameMode.PLAY then
+	if isPlay then
 		PlayLoop.start() -- départ d'expédition (pad/timer) + fin de partie (PLAY-only, B-01)
 	end
 
 	-- Régime de spawn : TRAINING = respawn auto (banc de test) ; PLAY = spawn unique, no-respawn (R-GD-16).
-	Players.CharacterAutoLoads = (mode == GameMode.TRAINING)
+	Players.CharacterAutoLoads = not isPlay
 	for _, player in ipairs(Players:GetPlayers()) do
 		spawnPlayer(player)
 	end
 	Players.PlayerAdded:Connect(function(player)
 		Net.event("Mode"):FireClient(player, { mode = mode })
-		if mode == GameMode.PLAY then
+		if isPlay then
 			spawnPlayer(player) -- CharacterAutoLoads=false en PLAY : spawn explicite unique
 		end
 	end)
@@ -104,7 +105,7 @@ Net.event("SelectMode").OnServerEvent:Connect(function(player: Player, payload: 
 		return
 	end
 	if Session.tryLock(mode) then
-		beginSession(Session.getMode() :: string)
+		beginSession(mode)
 	else
 		-- Déjà verrouillé (ou invalide) : informer ce client du mode effectif.
 		local effective = Session.getMode()

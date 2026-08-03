@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local GameMode = require(ReplicatedStorage.Shared.Declarations.GameMode)
+local MatchEndCore = require(ReplicatedStorage.Shared.Core.MatchEndCore)
 
 local SpectatorController = {}
 
@@ -26,9 +27,9 @@ local function overviewCamp()
 	if not camera then
 		return
 	end
-	-- Cible : le camp de la carte Jouer (SpawnCamp), sinon l'origine.
-	local map = Workspace:FindFirstChild("Play")
-	local spawn = map and map:FindFirstChild("SpawnCamp", true)
+	-- Cible : le camp (SpawnCamp de la carte chargée), sinon l'origine. On cherche SpawnCamp directement
+	-- (il n'existe que sur la carte Jouer) plutôt que via le nom du Model racine — pas de littéral couplé.
+	local spawn = Workspace:FindFirstChild("SpawnCamp", true)
 	local target = (spawn and spawn:IsA("BasePart") and spawn.Position) or Vector3.new(0, 0, 0)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.new(target + Vector3.new(0, 55, 55), target) -- vue plongeante sur le camp
@@ -42,7 +43,7 @@ function SpectatorController.init()
 		if p.userId ~= player.UserId or not isPlay then
 			return
 		end
-		if p.status == "EXTRACTED" or p.status == "SPECTATING" or p.status == "DEAD" then
+		if MatchEndCore.isResolved(p.status) then
 			overviewCamp()
 		end
 	end)

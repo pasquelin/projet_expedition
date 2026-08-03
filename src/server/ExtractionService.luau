@@ -30,11 +30,13 @@ function ExtractionService.start()
 		if prompt.Name ~= "ExtractPrompt" then
 			return
 		end
+		-- Sécuriser le porté (R-GD-06) : une seule fois, quel que soit le mode (⛔ zéro duplication).
+		local wasCarrying = CarryService.isCarrying(player)
+		if wasCarrying then
+			DepositService.secure(player)
+		end
 		if Session.isPlay() then
-			-- Vrai jeu : sécuriser le porté (R-GD-06) PUIS s'extraire (volontaire, irréversible R-GD-45).
-			if CarryService.isCarrying(player) then
-				DepositService.secure(player)
-			end
+			-- Vrai jeu : s'extraire (volontaire, irréversible R-GD-45) puis geler + spectateur (client).
 			if PlayerStateService.extract(player) then
 				freeze(player)
 				Net.event("Notice")
@@ -42,13 +44,10 @@ function ExtractionService.start()
 			end
 		else
 			-- Banc de test : l'extraction ne fige pas (on continue de tester) — comportement historique.
-			if CarryService.isCarrying(player) then
-				DepositService.secure(player)
-				Net.event("Notice"):FireClient(player, { text = "Extrait ! Butin sécurisé." })
-			else
-				Net.event("Notice")
-					:FireClient(player, { text = "Rien à extraire (tu ne portes rien)." })
-			end
+			local text = if wasCarrying
+				then "Extrait ! Butin sécurisé."
+				else "Rien à extraire (tu ne portes rien)."
+			Net.event("Notice"):FireClient(player, { text = text })
 		end
 	end)
 end
