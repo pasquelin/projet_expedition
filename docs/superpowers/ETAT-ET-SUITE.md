@@ -87,10 +87,37 @@ en binaire). Contrat = **noms + tags**.
 - **Contrôleur d'escalade custom** (spike `T-02`) — rotation autour d'un pilier en grimpant : la Truss
   native ne le permet pas (Q/D ne contourne pas). Hors périmètre V1 strict (verbe = échelle, `R-GD-33`).
 
-### Gros blocs (non commencés)
-- **Mode « Jouer » = le vrai jeu** : vraie boucle **PREPARATION (camp) → EXPEDITION → SCORING** avec une
-  vraie carte (distincte du bac à sable), mécanismes à géométrie, no-respawn + spectateur + extraction
-  vraie. Le bouton « Jouer (bientôt) » est désactivé en attendant.
+### Mode « Jouer » — TRANCHE 1 livrée ✅ (2026-08-03, sur `main`)
+> Design + plan : `docs/superpowers/specs/2026-08-03-mode-jouer-tranche1-design.md` +
+> `docs/superpowers/plans/2026-08-03-mode-jouer-tranche1.md`. Découpe en **5 tranches** ; **T1 = squelette
+> de boucle** faite (8 tâches + revue + `/simplify`, CI verte 103 tests). Le bouton **« Jouer » est ACTIF**.
+
+- **Sélection de mode (B-01)** : le serveur boote en **`LOBBY`** (aucune carte) ; le menu envoie `SelectMode`
+  (remote), la 1ʳᵉ sélection **verrouille** le mode (`server/Session.luau`) → charge la carte + démarre le
+  régime. **Un mode par session** (rejoindre pour changer). Enum `Declarations/GameMode` (TRAINING/PLAY).
+- **Carte réelle** : `assets/maps/Jouer.rbxmx` (greybox éditable `R-RBX-15/R-AT-03` : camp `SpawnCamp` +
+  `StartPad` + `DepositPad`/`ExtractPad` + corridor + salle + statue `HEAVY`). `MapLoader.load` **paramétré**
+  `(parent, mapName, worldName)` ; couture `StartPad`→`StartPrompt` (`MapProps.applyStartPad`).
+- **Boucle** : `PREPARATION → EXPEDITION` par **pad `StartPrompt` maintenu OU timer 30 s** (`server/PlayLoop.luau`,
+  PLAY-only) ; Danger→`COLLAPSE`→`SCORING` (déjà câblé) ; **fin anticipée** quand tous résolus
+  (`Core/MatchEndCore.isResolved/allResolved`, pur testé).
+- **No-respawn PLAY (`R-GD-16`)** : `CharacterAutoLoads` par mode + spawn unique au camp. **Extraction vraie
+  figeante (`R-GD-45`)** (ancrage HRP) + **spectateur minimal** (`client/SpectatorController`, caméra plongeante
+  sur le camp, PLAY-only). TRAINING reste le banc de test (respawn) inchangé.
+
+**À surveiller / findings parqués (revues, à traiter en tranches ultérieures) :**
+- Joueur qui **rejoint en PLAY pendant COLLAPSE/SCORING** : spawné ALIVE, reste bloqué (hors périmètre :
+  serveurs réservés). Fin anticipée **non ré-évaluée à l'entrée de phase** (solo extrait en PREPARATION →
+  dead-air jusqu'aux timers). `freeze()` **ancre le HRP** au lieu de passer par `MovementAuthority` (writer
+  unique) — à unifier si d'autres « gels » s'ajoutent. **Playtest Studio humain** encore requis (dont
+  « solo meurt en dernier » → un seul écran de score).
+
+### Gros blocs restants du mode « Jouer » (tranches 2-5, non commencées)
+- **T2 — vraie carte & topologie** : hub + 3-4 branches (`R-GD-26`), profondeur, raccourci 1-sens
+  (`R-GD-28`), puits `DROP_ONLY` géométrique (`R-GD-29/30`), salle signature.
+- **T3 — mécanismes à géométrie + MVP-1** : `MonumentState` reflétant la carte, **vanne d'eau**,
+  **événements transactionnels validés** (`§22`, validateur DÉJÀ prêt), fermeture COLLAPSE « en arrière » (`R-GD-23`).
+- **T4 — spectateur confortable + boussole** (`R-GD-58/59`). **T5 — tableaux de score physiques** (SurfaceGui, `R-GD-60`).
 - **Atelier / générateur** (Partie III CORE / Spec 4) — **demandé par le propriétaire** : script dev
   procédural (archétype + thème + budgets → N candidats) → **validation auto (validateur DÉJÀ FAIT)** →
   revue/retouche Studio → **REVALIDATION obligatoire** (R-AT-06) → publication versionnée. Le générateur
