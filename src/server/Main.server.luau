@@ -30,6 +30,10 @@ local StatsService = require(script.Parent.StatsService)
 Net.init()
 MatchController.start() -- machine de phases prête (les services s'y abonnent) ; reste dormante pour l'instant.
 
+-- Personne ne spawne tant que le point d'apparition (le hall) n'est pas fixé (sinon spawn ALÉATOIRE au
+-- démarrage, avant que le code n'ait choisi). Réactivé en section 5.
+Players.CharacterAutoLoads = false
+
 -- 2. Coudre TOUTES les cartes présentes dans Workspace.Maps : la couture (tags/attributs/prompts) est
 -- posée par nom, donc le gameplay de chaque carte marche quand on y est (butin, dépôt, orbes, ascenseur…).
 local maps = Workspace:WaitForChild("Maps")
@@ -56,12 +60,22 @@ ElevatorController.start() -- ascenseur (T-03)
 -- 4. Navigation par blocs physiques (hall + portails) — remplace le menu.
 PortalService.start()
 
--- 5. Spawn sur le HALL `Launch` (RespawnLocation), respawn actif partout (banc de test global).
+-- 5. Spawn TOUJOURS au HALL `Launch`. Les cartes Entrainement/Jouer ont aussi un SpawnLocation activé
+-- (Roblox répartirait le spawn au hasard) : on DÉSACTIVE tous les SpawnLocation sauf celui du hall, au
+-- runtime (ne touche PAS les fichiers de carte). Puis respawn actif (banc de test) mais toujours au hall.
 local launch = maps:FindFirstChild("Launch")
 local launchSpawn = launch
 	and launch:FindFirstChildWhichIsA("SpawnLocation", true) :: SpawnLocation?
-Players.CharacterAutoLoads = true
 
+if launchSpawn then
+	for _, inst in ipairs(maps:GetDescendants()) do
+		if inst:IsA("SpawnLocation") then
+			inst.Enabled = (inst == launchSpawn)
+		end
+	end
+end
+
+Players.CharacterAutoLoads = true
 local function sendToLaunch(player: Player)
 	if launchSpawn then
 		player.RespawnLocation = launchSpawn
