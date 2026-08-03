@@ -1,10 +1,10 @@
 --!strict
--- PROJET EXPEDITION — HubPortals : place les PORTAILS de navigation dans le Hub à partir d'UN prefab
--- unique (`Assets.Models.Portal`, couture R-RBX-15) — un portail par carte de `MapCatalog`. Chaque portail
--- est PARAMÉTRÉ : `Dest` (carte cible) + `Color` (teinte). Position : à l'emplacement du modèle-portail du
--- pack (réutilise son placement) quand il existe, sinon en rang près du spawn. Comportement : marcher sur
--- le `Ground` → effet de particules → téléport (PortalService). Le modèle-portail décoratif du pack (tous
--- différents) est REMPLACÉ par notre prefab consistant. Autorité serveur (R-GD-19). Runtime : require instance.
+-- PROJET EXPEDITION — HubPortals : COMPORTEMENT des portails du Hub. Les portails sont des INSTANCES RÉELLES
+-- (prefab `Portal` baké dans la carte Hub, nommées `Portal_<internal>`, teintées par zone, éditables en
+-- Studio — couture R-RBX-15 : le VISUEL est dans l'asset). Ce module ne fait QUE la logique au runtime :
+-- pour chaque portail présent, il pose un label (thème via MapCatalog) et câble « marcher sur le Ground →
+-- effet de particules → téléport » (PortalService). Aucune création/suppression de géométrie ici.
+-- Le nom `Portal_<internal>` est le contrat ; `internal` doit exister dans Workspace.Maps. Autorité serveur.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,29 +15,30 @@ local PortalService = require(script.Parent.PortalService)
 
 local HubPortals = {}
 
+local PREFIX = "Portal_"
 local RETRIGGER_COOLDOWN = 2 -- s : évite un re-déclenchement immédiat (arrivée / rebond)
 local EFFECT_LEAD = 0.35 -- s : laisse l'effet démarrer avant le téléport
 
--- Teinte le portail (anneau) : les meshes `Portal_*` deviennent Neon coloré ; le `Ground` reste tel quel.
-local function tint(portal: Model, color: Color3)
-	for _, p in ipairs(portal:GetDescendants()) do
-		if p:IsA("BasePart") and p.Name ~= "Ground" then
-			p.Color = color
-			p.Material = Enum.Material.Neon
+-- Thème + couleur d'une carte depuis le catalogue (défaut : le nom interne / blanc).
+local function entryFor(internal: string): (string, Color3)
+	for _, e in ipairs(MapCatalog) do
+		if e.internal == internal then
+			return e.theme, Color3.fromRGB(e.color[1], e.color[2], e.color[3])
 		end
 	end
+	return internal, Color3.new(1, 1, 1)
 end
 
 -- Label flottant du thème au-dessus du portail.
 local function addLabel(portal: Model, text: string)
-	local anchor = portal.PrimaryPart or portal:FindFirstChild("Ground") :: BasePart?
-	if not anchor then
+	local anchor = portal:FindFirstChild("Ground")
+	if not (anchor and anchor:IsA("BasePart")) or portal:FindFirstChild("PortalLabel", true) then
 		return
 	end
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "PortalLabel"
 	billboard.Size = UDim2.fromOffset(220, 52)
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, 10, 0)
 	billboard.AlwaysOnTop = true
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -51,7 +52,7 @@ local function addLabel(portal: Model, text: string)
 	billboard.Parent = anchor
 end
 
--- Effet à l'arrivée sur le portail : bouffée de particules à la couleur du portail.
+-- Bouffée de particules à la couleur du portail, sur son Ground.
 local function playEffect(ground: BasePart, color: Color3)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Rate = 0
@@ -69,7 +70,7 @@ local function playEffect(ground: BasePart, color: Color3)
 	Debris:AddItem(emitter, 2)
 end
 
--- Touch du Ground → (cooldown) effet + téléport vers `dest`.
+-- Marcher sur le Ground → (cooldown) effet + téléport vers `dest`.
 local function wireTouch(portal: Model, dest: string, color: Color3)
 	local ground = portal:FindFirstChild("Ground")
 	if not (ground and ground:IsA("BasePart")) then
@@ -92,46 +93,21 @@ local function wireTouch(portal: Model, dest: string, color: Color3)
 	end)
 end
 
--- Place et câble tous les portails. À appeler une fois, après le montage de Workspace.Maps.
+-- Câble tous les portails `Portal_<internal>` présents dans le Hub (baked). À appeler après le montage.
 function HubPortals.setup()
 	local maps = Workspace:WaitForChild("Maps")
 	local hub = maps:FindFirstChild("Hub")
-	local prefab = ReplicatedStorage.Assets.Models:FindFirstChild("Portal")
-	if not (hub and prefab and prefab:IsA("Model")) then
-		warn("[HubPortals] Hub ou prefab Assets.Models.Portal introuvable.")
+	if not hub then
+		warn("[HubPortals] Carte 'Hub' introuvable dans Workspace.Maps.")
 		return
 	end
-	local hubSpawn = hub:FindFirstChildWhichIsA("SpawnLocation", true)
-	local injected = 0
-
-	for _, entry in ipairs(MapCatalog) do
-		-- Position : le Ground du portail du pack (aligne les sols), sinon son pivot, sinon rang près du spawn.
-		local cf: CFrame? = nil
-		local packModel = entry.hubModel and hub:FindFirstChild(entry.hubModel)
-		if packModel then
-			local packGround = packModel:FindFirstChild("Ground", true)
-			cf = (packGround and packGround:IsA("BasePart") and packGround.CFrame)
-				or (packModel:IsA("Model") and packModel:GetPivot())
-				or nil
-			packModel:Destroy() -- remplacé par notre prefab consistant (les portails du pack diffèrent tous)
-		elseif hubSpawn then
-			cf = hubSpawn.CFrame * CFrame.new((injected - 1.5) * 14, 0, -22)
-			injected += 1
+	for _, portal in ipairs(hub:GetChildren()) do
+		if portal:IsA("Model") and string.sub(portal.Name, 1, #PREFIX) == PREFIX then
+			local internal = string.sub(portal.Name, #PREFIX + 1)
+			local theme, color = entryFor(internal)
+			addLabel(portal, theme)
+			wireTouch(portal, internal, color)
 		end
-		if not cf then
-			continue
-		end
-
-		local color = Color3.fromRGB(entry.color[1], entry.color[2], entry.color[3])
-		local portal = (prefab :: Model):Clone()
-		portal.Name = "Portal_" .. entry.internal
-		portal.Parent = hub
-		portal:PivotTo(cf)
-		portal:SetAttribute("Dest", entry.internal) -- paramètre : destination
-		portal:SetAttribute("Color", color) -- paramètre : couleur (override éditable en Studio)
-		tint(portal, color)
-		addLabel(portal, entry.theme)
-		wireTouch(portal, entry.internal, color)
 	end
 end
 
