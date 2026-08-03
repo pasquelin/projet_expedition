@@ -4,7 +4,7 @@
       <string name="Name">DepositPoint</string>
       <CoordinateFrame name="WorldPivot">
         <X>0</X>
-        <Y>0</Y>
+        <Y>-0</Y>
         <Z>0</Z>
         <R00>1</R00>
         <R01>0</R01>
@@ -20,12 +20,9 @@
     <Item class="Model" referent="1">
       <Properties>
         <string name="Name">Platform</string>
-        <BinaryString name="AttributesSerialize"></BinaryString>
-        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-        <token name="LevelOfDetail">0</token>
-        <CoordinateFrame name="ModelMeshCFrame">
-          <X>0</X>
-          <Y>0</Y>
+        <CoordinateFrame name="WorldPivot">
+          <X>0.000030517578</X>
+          <Y>-5.405899</Y>
           <Z>0</Z>
           <R00>1</R00>
           <R01>0</R01>
@@ -37,36 +34,6 @@
           <R21>0</R21>
           <R22>1</R22>
         </CoordinateFrame>
-        <SharedString name="ModelMeshData">rxNJufX5oaagQE3qNtzJSQ==</SharedString>
-        <Vector3 name="ModelMeshSize">
-          <X>0</X>
-          <Y>0</Y>
-          <Z>0</Z>
-        </Vector3>
-        <token name="ModelStreamingMode">0</token>
-        <bool name="NeedsPivotMigration">false</bool>
-        <Ref name="PrimaryPart">null</Ref>
-        <bool name="DefinesCapabilities">false</bool>
-        <float name="ScaleFactor">1.1808432</float>
-        <SharedString name="SlimHash">rxNJufX5oaagQE3qNtzJSQ==</SharedString>
-        <int64 name="SourceAssetId">-1</int64>
-        <BinaryString name="Tags"></BinaryString>
-        <OptionalCoordinateFrame name="WorldPivotData">
-          <CFrame>
-            <X>-731.1226</X>
-            <Y>15.891022</Y>
-            <Z>344.28162</Z>
-            <R00>0.29364908</R00>
-            <R01>-0.00000007979569</R01>
-            <R02>-0.955906</R02>
-            <R10>0.0000000511953</R10>
-            <R11>1</R11>
-            <R12>-0.000000067749646</R12>
-            <R20>0.955906</R20>
-            <R21>-0.000000029043253</R21>
-            <R22>0.29364905</R22>
-          </CFrame>
-        </OptionalCoordinateFrame>
       </Properties>
       <Item class="Part" referent="2">
         <Properties>
@@ -84,16 +51,16 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>-3.4412231</X>
-            <Y>0.5904236</Y>
+            <Y>-5.5239716</Y>
             <Z>1.7971191</Z>
             <R00>0.40795898</R00>
-            <R01>0</R01>
+            <R01>-0</R01>
             <R02>-0.9129944</R02>
             <R10>0</R10>
             <R11>1</R11>
-            <R12>0</R12>
+            <R12>-0</R12>
             <R20>0.9129944</R20>
-            <R21>0</R21>
+            <R21>-0</R21>
             <R22>0.40795898</R22>
           </CoordinateFrame>
           <bool name="CanCollide">true</bool>
@@ -183,16 +150,16 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>3.4412842</X>
-            <Y>0.5904236</Y>
+            <Y>-5.5239716</Y>
             <Z>-1.7971191</Z>
             <R00>0.5161896</R00>
-            <R01>0</R01>
+            <R01>-0</R01>
             <R02>-0.85647583</R02>
             <R10>0</R10>
             <R11>1</R11>
-            <R12>0</R12>
+            <R12>-0</R12>
             <R20>0.85647583</R20>
-            <R21>0</R21>
+            <R21>-0</R21>
             <R22>0.5161896</R22>
           </CoordinateFrame>
           <bool name="CanCollide">true</bool>
@@ -282,16 +249,16 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>3.340088</X>
-            <Y>0.70851135</Y>
+            <Y>-5.405899</Y>
             <Z>-1.7362976</Z>
             <R00>0.5161896</R00>
-            <R01>0</R01>
+            <R01>-0</R01>
             <R02>-0.85647583</R02>
             <R10>0</R10>
             <R11>1</R11>
-            <R12>0</R12>
+            <R12>-0</R12>
             <R20>0.85647583</R20>
-            <R21>0</R21>
+            <R21>-0</R21>
             <R22>0.5161896</R22>
           </CoordinateFrame>
           <bool name="CanCollide">true</bool>
@@ -381,16 +348,16 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>-3.333313</X>
-            <Y>0.70851135</Y>
+            <Y>-5.405899</Y>
             <Z>1.7489014</Z>
             <R00>0.40795898</R00>
-            <R01>0</R01>
+            <R01>-0</R01>
             <R02>-0.9129944</R02>
             <R10>0</R10>
             <R11>1</R11>
-            <R12>0</R12>
+            <R12>-0</R12>
             <R20>0.9129944</R20>
-            <R21>0</R21>
+            <R21>-0</R21>
             <R22>0.40795898</R22>
           </CoordinateFrame>
           <bool name="CanCollide">true</bool>
@@ -468,13 +435,10 @@
     <Item class="Model" referent="6">
       <Properties>
         <string name="Name">Chest</string>
-        <BinaryString name="AttributesSerialize"></BinaryString>
-        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-        <token name="LevelOfDetail">0</token>
-        <CoordinateFrame name="ModelMeshCFrame">
-          <X>0</X>
-          <Y>0</Y>
-          <Z>0</Z>
+        <CoordinateFrame name="WorldPivot">
+          <X>0.28900146</X>
+          <Y>0.462265</Y>
+          <Z>0.17541504</Z>
           <R00>1</R00>
           <R01>0</R01>
           <R02>0</R02>
@@ -485,36 +449,6 @@
           <R21>0</R21>
           <R22>1</R22>
         </CoordinateFrame>
-        <SharedString name="ModelMeshData">rxNJufX5oaagQE3qNtzJSQ==</SharedString>
-        <Vector3 name="ModelMeshSize">
-          <X>0</X>
-          <Y>0</Y>
-          <Z>0</Z>
-        </Vector3>
-        <token name="ModelStreamingMode">0</token>
-        <bool name="NeedsPivotMigration">false</bool>
-        <Ref name="PrimaryPart">null</Ref>
-        <bool name="DefinesCapabilities">false</bool>
-        <float name="ScaleFactor">0.8146167</float>
-        <SharedString name="SlimHash">rxNJufX5oaagQE3qNtzJSQ==</SharedString>
-        <int64 name="SourceAssetId">-1</int64>
-        <BinaryString name="Tags"></BinaryString>
-        <OptionalCoordinateFrame name="WorldPivotData">
-          <CFrame>
-            <X>-733.6737</X>
-            <Y>25.338348</Y>
-            <Z>349.71417</Z>
-            <R00>-0.87671924</R00>
-            <R01>0</R01>
-            <R02>-0.48098463</R02>
-            <R10>0</R10>
-            <R11>1</R11>
-            <R12>0</R12>
-            <R20>0.48098463</R20>
-            <R21>0</R21>
-            <R22>-0.8767192</R22>
-          </CFrame>
-        </OptionalCoordinateFrame>
       </Properties>
       <Item class="MeshPart" referent="7">
         <Properties>
@@ -533,7 +467,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>0.26428223</X>
-            <Y>6.7579346</Y>
+            <Y>0.64352417</Y>
             <Z>0.18887329</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -674,7 +608,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>0.4661255</X>
-            <Y>6.7351685</Y>
+            <Y>0.6207733</Y>
             <Z>-0.57733154</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -815,7 +749,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>-0.13433838</X>
-            <Y>7.1558685</Y>
+            <Y>1.0414734</Y>
             <Z>0.10574341</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -956,7 +890,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>-0.12628174</X>
-            <Y>7.199936</Y>
+            <Y>1.0855408</Y>
             <Z>0.07373047</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -1097,7 +1031,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>0.28900146</X>
-            <Y>6.5766754</Y>
+            <Y>0.462265</Y>
             <Z>0.17541504</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -1238,7 +1172,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>0.2715454</X>
-            <Y>6.927292</Y>
+            <Y>0.81288147</Y>
             <Z>0.18493652</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -1379,7 +1313,7 @@
           <token name="BottomSurfaceInput">0</token>
           <CoordinateFrame name="CFrame">
             <X>0.24310303</X>
-            <Y>1.6374512</Y>
+            <Y>-4.476959</Y>
             <Z>0.20062256</Z>
             <R00>-0.87672424</R00>
             <R01>0</R01>
@@ -1508,19 +1442,9 @@
       <Properties>
         <string name="Name">DepositPad</string>
         <bool name="Anchored">true</bool>
-        <BinaryString name="AttributesSerialize"></BinaryString>
-        <bool name="AudioCanCollide">true</bool>
-        <float name="BackParamA">-0.5</float>
-        <float name="BackParamB">0.5</float>
-        <token name="BackSurface">0</token>
-        <token name="BackSurfaceInput">0</token>
-        <float name="BottomParamA">-0.5</float>
-        <float name="BottomParamB">0.5</float>
-        <token name="BottomSurface">4</token>
-        <token name="BottomSurfaceInput">0</token>
         <CoordinateFrame name="CFrame">
           <X>0</X>
-          <Y>5.4170227</Y>
+          <Y>-0.6973877</Y>
           <Z>0</Z>
           <R00>1</R00>
           <R01>0</R01>
@@ -1533,74 +1457,12 @@
           <R22>1</R22>
         </CoordinateFrame>
         <bool name="CanCollide">false</bool>
-        <bool name="CanQuery">true</bool>
-        <bool name="CanTouch">true</bool>
-        <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-        <bool name="CastShadow">true</bool>
-        <string name="CollisionGroup">Default</string>
-        <int name="CollisionGroupId">0</int>
-        <Color3uint8 name="Color3uint8">10724005</Color3uint8>
-        <PhysicalProperties name="CustomPhysicalProperties">
-          <CustomPhysics>false</CustomPhysics>
-        </PhysicalProperties>
-        <bool name="EnableFluidForces">true</bool>
-        <token name="formFactorRaw">1</token>
-        <float name="FrontParamA">-0.5</float>
-        <float name="FrontParamB">0.5</float>
-        <token name="FrontSurface">0</token>
-        <token name="FrontSurfaceInput">0</token>
-        <float name="LeftParamA">-0.5</float>
-        <float name="LeftParamB">0.5</float>
-        <token name="LeftSurface">0</token>
-        <token name="LeftSurfaceInput">0</token>
-        <bool name="Locked">false</bool>
-        <bool name="Massless">false</bool>
-        <token name="Material">256</token>
-        <string name="MaterialVariantSerialized"></string>
-        <CoordinateFrame name="PivotOffset">
-          <X>0</X>
-          <Y>0</Y>
-          <Z>0</Z>
-          <R00>1</R00>
-          <R01>0</R01>
-          <R02>0</R02>
-          <R10>0</R10>
-          <R11>1</R11>
-          <R12>0</R12>
-          <R20>0</R20>
-          <R21>0</R21>
-          <R22>1</R22>
-        </CoordinateFrame>
-        <float name="Reflectance">0</float>
-        <float name="RightParamA">-0.5</float>
-        <float name="RightParamB">0.5</float>
-        <token name="RightSurface">0</token>
-        <token name="RightSurfaceInput">0</token>
-        <int name="RootPriority">0</int>
-        <Vector3 name="RotVelocity">
-          <X>0</X>
-          <Y>0</Y>
-          <Z>0</Z>
-        </Vector3>
-        <bool name="DefinesCapabilities">false</bool>
-        <token name="shape">1</token>
         <Vector3 name="size">
           <X>19.570389</X>
           <Y>8</Y>
           <Z>13.088074</Z>
         </Vector3>
-        <int64 name="SourceAssetId">-1</int64>
-        <BinaryString name="Tags"></BinaryString>
-        <float name="TopParamA">-0.5</float>
-        <float name="TopParamB">0.5</float>
-        <token name="TopSurface">3</token>
-        <token name="TopSurfaceInput">0</token>
         <float name="Transparency">1</float>
-        <Vector3 name="Velocity">
-          <X>0</X>
-          <Y>0</Y>
-          <Z>0</Z>
-        </Vector3>
       </Properties>
     </Item>
   </Item>

@@ -1,8 +1,9 @@
 <roblox version="4">
-  <Item class="Model" referent="0">
+  <Item class="Part" referent="0">
     <Properties>
       <string name="Name">Orbe_Endurance</string>
-      <CoordinateFrame name="WorldPivot">
+      <bool name="Anchored">true</bool>
+      <CoordinateFrame name="CFrame">
         <X>0</X>
         <Y>0</Y>
         <Z>0</Z>
@@ -16,6 +17,15 @@
         <R21>0</R21>
         <R22>1</R22>
       </CoordinateFrame>
+      <bool name="CanCollide">false</bool>
+      <Color3uint8 name="Color3uint8">7918200</Color3uint8>
+      <token name="Material">288</token>
+      <token name="shape">0</token>
+      <Vector3 name="size">
+        <X>1.4</X>
+        <Y>1.4</Y>
+        <Z>1.4</Z>
+      </Vector3>
     </Properties>
   </Item>
 </roblox>
