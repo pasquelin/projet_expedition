@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# PROJET EXPEDITION — DÉVELOPPEMENT LIVE (une seule place, tout visible, zéro build manuel).
+#
+# Lance en tâche de fond, ensemble :
+#   1. rojo sourcemap --watch  -> maintient sourcemap.json (topologie DataModel) à jour.
+#   2. darklua process --watch -> reconvertit les requires @Shared en requires par instance
+#      (src/{shared,server,client} -> build/processed/*), automatiquement à chaque changement.
+#   3. rojo serve build.project.json -> LIVE-SYNC vers Studio (scripts convertis + assets éditables).
+#
+# UTILISATION :
+#   ./tools/dev            (ou : bash tools/dev)
+#   puis dans Studio : plugin Rojo -> « Connect ». Tout apparaît dans l'Explorer, mis à jour EN DIRECT.
+#   Plus besoin de « lune run tools/build » ni de fermer/rouvrir un .rbxl.
+#
+# NB (sens de synchro) : Rojo pousse FICHIERS -> Studio. Si tu édites un asset à la souris dans Studio,
+# fais « clic droit -> Save to File » pour le persister (voir README § « Éditer une carte »).
+#
+# Ctrl-C arrête TOUT (sourcemap, darklua, serve).
+set -euo pipefail
+export PATH="$HOME/.rokit/bin:$PATH"
+cd "$(dirname "$0")/.."
+
+SOURCEMAP="sourcemap.json"
+PROJECT="default.project.json"     # topologie canonique (source de la sourcemap)
+SERVE="build.project.json"         # arbre servi : build/processed/* (scripts convertis) + assets/
+PROCESSED="build/processed"
+
+# darklua ne nettoie pas sa sortie : on repart propre (sinon un fichier renommé/supprimé reste en double).
+rm -rf "$PROCESSED"
+
+echo "▶ préparation initiale (sourcemap + conversion darklua)…"
+rojo sourcemap "$PROJECT" --output "$SOURCEMAP"
+darklua process src/shared "$PROCESSED/shared"
+darklua process src/server "$PROCESSED/server"
+darklua process src/client "$PROCESSED/client"
+
+echo ""
+echo "▶ live-sync démarré. Dans Studio : plugin Rojo -> « Connect ». (Ctrl-C pour tout arrêter.)"
+echo ""
+
+# Arrête tous les enfants (watchers + serve) à la sortie / Ctrl-C.
+trap 'kill 0' EXIT
+
+rojo sourcemap "$PROJECT" --watch --output "$SOURCEMAP" &
+darklua process --watch src/shared "$PROCESSED/shared" &
+darklua process --watch src/server "$PROCESSED/server" &
+darklua process --watch src/client "$PROCESSED/client" &
+rojo serve "$SERVE" &
+
+wait

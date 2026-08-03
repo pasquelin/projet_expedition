@@ -65,10 +65,13 @@ prompts) est appliquée **en code au chargement, PAR NOM** — jamais figée dan
 en binaire). Contrat = **noms + tags**.
 - **Carte** : `MapLoader` (clone + couture). **Props** : `assets/models/` (Model_Caisse, Model_Statue,
   Orbe_Vitesse, Orbe_Endurance) + `MapProps`. **UI** : `assets/ui/` + `UiTemplate`.
-- **Place d'atelier** : `rojo build atelier.project.json --output atelier.rbxl` (gitignoré) monte map +
-  props + UI dans un seul place → éditer → « Save to File » → `lune run tools/build`.
-- **Guide** : `README.md` § « Éditer une carte » (cycle + **catalogue des noms de couture** — à tenir à
-  jour à chaque nouvel objet). Entrée serveur renommée **`Main.server.luau`** (ex-`Bootstrap`).
+- **Développement LIVE (`./tools/dev`, 2026-08-03)** : remplace le place d'atelier ET le build/reopen
+  manuel. `rojo sourcemap --watch` + `darklua process --watch` + `rojo serve build.project.json` → **une
+  seule place** ouverte une fois (Studio → plugin Rojo → **Connect**), **tout visible** (cartes/UI/props/
+  scripts) et **live-synced**. Édition asset → « Save to File » pour persister (synchro fichiers → Studio).
+  **`atelier.project.json`/`atelier.rbxl` SUPPRIMÉS.** `lune run tools/build` = CI + publication uniquement.
+- **Guide** : `README.md` § « Développement live » + « Éditer une carte » (cycle + **catalogue des noms de
+  couture** — à tenir à jour à chaque nouvel objet). Entrée serveur = **`Main.server.luau`**.
 
 ## 2. Ce qui RESTE
 
@@ -168,11 +171,10 @@ build. Config livrée :
 
 ```bash
 export PATH="$HOME/.rokit/bin:$PATH"     # si outils introuvables
+./tools/dev                              # DÉV LIVE (défaut) : watch sourcemap+darklua + rojo serve -> Studio « Connect »
 lune run tools/ci                        # qualité + build (doit finir « ✓ CI verte »)
 lune run src/atelier/cli/harness -- 10000
-lune run tools/build                     # build jouable darklua -> build/ProjetExpedition.rbxl (Studio + Play)
-rojo build atelier.project.json --output atelier.rbxl   # place d'atelier : éditer maps/props/UI (souris)
-rojo serve default.project.json          # live-sync (localhost:34872) — NB : @Shared non résolu en live-sync
+lune run tools/build                     # build one-shot -> build/ProjetExpedition.rbxl (CI + publication seulement)
 ```
 
 ## 6. Prompt de continuation (à coller dans la nouvelle session)
@@ -196,11 +198,11 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > → kits/réanimation `R-GD-16/17/48/74` → mort, Danger → effondrement → score ; caméra Roblox native, menu
 > unique). **Architecture « assets éditables » `R-RBX-15`** (CORE v2.2) : carte (`assets/maps/`, chargée
 > par `Models/MapLoader` ; l'ancien `TrainingMap` builder est **SUPPRIMÉ**), props (`assets/models/` +
-> `MapProps`), UI (`assets/ui/` + `UiTemplate`) — **tout éditable à la souris** ; **place d'atelier**
-> (`rojo build atelier.project.json --output atelier.rbxl`) ; guide `README.md` (catalogue des noms de
-> couture). Entrée serveur = `Main.server.luau`. Toolchain **rokit**
-> (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci` (inclut le build), **frktest** (pas
-> jest-lua), **selene** par zone pure (`deny`).
+> `MapProps`), UI (`assets/ui/` + `UiTemplate`) — **tout éditable à la souris**. **Workflow = DÉV LIVE
+> `./tools/dev`** (une place, tout visible, live-sync ; Studio → Rojo → Connect ; l'atelier et le build/
+> reopen manuels sont SUPPRIMÉS) ; guide `README.md` (catalogue des noms de couture). Entrée serveur =
+> `Main.server.luau`. Toolchain **rokit** (`export PATH="$HOME/.rokit/bin:$PATH"`), `lune run tools/ci`
+> (inclut le build), **frktest** (pas jest-lua), **selene** par zone pure (`deny`).
 >
 > **🎯 OBJECTIF DE LA SESSION : le MODE « JOUER » (le vrai jeu).** Le plus gros bloc. Boucle
 > `PREPARATION (camp) → EXPEDITION → COLLAPSE → SCORING` sur une **vraie carte DISTINCTE du bac à sable**
@@ -216,11 +218,12 @@ rojo serve default.project.json          # live-sync (localhost:34872) — NB : 
 > **squelette de boucle de phases + carte minimale à la main + bouton « Jouer »**, avant d'empiler
 > mécanismes / spectateur / validateur. Le propriétaire tranche les priorités.
 >
-> **Pièges** : `darklua` n'efface pas sa sortie → le build nettoie `build/processed` (rebuild après tout
-> rename/delete) ; Studio ne recharge pas un `.rbxl` ouvert (fermer/rouvrir) ; live-sync `rojo serve` ne
-> résout PAS `@Shared` (passer par `lune run tools/build`) ; **le visuel vit en assets `.rbxmx` — ne le
-> reconstruis PAS en code** (`R-RBX-15` ; métadonnées appliquées PAR NOM au chargement, cf. `MapLoader`/
-> `MapProps`/`UiTemplate`) ; `InventoryService` (sac) supprimé en v2.1.
+> **Pièges** : le **DÉV LIVE `./tools/dev`** résout `@Shared` via `darklua --watch` (le live-sync sert
+> `build/processed`, pas `src` directement) — Rojo synchronise **fichiers → Studio** (édition souris d'un
+> asset → « Save to File » pour persister) ; `darklua` n'efface pas sa sortie → `tools/dev` nettoie
+> `build/processed` au démarrage (relance-le après un rename/delete de module) ; **le visuel vit en assets
+> `.rbxmx` — ne le reconstruis PAS en code** (`R-RBX-15` ; métadonnées appliquées PAR NOM au chargement,
+> cf. `MapLoader`/`MapProps`/`UiTemplate`) ; `InventoryService` (sac) supprimé en v2.1.
 >
 > **Respecte** : commits par tâche, `--!strict`, autorité serveur, cœurs purs testés / runtime en requires
 > instance, `lune run tools/ci` **vert** avant chaque commit, citer les identifiants du CORE. Le

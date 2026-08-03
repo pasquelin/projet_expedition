@@ -21,26 +21,30 @@ assets/                VISUEL éditable            src/                  LOGIQUE
 
 ---
 
-## ✏️ Éditer une carte
+## 🔴 Développement live (une seule place, tout visible, zéro build manuel)
 
-### Le cycle
-
-1. **Ouvre** la carte dans Studio — le plus simple : le **place d'atelier** (voir plus bas), qui monte
-   déjà `assets/maps/` et `assets/models/` dans le Workspace. Sinon : place vierge → clic droit sur
-   `Workspace` → **« Insert from File… »** → `assets/maps/Entrainement.rbxmx`.
-2. **Édite** à la souris (déplace des murs, ajoute/duplique des objets, change des couleurs…).
-3. **Réexporte** : clic droit sur le model de la carte → **« Save to File… »** → **écrase**
-   `assets/maps/Entrainement.rbxmx`.
-4. **Reconstruis** : `lune run tools/build`, puis **ferme/rouvre** `build/ProjetExpedition.rbxl` (Studio
-   ne recharge pas un `.rbxl` ouvert) → Play.
-
-### Le place d'atelier
+Une **seule commande**, une **seule place** ouverte **une seule fois** — tout apparaît dans l'Explorer et
+se met à jour **en direct** (plus de `lune run tools/build`, plus de fermer/rouvrir un `.rbxl`).
 
 ```bash
-rojo build atelier.project.json --output atelier.rbxl   # génère le place d'édition (gitignoré)
+./tools/dev        # (ou : bash tools/dev)
 ```
-Ouvre `atelier.rbxl` : la carte et la palette de props sont déjà dans le Workspace, prêtes à éditer.
-Après tes modifs → « Save to File » sur la carte → `lune run tools/build` pour tester dans le jeu.
+Puis dans Studio : plugin **Rojo → « Connect »**. Tu vois alors, live-synced :
+- **toutes les cartes** côte à côte (`ReplicatedStorage.Assets.Maps` : `Entrainement`, `Jouer`, + toute
+  carte générée), **l'UI** (`Assets.UI`), **les props** (`Assets.Models`), **et tous les scripts**.
+- Toute création/modif de fichier (asset ou script) apparaît **immédiatement**, sans rien fermer.
+
+`tools/dev` lance en tâche de fond : `rojo sourcemap --watch` + `darklua process --watch` (conversion
+automatique des requires `@Shared`, tu n'y touches jamais) + `rojo serve build.project.json`. **Ctrl-C**
+arrête tout. (`lune run tools/build` ne sert plus qu'à la CI et à la publication — jamais à la main.)
+
+### ✏️ Éditer une carte (dans la place live)
+
+1. **Édite** à la souris (déplace des murs, ajoute/duplique des objets, change des couleurs…).
+2. **Persiste** : clic droit sur le model de la carte → **« Save to File… »** → **écrase** le
+   `.rbxmx` correspondant (ex. `assets/maps/Entrainement.rbxmx`). Rojo synchronise **fichiers → Studio**,
+   donc une édition faite à la souris n'est enregistrée que par « Save to File ».
+3. C'est tout : le fichier changé se re-synchronise, la logique se rebranche par les noms (ci-dessous).
 
 ### 📛 Catalogue des objets — la couture (à respecter)
 
