@@ -9,16 +9,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 utilise les chemins avec `projet_expedition`). Dépôt git local.
 
 Le projet a **dépassé la phase de conception** : il y a maintenant une base de code réelle (toolchain,
-validateur complet, gameplay v2.1 câblé). Trois strates de vérité, dans cet ordre :
+gameplay câblé). Deux documents de vérité, dans cet ordre :
 
-1. **`docs/EXPEDITION_CORE.md`** — la **source de vérité de DESIGN** (v2.0). Toute décision qui la
-   contredit est invalide tant qu'elle n'est pas amendée. Système d'identifiants stables
-   (`R-GD`, `R-EN`, `INV`, `VC`, `D`, `R-AT`, `R-MOD`, `R-RBX`, `R-CO`, `RC`…) — les citer en commentaire.
-2. **`docs/superpowers/specs/`** — 8 specs d'exécution + `AMENDEMENTS-CORE-proposes.md`.
-3. **`docs/superpowers/plans/`** — 9 plans d'implémentation (dont le **plan maître**).
+1. **`docs/EXPEDITION_CORE.md`** — la **source de vérité de DESIGN** (« Ligne de conduite »). Toute
+   décision qui la contredit est invalide tant qu'elle n'est pas amendée. Contient la **grille** à
+   passer avant tout ajout + une **roadmap à cocher** (PARTIE IV).
+2. **`docs/ETAT-ET-SUITE.md`** — l'**état courant** (léger, écrasé à chaque session) : focus du moment,
+   workflow, règles absolues, pièges Lune/Rojo.
 
-> **Avant de continuer le dev, lire `docs/superpowers/ETAT-ET-SUITE.md`** : l'état exact (fait /
-> reste), les décisions/déviations, et les prochaines étapes.
+> **Avant de continuer le dev, lire ces deux fichiers.** L'ancien `docs/superpowers/` (specs/plans de
+> la vision procédural/atelier/modèle d'états) a été **supprimé** — obsolète ; historique dans git.
 
 ## Commandes
 
