@@ -28,6 +28,20 @@
 			},
 			"$ignoreUnknownInstances": true,
 			"Maps": { "$path": "assets/maps" }
+		},
+		"Lighting": {
+			"$properties": {
+				"Ambient": [0.2745098, 0.2745098, 0.2745098],
+				"OutdoorAmbient": [0.2745098, 0.2745098, 0.2745098],
+				"Brightness": 3,
+				"FogColor": [0.7529412, 0.7529412, 0.7529412],
+				"FogEnd": 100000
+			},
+			"Atmosphere": { "$path": "assets/lighting/Atmosphere.rbxm" },
+			"Bloom": { "$path": "assets/lighting/Bloom.rbxm" },
+			"ColorCorrection": { "$path": "assets/lighting/ColorCorrection.rbxm" },
+			"DepthOfField": { "$path": "assets/lighting/DepthOfField.rbxm" },
+			"SunRays": { "$path": "assets/lighting/SunRays.rbxm" }
 		}
 	}
 }

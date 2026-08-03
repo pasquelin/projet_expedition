@@ -92,10 +92,34 @@ une information, ni modifier une capacité de déplacement/portage/survie/endura
 **exclusivement cosmétique, honorifique ou de collection**. Tout `⚠️ FRONTIÈRE` ci-dessus n'est admissible
 que dans ce cadre.
 
-## 5. Suite (hors de ce document)
+## 5. Nommage final (interne ↔ thème affiché)
 
-- Choisir le **sous-ensemble de zones** qui deviennent des cartes d'expédition V1 et leur **nom** (coller à
-  notre système `Workspace.Maps.<Map>`).
-- **Extraire** `Workspace.Map` (zone par zone) en assets `.rbxmx` éditables, montés par Rojo.
-- Re-brancher `PortalService` + le plan « boucle Jouer/hub » sur ces zones.
-- Adapter le CORE §7 (thème unique → le monde en offre plusieurs, pré-achetés : à trancher vs `R-GD-25`/`D-06`).
+Extraction faite en `.rbxm` binaire (`assets/maps/`, montés `Workspace.Maps`). Nom interne = fichier ;
+le thème affiché (portail) sera piloté par une table de code (`Declarations`, à créer à l'étape code).
+
+| Interne | Zone du pack | Thème affiché | | Interne | Zone du pack | Thème affiché |
+|---|---|---|---|---|---|---|
+| `Hub` | Spawn_Zone | Hub | | `Map06` | Heaven_Zone | Heaven |
+| `Entrainement` | Tiki Island_Zone | Entraînement | | `Map07` | Magic_Zone | Magic |
+| `Map01` | Ancient Ruins_Zone | Ancient Ruins | | `Map08` | Samurai Land_Zone | Samurai Land |
+| `Map02` | Corrupted Volcano_Zone | Corrupted Volcano | | `Map09` | Spooky_Zone | Spooky |
+| `Map03` | Cyber City_Zone | Cyber City | | `Map10` | Jungle_Zone | Jungle |
+| `Map04` | Galactic Paradise_Zone | Galactic Paradise | | `Map11` | Island_Zone | Island |
+| `Map05` | AlienTech_Zone | AlienTech | | `Map12` | Secret World_Zone | Secret World |
+
+## 6. Arborescence (état après nettoyage)
+
+```
+assets/maps/    → Workspace.Maps : Hub, Entrainement, Map01..Map12  (14 .rbxm ; UN seul dossier)
+assets/lighting/→ Lighting (service) : Atmosphere, Bloom, ColorCorrection, DepthOfField, SunRays
+                  + réglages du pack ($properties : Ambient .27, Brightness 3, FogEnd 100000)
+```
+Anciennes maps (`Launch/Jouer/Score`) supprimées ; contenu de jeu d'`Entrainement` (greybox v2.1) préservé
+dans l'historique git pour transplant futur dans la zone Tiki.
+
+## 7. Suite (hors de ce document)
+
+- **Studio** : supprimer le `Workspace.Map` importé (doublon) + reconnecter Rojo → arbo propre.
+- Table `Declarations` interne→thème + re-brancher `PortalService`/navigation + plan « boucle Jouer/hub » sur ces zones.
+- Placer le contenu de jeu dans `Entrainement` (Tiki) puis les autres zones.
+- Adapter le CORE §7 (thème unique → monde multi-thèmes pré-acheté : à trancher vs `R-GD-25`/`D-06`).
