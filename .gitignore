@@ -10,10 +10,13 @@
 /ServerPackages/
 /DevPackages/
 
-# --- Build artifacts ---
-/build/
+# --- Build artifacts (généré : scripts darklua-convertis + .rbxl ; dossier CACHÉ) ---
+/.build/
 /atelier.rbxl
 *.rbxm
+
+# --- Superpowers (scratch d'orchestration : ledgers/reviews, non versionné) ---
+/.superpowers/
 
 # --- Lune / misc ---
 .DS_Store

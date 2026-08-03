@@ -3,7 +3,7 @@
 	"tree": {
 		"$className": "DataModel",
 		"ReplicatedStorage": {
-			"Shared": { "$path": "build/processed/shared" },
+			"Shared": { "$path": ".build/processed/shared" },
 			"Assets": {
 				"$className": "Folder",
 				"Models": { "$path": "assets/models" },
@@ -11,11 +11,11 @@
 			}
 		},
 		"ServerScriptService": {
-			"Server": { "$path": "build/processed/server" }
+			"Server": { "$path": ".build/processed/server" }
 		},
 		"StarterPlayer": {
 			"StarterPlayerScripts": {
-				"Client": { "$path": "build/processed/client" }
+				"Client": { "$path": ".build/processed/client" }
 			}
 		},
 		"Workspace": {

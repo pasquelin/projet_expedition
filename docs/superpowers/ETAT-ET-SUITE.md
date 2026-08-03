@@ -7,7 +7,7 @@
 
 ### Fondations ✅
 - Toolchain **rokit** : rojo, lune, wally, stylua, selene, luau-lsp.
-- **Rojo** (`default.project.json`) → build `build/ProjetExpedition.rbxl`.
+- **Rojo** (`default.project.json`) → build `.build/ProjetExpedition.rbxl`.
 - **selene** avec std pures par zone (`expedition-pure.yml` + `selene.pure.toml`, lint `deny`),
   appliquées via `--config` dans `tools/ci.luau` (liste `PURE_ZONES`). Garde-fou fail-closed :
   toute zone pure absente de l'`exclude` racine fait échouer la CI.
@@ -142,8 +142,8 @@ en binaire). Contrat = **noms + tags**.
 | Dossier | renommé `PROJET EXPEDITION` → `projet_expedition`. `main.rbxl` supprimé (récupérable git `af923ae`). |
 | **Pivot gameplay v2.1** | Décidé par le propriétaire au playtest, **consigné DIRECTEMENT dans le CORE** (v2.1, Annexe G — le propriétaire veut la bible à jour, les specs sont jetables). Portage universel (plus de sac, `InventoryService` supprimé), barres Vitesse/Endurance, consommables au contact, dépôt par zone. |
 | **Caméra** | Caméra Roblox **NATIVE** (le custom `CameraController`/`Settings` a été **supprimé** — le propriétaire l'a exigé). Invert-Y/sensibilité = réglages Roblox natifs (Échap). Menu = **un seul** (« Entraînement ») ; pas de 2ᵉ menu par-dessus le launcher. |
-| **⚠️ Bug build (corrigé)** | `darklua process` **n'efface pas sa sortie** → après un `git rm`/`git mv`, les vieux fichiers restaient dans `build/processed` et étaient **buildés en doublon** (ancien menu + ancienne caméra tournaient en parallèle !). `tools/build.luau` **supprime maintenant `build/processed` avant chaque build**. Toujours rebuild après un rename/delete. |
-| **Studio ne recharge pas** | Studio ne recharge PAS un `.rbxl` déjà ouvert : **fermer et rouvrir** `build/ProjetExpedition.rbxl` après chaque `lune run tools/build`. |
+| **⚠️ Bug build (corrigé)** | `darklua process` **n'efface pas sa sortie** → après un `git rm`/`git mv`, les vieux fichiers restaient dans `.build/processed` et étaient **buildés en doublon** (ancien menu + ancienne caméra tournaient en parallèle !). `tools/build.luau` **supprime maintenant `.build/processed` avant chaque build**. Toujours rebuild après un rename/delete. |
+| **Studio ne recharge pas** | Studio ne recharge PAS un `.rbxl` déjà ouvert : **fermer et rouvrir** `.build/ProjetExpedition.rbxl` après chaque `lune run tools/build`. |
 | **⛔ ZÉRO duplication** | Interdiction FORMELLE (exigée par le propriétaire), inscrite dans `CLAUDE.md` § Conventions. Une règle/valeur/algo a UNE source (Core/, Declarations/, helper). Factoriser tout de suite ; `/simplify` traque le résiduel. |
 | **Nommage** | Suffixe `P0` PURGÉ (couplé à l'étape du plan, trompeur v2.1). Enums centralisés : clés d'attributs → `Declarations/CharacterAttributes` ; valeurs → `Declarations/CarryKind`/`ResourceKind` (même classe de bug qu'une faute de frappe silencieuse). |
 | **Assets éditables (`R-RBX-15`, CORE v2.2)** | Visuel (carte/props/UI) en `.rbxmx` éditables Studio (`assets/`), logique appliquée PAR NOM au chargement (`MapLoader`/`MapProps`/`UiTemplate`) ; jamais figée dans l'asset (binaire). Catalogue des noms = `README.md` (à tenir à jour). **Tableaux de score physiques** (SurfaceGui) + **split `Main`→Launcher/Preparation/Scoring** : différés au **mode « Jouer »** (le bac à sable n'a pas de vraies phases → modules vides prématurés). |
@@ -163,7 +163,7 @@ build. Config livrée :
    (`Shared`→`./src/shared`, `Server`, `Client`, `DevPackages`, `Packages`, `Tests`), `target` =
    `roblox` + `rojo_sourcemap: ./sourcemap.json`. (Règle unique ⇒ pas de minification, code lisible en Studio.)
 3. **`tools/build.luau`** (aussi appelé par `tools/ci.luau`, étape 4) : `rojo sourcemap
-   default.project.json` → `darklua process src/{shared,server,client}` → `build/processed/*` →
+   default.project.json` → `darklua process src/{shared,server,client}` → `.build/processed/*` →
    `rojo build build.project.json`. `src/atelier` **n'est pas traité** (requires `@lune` non mappables)
    ni dans l'arbre de build. Vérifié machine : `@Shared/Types/P0Types` →
    `require(script.Parent.Parent:FindFirstChild('Types'):FindFirstChild('P0Types'))`.
@@ -177,7 +177,7 @@ export PATH="$HOME/.rokit/bin:$PATH"     # si outils introuvables
 ./tools/dev                              # DÉV LIVE (défaut) : watch sourcemap+darklua + rojo serve -> Studio « Connect »
 lune run tools/ci                        # qualité + build (doit finir « ✓ CI verte »)
 lune run src/atelier/cli/harness -- 10000
-lune run tools/build                     # build one-shot -> build/ProjetExpedition.rbxl (CI + publication seulement)
+lune run tools/build                     # build one-shot -> .build/ProjetExpedition.rbxl (CI + publication seulement)
 ```
 
 ## 6. Prompt de continuation (à coller dans la nouvelle session)
@@ -222,9 +222,9 @@ lune run tools/build                     # build one-shot -> build/ProjetExpedit
 > mécanismes / spectateur / validateur. Le propriétaire tranche les priorités.
 >
 > **Pièges** : le **DÉV LIVE `./tools/dev`** résout `@Shared` via `darklua --watch` (le live-sync sert
-> `build/processed`, pas `src` directement) — Rojo synchronise **fichiers → Studio** (édition souris d'un
+> `.build/processed`, pas `src` directement) — Rojo synchronise **fichiers → Studio** (édition souris d'un
 > asset → « Save to File » pour persister) ; `darklua` n'efface pas sa sortie → `tools/dev` nettoie
-> `build/processed` au démarrage (relance-le après un rename/delete de module) ; **le visuel vit en assets
+> `.build/processed` au démarrage (relance-le après un rename/delete de module) ; **le visuel vit en assets
 > `.rbxmx` — ne le reconstruis PAS en code** (`R-RBX-15` ; métadonnées appliquées PAR NOM au chargement,
 > cf. `MapLoader`/`MapProps`/`UiTemplate`) ; `InventoryService` (sac) supprimé en v2.1.
 >

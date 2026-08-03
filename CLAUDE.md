@@ -33,7 +33,7 @@ ne sont pas trouvés : ouvrir un nouveau terminal, ou `export PATH="$HOME/.rokit
 | `lune run tools/run-tests` | tests seuls (frktest sous Lune) |
 | `lune run src/atelier/cli/harness -- 10000` | harnais validateur (10 000 seeds, 0 violation) |
 | `./tools/dev` | **DÉV LIVE** (le workflow par défaut) : `rojo sourcemap --watch` + `darklua --watch` + `rojo serve build.project.json`. Une place, tout visible (cartes/UI/scripts), mise à jour en direct. Studio → plugin Rojo → **Connect**. Voir `README.md`. |
-| `lune run tools/build` | build jouable (pipeline darklua) → `build/ProjetExpedition.rbxl`. **Seulement pour la CI et la publication** — plus le loop de dev. |
+| `lune run tools/build` | build jouable (pipeline darklua) → `.build/ProjetExpedition.rbxl`. **Seulement pour la CI et la publication** — plus le loop de dev. |
 
 **Un bloc n'est « fini » que si `lune run tools/ci` est vert.** Toujours `stylua src/ tests/ tools/`
 avant la CI (un hook d'éditeur peut reformater — reformater puis relancer si `stylua --check` échoue).
@@ -42,7 +42,7 @@ avant la CI (un hook d'éditeur peut reformater — reformater puis relancer si 
 
 **Workflow par défaut = DÉV LIVE** : `./tools/dev` (une fois) puis dans Studio → plugin Rojo → **Connect**
 → **Play**. Tout est visible et **live-synced** (aucun `lune run tools/build`, aucun fermer/rouvrir). Le
-live-sync sert `build/processed` (scripts darklua-convertis, requires `@Shared` résolus) + `assets/`
+live-sync sert `.build/processed` (scripts darklua-convertis, requires `@Shared` résolus) + `assets/`
 (cartes/UI/props éditables). Édition asset à la souris → **clic droit → « Save to File »** pour persister
 (Rojo synchronise fichiers → Studio, pas l'inverse). Menu unique **« Entraînement »** / bouton **« Jouer »**
 actif ; caméra **Roblox native** ; **M** rouvre le menu. Contrôles : porter = prompt maintenu, lâcher =
@@ -102,7 +102,7 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 > **`darklua` configuré** (`.darklua.json`, `seaofvoices/darklua` dans rokit). Le pipeline
 > `lune run tools/build` (aussi appelé par la CI) fait `rojo sourcemap` → `darklua process`
 > (`convert_require` path→roblox : `@Shared/...` → `require(script.Parent...:FindFirstChild(...))`) →
-> `rojo build build.project.json` (arbre = `build/processed/`). Le runtime peut donc `require` les
+> `rojo build build.project.json` (arbre = `.build/processed/`). Le runtime peut donc `require` les
 > cœurs purs à alias `@Shared`. Les requires par instance déjà présents ne sont pas touchés.
 
 ## Conventions & garde-fous

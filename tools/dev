@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 SOURCEMAP="sourcemap.json"
 PROJECT="default.project.json"     # topologie canonique (source de la sourcemap)
 SERVE="build.project.json"         # arbre servi : build/processed/* (scripts convertis) + assets/
-PROCESSED="build/processed"
+PROCESSED=".build/processed"
 
 # darklua ne nettoie pas sa sortie : on repart propre (sinon un fichier renommé/supprimé reste en double).
 rm -rf "$PROCESSED"

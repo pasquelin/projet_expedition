@@ -1,11 +1,11 @@
 --!strict
 -- PROJET EXPEDITION — build jouable (ETAT-ET-SUITE §4). Chaîne le pipeline darklua :
 --   1. rojo sourcemap default.project.json -> sourcemap.json (topologie DataModel canonique).
---   2. darklua process src/{shared,server,client} -> build/processed/* : convertit les requires par
+--   2. darklua process src/{shared,server,client} -> .build/processed/* : convertit les requires par
 --      alias `@Shared/...` (résolus hors Roblox par .luaurc) en requires par instance résolvables au
 --      runtime, via convert_require path->roblox + rojo_sourcemap (.darklua.json). Les requires par
 --      instance déjà présents dans le runtime ne sont pas touchés (seuls les requires-chaîne le sont).
---   3. rojo build build.project.json -> build/ProjetExpedition.rbxl (arbre identique à default).
+--   3. rojo build build.project.json -> .build/ProjetExpedition.rbxl (arbre identique à default).
 -- src/atelier n'est PAS traité (requires @lune non mappables sur des instances Roblox) et n'est pas
 -- dans l'arbre de build. Lancer : lune run tools/build
 local process = require("@lune/process")
@@ -13,13 +13,13 @@ local stdio = require("@lune/stdio")
 local fs = require("@lune/fs")
 
 local SOURCEMAP = "sourcemap.json"
-local OUT_PLACE = "build/ProjetExpedition.rbxl"
-local PROCESSED = "build/processed"
+local OUT_PLACE = ".build/ProjetExpedition.rbxl"
+local PROCESSED = ".build/processed"
 -- Zones du runtime consommées par la place jouable (mirroir de default.project.json / build.project.json).
 local ZONES = {
-	{ src = "src/shared", out = "build/processed/shared" },
-	{ src = "src/server", out = "build/processed/server" },
-	{ src = "src/client", out = "build/processed/client" },
+	{ src = "src/shared", out = ".build/processed/shared" },
+	{ src = "src/server", out = ".build/processed/server" },
+	{ src = "src/client", out = ".build/processed/client" },
 }
 
 local function run(label: string, program: string, args: { string })
