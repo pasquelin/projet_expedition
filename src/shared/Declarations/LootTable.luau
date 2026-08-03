@@ -8,5 +8,6 @@ return {
 	gem = { class = "LIGHT", weight = 12, value = 300 },
 	vase = { class = "MEDIUM", weight = 30, value = 700 },
 	statue = { class = "HEAVY", weight = 120, value = 5000 }, -- mécanique signature (§57)
+	chest_large = { class = "HEAVY", weight = 100, value = 4000 }, -- gros coffre (taille Large) [À CALIBRER]
 	relic = { class = "RELIC", weight = 20, value = 3000 },
 }
