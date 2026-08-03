@@ -1,12 +1,12 @@
 --!strict
--- PROJET EXPEDITION — HubPortals : rend les portails du Hub FONCTIONNELS et PARAMÉTRABLES, sans rien
--- détruire (déco/couleurs du pack intactes — R-RBX-15 : le visuel reste dans l'asset). Le paramètre vit
+-- PROJET EXPEDITION — HubPortals : rend les portails du Hub FONCTIONNELS, sans rien détruire (le VISUEL —
+-- déco, couleurs, titre, sous-titre Rebirths masqué — est baké dans l'asset, R-RBX-15). Le paramètre vit
 -- sur le Model du portail, en ATTRIBUT :
 --   `Portal`      (string, OBLIGATOIRE) = carte de destination (ex. "Map08", "Entrainement") ;
 --   `PortalColor` (Color3, optionnel)   = couleur de l'effet (défaut : couleur de la carte, MapCatalog).
--- Pour CHAQUE Model du Hub portant l'attribut `Portal`, on ajoute : marcher sur son `Ground` → effet de
--- particules → téléport (PortalService) ; un label = nom du portail ; et on masque le texte « Rebirths ».
--- Ajouter un portail = poser l'attribut `Portal` sur un Model (aucun code à toucher). Autorité serveur.
+-- Pour CHAQUE Model du Hub portant l'attribut `Portal`, on ajoute UNIQUEMENT le comportement : marcher sur
+-- son `Ground` → effet de particules → téléport (PortalService). Ajouter un portail = poser l'attribut
+-- `Portal` sur un Model (aucun code à toucher). Autorité serveur (R-GD-19). Runtime : require par instance.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,41 +29,6 @@ local function colorFor(dest: string): Color3
 		end
 	end
 	return Color3.new(1, 1, 1)
-end
-
--- Masque le texte « Rebirths » du pack (hors-thème) sans supprimer la géométrie.
-local function hidePackText(model: Instance)
-	local text = model:FindFirstChild("Text", true)
-	if not text then
-		return
-	end
-	for _, g in ipairs(text:GetDescendants()) do
-		if g:IsA("BillboardGui") or g:IsA("SurfaceGui") then
-			g.Enabled = false
-		end
-	end
-end
-
--- Label flottant au-dessus du portail (ancré sur le Ground, haut).
-local function addLabel(ground: BasePart, text: string)
-	if ground:FindFirstChild("PortalThemeLabel") then
-		return
-	end
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "PortalThemeLabel"
-	billboard.Size = UDim2.fromOffset(240, 56)
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, 16, 0)
-	billboard.AlwaysOnTop = true
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Text = text
-	label.Parent = billboard
-	billboard.Parent = ground
 end
 
 -- Bouffée de particules à la couleur de la zone, sur le Ground.
@@ -135,8 +100,6 @@ function HubPortals.setup()
 		if typeof(color) ~= "Color3" then
 			color = colorFor(dest)
 		end
-		hidePackText(model)
-		addLabel(ground, model.Name)
 		wireTouch(ground, dest, color :: Color3)
 		count += 1
 	end
