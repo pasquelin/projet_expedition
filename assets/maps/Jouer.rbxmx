@@ -10,7 +10,7 @@
 		<Item class="Part" referent="RBXjouercampfloor">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>250</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">CampFloor</string>
 				<Vector3 name="size"><X>60</X><Y>2</Y><Z>60</Z></Vector3>
 			</Properties>
@@ -18,7 +18,7 @@
 		<Item class="SpawnLocation" referent="RBXjouerspawn">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>250</X><Y>1.5</Y><Z>10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<bool name="Enabled">true</bool>
 				<string name="Name">SpawnCamp</string>
 				<bool name="Neutral">true</bool>
@@ -28,7 +28,7 @@
 		<Item class="Part" referent="RBXjouerstartpad">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>250</X><Y>1.5</Y><Z>-22</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">StartPad</string>
 				<Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3>
 			</Properties>
@@ -36,7 +36,7 @@
 		<Item class="Part" referent="RBXjouerdeposit">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>-16</X><Y>1.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>234</X><Y>1.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">DepositPad</string>
 				<Vector3 name="size"><X>8</X><Y>0.5</Y><Z>8</Z></Vector3>
 			</Properties>
@@ -44,7 +44,7 @@
 		<Item class="Part" referent="RBXjouerextract">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>16</X><Y>1.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>266</X><Y>1.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">ExtractPad</string>
 				<Vector3 name="size"><X>8</X><Y>0.5</Y><Z>8</Z></Vector3>
 			</Properties>
@@ -52,7 +52,7 @@
 		<Item class="Part" referent="RBXjouercorridor">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>-52</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>250</X><Y>0</Y><Z>-52</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Corridor</string>
 				<Vector3 name="size"><X>12</X><Y>2</Y><Z>48</Z></Vector3>
 			</Properties>
@@ -60,7 +60,7 @@
 		<Item class="Part" referent="RBXjouerroom">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>250</X><Y>0</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">RoomFloor</string>
 				<Vector3 name="size"><X>44</X><Y>2</Y><Z>40</Z></Vector3>
 			</Properties>
@@ -68,7 +68,7 @@
 		<Item class="Part" referent="RBXjouercoin">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>-8</X><Y>2</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>242</X><Y>2</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Loot_coin</string>
 				<Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
 			</Properties>
@@ -76,7 +76,7 @@
 		<Item class="Part" referent="RBXjouergem">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>2</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>250</X><Y>2</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Loot_gem</string>
 				<Vector3 name="size"><X>2</X><Y>2</Y><Z>2</Z></Vector3>
 			</Properties>
@@ -84,7 +84,7 @@
 		<Item class="Part" referent="RBXjouerstatue">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>12</X><Y>4.5</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>262</X><Y>4.5</Y><Z>-96</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Loot_statue</string>
 				<Vector3 name="size"><X>4</X><Y>7</Y><Z>4</Z></Vector3>
 			</Properties>

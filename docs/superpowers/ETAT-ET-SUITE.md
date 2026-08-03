@@ -99,8 +99,11 @@ en binaire). Contrat = **noms + tags**.
   (remote), la 1ʳᵉ sélection **verrouille** le mode (`server/Session.luau`) → charge la carte + démarre le
   régime. **Un mode par session** (rejoindre pour changer). Enum `Declarations/GameMode` (TRAINING/PLAY).
 - **Carte réelle** : `assets/maps/Jouer.rbxmx` (greybox éditable `R-RBX-15/R-AT-03` : camp `SpawnCamp` +
-  `StartPad` + `DepositPad`/`ExtractPad` + corridor + salle + statue `HEAVY`). `MapLoader.load` **paramétré**
-  `(parent, mapName, worldName)` ; couture `StartPad`→`StartPrompt` (`MapProps.applyStartPad`).
+  `StartPad` + `DepositPad`/`ExtractPad` + corridor + salle + statue `HEAVY`). **Les cartes vivent
+  désormais dans `Workspace.Maps`** (montées par Rojo, VISIBLES et éditables à la souris, côte à côte —
+  Jouer décalé de +250 X pour ne pas chevaucher Entraînement). `MapLoader.activate(mapName)` **active la
+  carte SUR PLACE** (couture par nom, plus de clone) ; spawn au camp actif via `RespawnLocation` ; les
+  autres cartes restent des décors inertes. Couture `StartPad`→`StartPrompt` (`MapProps.applyStartPad`).
 - **Boucle** : `PREPARATION → EXPEDITION` par **pad `StartPrompt` maintenu OU timer 30 s** (`server/PlayLoop.luau`,
   PLAY-only) ; Danger→`COLLAPSE`→`SCORING` (déjà câblé) ; **fin anticipée** quand tous résolus
   (`Core/MatchEndCore.isResolved/allResolved`, pur testé).

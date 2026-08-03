@@ -6,7 +6,6 @@
 -- différences de mode sont gérées par PlayLoop (PLAY-only, Task 7) et des gardes Session.isPlay().
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local GameMode = require(ReplicatedStorage.Shared.Declarations.GameMode)
@@ -54,40 +53,44 @@ local function startServices()
 	ElevatorController.start() -- ascenseur (T-03)
 end
 
--- Charge un personnage pour un joueur s'il n'en a pas (spawn au SpawnLocation de la carte).
-local function spawnPlayer(player: Player)
-	if not player.Character then
-		player:LoadCharacter()
-	end
-end
-
--- Verrouillage effectué : charge la carte du mode, démarre les services, gère le régime de spawn, puis
--- pilote LOADING -> PREPARATION. Appelé UNE seule fois (mode verrouillé).
+-- Verrouillage effectué : ACTIVE la carte du mode (déjà dans Workspace.Maps, visible/éditable), démarre
+-- les services, gère le régime de spawn (au camp de la carte active), puis pilote LOADING -> PREPARATION.
+-- Appelé UNE seule fois (mode verrouillé).
 local function beginSession(mode: string)
 	local isPlay = mode == GameMode.PLAY
 	MatchController.setPhase(GamePhase.LOADING)
 
-	if isPlay then
-		MapLoader.load(Workspace, "Jouer", "Play") -- vraie carte (R-AT-03)
-	else
-		MapLoader.load(Workspace, "Entrainement", "Training") -- banc de test
-	end
+	-- La carte vit déjà dans Workspace.Maps ; on active celle du mode (couture sur place). Les autres
+	-- cartes présentes restent des décors inertes à côté (jamais couturées).
+	local map = MapLoader.activate(if isPlay then "Jouer" else "Entrainement")
+	local activeSpawn = map:FindFirstChildWhichIsA("SpawnLocation", true) :: SpawnLocation?
 
-	startServices() -- APRÈS le chargement (DepositService lit les tags de la carte)
+	startServices() -- APRÈS l'activation (DepositService lit les tags de la carte active)
 
 	if isPlay then
 		PlayLoop.start() -- départ d'expédition (pad/timer) + fin de partie (PLAY-only, B-01)
 	end
 
-	-- Régime de spawn : TRAINING = respawn auto (banc de test) ; PLAY = spawn unique, no-respawn (R-GD-16).
+	-- Spawn AU camp de la carte active (pas une autre carte présente) via RespawnLocation. Régime :
+	-- TRAINING = respawn auto (banc de test) ; PLAY = spawn unique, no-respawn (R-GD-16).
 	Players.CharacterAutoLoads = not isPlay
+	local function spawnPlayer(player: Player)
+		if activeSpawn then
+			player.RespawnLocation = activeSpawn
+		end
+		if not player.Character then
+			player:LoadCharacter()
+		end
+	end
 	for _, player in ipairs(Players:GetPlayers()) do
 		spawnPlayer(player)
 	end
 	Players.PlayerAdded:Connect(function(player)
 		Net.event("Mode"):FireClient(player, { mode = mode })
 		if isPlay then
-			spawnPlayer(player) -- CharacterAutoLoads=false en PLAY : spawn explicite unique
+			spawnPlayer(player) -- no-respawn : spawn explicite unique au camp actif
+		elseif activeSpawn then
+			player.RespawnLocation = activeSpawn -- futurs joueurs TRAINING : bon camp (auto-load)
 		end
 	end)
 

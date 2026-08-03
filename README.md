@@ -14,7 +14,7 @@ couture — ni l'un ne casse l'autre.
 
 ```
 assets/                VISUEL éditable            src/                  LOGIQUE (code)
-├── maps/   → cartes (Entrainement…)    ←nom→    ├── shared/Models/MapLoader   charge + applique la couture
+├── maps/   → cartes (Workspace.Maps)   ←nom→    ├── shared/Models/MapLoader   active (sur place) + couture
 ├── models/ → prefabs de props                   ├── shared/Models/MapProps    (ré)applique par nom
 └── ui/     → écrans [à venir]                    └── server/*Service           lisent tags/attributs/prompts
 ```
@@ -30,9 +30,14 @@ se met à jour **en direct** (plus de `lune run tools/build`, plus de fermer/rou
 ./tools/dev        # (ou : bash tools/dev)
 ```
 Puis dans Studio : plugin **Rojo → « Connect »**. Tu vois alors, live-synced :
-- **toutes les cartes** côte à côte (`ReplicatedStorage.Assets.Maps` : `Entrainement`, `Jouer`, + toute
-  carte générée), **l'UI** (`Assets.UI`), **les props** (`Assets.Models`), **et tous les scripts**.
+- **toutes les cartes posées côte à côte DANS LE MONDE 3D** (`Workspace.Maps` : `Entrainement`, `Jouer`,
+  + toute carte générée, chacune dans sa « voie » en X) — visibles et éditables directement à la souris.
+- **l'UI** (`ReplicatedStorage.Assets.UI`), **les props** (`Assets.Models`), **et tous les scripts**.
 - Toute création/modif de fichier (asset ou script) apparaît **immédiatement**, sans rien fermer.
+
+> Au **Play**, le jeu active la carte du mode choisi (spawn à son camp) ; les autres cartes restent des
+> décors inertes à côté. Pour ajouter une carte : je la génère dans `assets/maps/` (voie X suivante) →
+> elle surgit dans `Workspace.Maps`.
 
 `tools/dev` lance en tâche de fond : `rojo sourcemap --watch` + `darklua process --watch` (conversion
 automatique des requires `@Shared`, tu n'y touches jamais) + `rojo serve build.project.json`. **Ctrl-C**

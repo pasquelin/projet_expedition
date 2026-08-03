@@ -7,7 +7,6 @@
 			"Assets": {
 				"$className": "Folder",
 				"Models": { "$path": "assets/models" },
-				"Maps": { "$path": "assets/maps" },
 				"UI": { "$path": "assets/ui" }
 			}
 		},
@@ -22,7 +21,8 @@
 		"Workspace": {
 			"$properties": {
 				"StreamingEnabled": true
-			}
+			},
+			"Maps": { "$path": "assets/maps" }
 		}
 	}
 }

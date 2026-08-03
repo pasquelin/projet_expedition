@@ -1,11 +1,12 @@
 --!strict
--- PROJET EXPEDITION — MapLoader : charge une carte depuis un asset .rbxmx ÉDITABLE (assets/maps/*, monté
--- sous ReplicatedStorage.Assets.Maps) et ROUTE chaque instance nommée vers la couche de couture MapProps
--- (R-RBX-15). Le VISUEL vit dans l'asset (retouchable à la souris) ; la LOGIQUE (tags, attributs, prompts)
--- est posée par MapProps au chargement, donc une map éditée à la main reste jouable sans code. Conventions
--- de nom : Loot_<id>, Orb_<KIND>, DepositPad, ExtractPad, ElevatorCar, StartPad. Autorité serveur (R-GD-19). La
+-- PROJET EXPEDITION — MapLoader : les cartes vivent dans Workspace.Maps (montées par Rojo depuis
+-- assets/maps/*, VISIBLES et éditables à la souris, posées côte à côte). `activate(mapName)` ACTIVE une
+-- carte SUR PLACE : il route chaque instance nommée vers la couche de couture MapProps (R-RBX-15) — la
+-- LOGIQUE (tags, attributs, prompts) est posée par nom, sans jamais cloner ni déplacer la carte. Les
+-- autres cartes de Workspace.Maps ne sont pas touchées (décors inertes à côté). Conventions de nom :
+-- Loot_<id>, Orb_<KIND>, DepositPad, ExtractPad, ElevatorCar, StartPad. Autorité serveur (R-GD-19). La
 -- géométrie n'est pas la source de vérité (R-EN-09). Runtime : require par instance.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local MapProps = require(script.Parent.MapProps)
 
@@ -34,15 +35,13 @@ local function applySeam(root: Instance)
 	end
 end
 
--- Clone l'asset `mapName` (assets/maps/<mapName>.rbxmx) dans `parent`, le renomme `worldName`, applique
--- la couture par nom, renvoie le Model. Une seule source de chargement pour toute carte (⛔ zéro duplication).
-function MapLoader.load(parent: Instance, mapName: string, worldName: string): Model
-	local maps = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Maps")
-	local template = maps:WaitForChild(mapName)
-	local map = template:Clone() :: Model
-	map.Name = worldName
+-- Active la carte `mapName`, déjà présente dans Workspace.Maps (montée par Rojo, visible/éditable). Applique
+-- la couture par nom SUR PLACE (pas de clone : la carte reste où l'auteur l'a posée) et renvoie le Model.
+-- Une seule source d'activation pour toute carte (⛔ zéro duplication).
+function MapLoader.activate(mapName: string): Model
+	local maps = Workspace:WaitForChild("Maps")
+	local map = maps:WaitForChild(mapName) :: Model
 	applySeam(map)
-	map.Parent = parent
 	return map
 end
 
