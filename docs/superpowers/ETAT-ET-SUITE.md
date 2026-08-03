@@ -5,7 +5,74 @@
 
 ---
 
-## ⭐ ÉTAT ACTUEL (fin de session 2026-08-03) — À LIRE EN PREMIER
+## ⭐ ÉTAT ACTUEL (session 2026-08-03 — MONDE ACHETÉ + PORTAILS) — À LIRE EN PREMIER
+
+**Bascule majeure : le monde vient d'une MAP ACHETÉE.**
+
+1. **CORE amendé → v2.4** : `R-GD-16` respawn **borné** ; `R-GD-86` **budget de N vies par map** (défaut 3,
+   attribut `Lives`) ; `R-GD-87` relève BLESSÉ **gratuite** ; `D-51` supersede `D-02`. (Propriétaire.)
+2. **Monde = `map.rbxl` acheté** (template pet-sim, 14 mondes thématisés) extrait en `assets/maps/*.rbxm`
+   (binaire **versionné**) : `Hub` (hub+portails), `Entrainement` (=Tiki Island), `Map01..Map12`. Mapping
+   interne↔thème + tableau des éléments pet-sim non utilisés : `docs/superpowers/specs/2026-08-03-map-achetee-analyse.md`.
+   Anciennes maps greybox (Launch/Jouer/Score/Entrainement) **supprimées** (contenu en git). `map.rbxl` versionné.
+3. **Lighting du pack** montée sur le service `Lighting` (`assets/lighting/*.rbxm` + `$properties` dans les 2
+   project.json). `DangerDirector` ne teinte plus à Danger 0.
+4. **Spawn au `Hub`** (`Main.server`). `MapVisibility` **désactivé** (monde cohérent + StreamingEnabled).
+   `PortalService` = helper téléport (arrivée = `SpawnPoint`/`Arrivee`/SpawnLocation).
+5. **PORTAILS (gros du travail)** : les portails du pack sont **gardés avec leur déco** et standardisés — dans
+   chaque zone-portail, l'arche (`Ground`/`Handle`/`Meshes/Portal_*`/`Text`) est regroupée en un **Model
+   `Portal`** (prefab = `assets/models/Portal.rbxm`), aligné + coloré à l'identique, **déco de zone gardée**.
+   - **9 faits** : Samurai Land, Ancient Ruins, Corrupted Volcano, Cyber City, Heaven, Magic, Spooky, Tiki
+     Island, Jurassic. **⛔ `Galaxy` (=SpacePortal) et `EpicPortal` : NE PAS TOUCHER.**
+   - **Paramétrage** = attribut **`Portal`** (destination, ex. `Map08`) sur le Model de la zone ; couleur = les
+     meshes `Portal_*`. `Declarations/MapCatalog` (catalogue), `HubPortals` (serveur : marche sur `Ground` →
+     effet → téléport). **3 zones SANS portail** : AlienTech(Map05), Island(Map11), Secret World(Map12).
+
+**RESTE :** vérifier les 9 en Studio ; ajouter les 3 portails manquants ; **peupler les zones** (décor pur,
+aucun contenu de jeu) ; **implémenter la boucle** `PREPARATION→EXPEDITION→SCORING` + vies — **spec + plan
+écrits, NON implémentés** : `docs/superpowers/specs/2026-08-03-mode-jouer-boucle-hub-design.md` +
+`docs/superpowers/plans/2026-08-03-mode-jouer-boucle-hub.md` (6 tâches, `LivesCore` TDD + `PlaySession`).
+
+**⛔ LEÇONS DE PROCESS (session chaotique — RESPECTER) :**
+- **Le propriétaire édite en MODE ÉDITION et veut VOIR le résultat en édition.** Toute modif visuelle
+  (déco/couleur/label/structure) doit être **bakée dans l'asset `.rbxm`**, PAS runtime-only (sinon invisible
+  en édition → « ça marche pas »). Erreur faite ~4× (pivots, hide-rebirths, portails).
+- **NE JAMAIS détruire la déco / le contenu du pack.** Déco des portails détruite 2× → colère justifiée.
+  **Non destructif** uniquement ; garder la déco de zone.
+- **Backup + confirmer AVANT tout destructif.** Une chose à la fois, vérifier en Studio avant d'empiler.
+- **Éditer les `.rbxm` via Lune** (`roblox.deserializeModel/serializeModel`). Pièges Lune :
+  `PivotTo/GetPivot/WorldPivot` illisibles sur un **clone** (calculer la base-centre via bbox) ; args via
+  `require("@lune/process").env.X` (pas `_G`).
+- `main.rbxl` = place Studio du propriétaire, **non committée** (laisser).
+
+### Prompt de reprise (à coller)
+
+> Tu reprends **PROJET EXPEDITION** (`/Users/pasquelin/Applications/roblox/projet_expedition`), extraction
+> coop Roblox/Luau. **Avant tout** : lis `docs/EXPEDITION_CORE.md` (BIBLE **v2.4** — respawn borné `R-GD-86/87`,
+> `D-51`), `CLAUDE.md`, et le § ÉTAT ACTUEL de `docs/superpowers/ETAT-ET-SUITE.md`. Cite les identifiants.
+>
+> **Workflow** : `export PATH="$HOME/.rokit/bin:$PATH"` ; `./tools/dev` (live-sync, Studio → Rojo → Connect) ;
+> `lune run tools/ci` vert avant chaque commit ; assets `.rbxm` binaires **versionnés**, édités via **Lune**.
+>
+> **ÉTAT** : le monde vient d'une **map achetée** (`map.rbxl` → `assets/maps/*.rbxm` : `Hub` + `Entrainement` +
+> `Map01..Map12`). Spawn au `Hub`. **9 portails standardisés** (Model `Portal` groupé par zone, déco+couleur
+> gardées, attribut `Portal`=destination, câblés par `HubPortals` : marche dessus → téléport). **`Galaxy`
+> (=SpacePortal) + `EpicPortal` : NE PAS TOUCHER.** 3 zones sans portail (AlienTech/Island/Secret World). Les
+> zones sont du **décor** (pas de contenu de jeu). La **boucle** `PREPARATION→EXPEDITION→SCORING` + vies est
+> **spec'd + planifiée** (`docs/superpowers/{specs,plans}/2026-08-03-mode-jouer-boucle-hub*`) mais **NON
+> implémentée**.
+>
+> ⛔ **RÈGLES ABSOLUES** (session précédente chaotique) : (1) le propriétaire édite en **MODE ÉDITION** → toute
+> modif visuelle **bakée dans l'asset `.rbxm`**, jamais runtime-only ; (2) **ne jamais détruire la déco/contenu**
+> du pack — non destructif ; (3) **backup + confirmer** avant tout destructif ; (4) **une chose à la fois**,
+> vérifier en Studio ; (5) **ne pas toucher `Galaxy`/`SpacePortal`/`EpicPortal`**.
+>
+> **Prochaine étape (le propriétaire pilote)** : soit finir les portails (3 manquants), soit peupler les zones
+> de contenu de jeu, soit **implémenter la boucle** (plan prêt) sur une zone.
+
+---
+
+## ÉTAT PRÉCÉDENT (v2.3 — prototype hub+portails greybox, avant la map achetée)
 
 **Ce qui a changé cette session (tout commité sur `main`, CI verte, 103 tests) :**
 

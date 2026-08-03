@@ -1,12 +1,12 @@
 --!strict
 -- PROJET EXPEDITION — HubPortals : rend les portails du Hub FONCTIONNELS, sans rien détruire (le VISUEL —
 -- déco, couleurs, titre, sous-titre Rebirths masqué — est baké dans l'asset, R-RBX-15). Le paramètre vit
--- sur le Model du portail, en ATTRIBUT :
---   `Portal`      (string, OBLIGATOIRE) = carte de destination (ex. "Map08", "Entrainement") ;
+-- sur le Model nommé `Portal` (le prefab `Assets.Models.Portal`), en ATTRIBUT :
+--   `Destination` (string, OBLIGATOIRE) = carte où il emmène (ex. "Map08", "Entrainement") ;
 --   `PortalColor` (Color3, optionnel)   = couleur de l'effet (défaut : couleur de la carte, MapCatalog).
--- Pour CHAQUE Model du Hub portant l'attribut `Portal`, on ajoute UNIQUEMENT le comportement : marcher sur
--- son `Ground` → effet de particules → téléport (PortalService). Ajouter un portail = poser l'attribut
--- `Portal` sur un Model (aucun code à toucher). Autorité serveur (R-GD-19). Runtime : require par instance.
+-- Pour CHAQUE Model `Portal` du Hub portant l'attribut `Destination`, on ajoute UNIQUEMENT le comportement :
+-- marcher sur son `Ground` → effet de particules → téléport (PortalService). Ajouter un portail = déposer le
+-- prefab `Portal` + poser `Destination` (aucun code à toucher). Autorité serveur (R-GD-19). Require instance.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +17,7 @@ local PortalService = require(script.Parent.PortalService)
 
 local HubPortals = {}
 
-local ATTR = "Portal" -- attribut de destination (le contrat de paramétrage)
+local ATTR = "Destination" -- attribut « où ça emmène », posé sur le Model `Portal`
 local RETRIGGER_COOLDOWN = 2 -- s : évite un re-déclenchement immédiat (arrivée / rebond)
 local EFFECT_LEAD = 0.35 -- s : laisse l'effet démarrer avant le téléport
 
@@ -77,20 +77,18 @@ function HubPortals.setup()
 		return
 	end
 	local count = 0
-	for _, model in ipairs(hub:GetChildren()) do
-		if not model:IsA("Model") then
+	for _, model in ipairs(hub:GetDescendants()) do
+		if not (model:IsA("Model") and model.Name == "Portal") then
 			continue
 		end
 		local dest = model:GetAttribute(ATTR)
 		if typeof(dest) ~= "string" or dest == "" then
 			continue
 		end
-		local ground = model:FindFirstChild("Ground", true)
+		local ground = model:FindFirstChild("Ground")
 		if not (ground and ground:IsA("BasePart")) then
 			warn(
-				"[HubPortals] portail '"
-					.. model.Name
-					.. "' (Portal="
+				"[HubPortals] Model 'Portal' (Destination="
 					.. dest
 					.. ") sans 'Ground' — ignoré."
 			)
@@ -103,7 +101,7 @@ function HubPortals.setup()
 		wireTouch(ground, dest, color :: Color3)
 		count += 1
 	end
-	print("[HubPortals] " .. count .. " portail(s) câblé(s) via l'attribut 'Portal'.")
+	print("[HubPortals] " .. count .. " Model 'Portal' câblé(s) via l'attribut 'Destination'.")
 end
 
 return HubPortals
