@@ -60,39 +60,38 @@ ElevatorController.start() -- ascenseur (T-03)
 -- 4. Navigation par blocs physiques (hall + portails) — remplace le menu.
 PortalService.start()
 
--- 5. Spawn TOUJOURS au HALL `Launch`. Les cartes Entrainement/Jouer ont aussi un SpawnLocation activé
--- (Roblox répartirait le spawn au hasard) : on DÉSACTIVE tous les SpawnLocation sauf celui du hall, au
--- runtime (ne touche PAS les fichiers de carte). Puis respawn actif (banc de test) mais toujours au hall.
-local launch = maps:FindFirstChild("Launch")
-local launchSpawn = launch
-	and launch:FindFirstChildWhichIsA("SpawnLocation", true) :: SpawnLocation?
+-- 5. Spawn TOUJOURS au HUB (carte `Hub` du monde acheté). Les zones ont aussi des points d'apparition :
+-- on DÉSACTIVE tous les SpawnLocation sauf celui du Hub, au runtime (ne touche PAS les fichiers de carte).
+-- Puis respawn actif (banc de test) mais toujours au Hub.
+local hub = maps:FindFirstChild("Hub")
+local hubSpawn = hub and hub:FindFirstChildWhichIsA("SpawnLocation", true) :: SpawnLocation?
 
-if launchSpawn then
+if hubSpawn then
 	for _, inst in ipairs(maps:GetDescendants()) do
 		if inst:IsA("SpawnLocation") then
-			inst.Enabled = (inst == launchSpawn)
+			inst.Enabled = (inst == hubSpawn)
 		end
 	end
 end
 
 Players.CharacterAutoLoads = true
-local function sendToLaunch(player: Player)
-	if launchSpawn then
-		player.RespawnLocation = launchSpawn
+local function sendToHub(player: Player)
+	if hubSpawn then
+		player.RespawnLocation = hubSpawn
 	end
 	if not player.Character then
 		player:LoadCharacter()
 	end
 end
 for _, player in ipairs(Players:GetPlayers()) do
-	sendToLaunch(player)
+	sendToHub(player)
 end
-Players.PlayerAdded:Connect(sendToLaunch)
+Players.PlayerAdded:Connect(sendToHub)
 
-if launch then
-	print("[HALL] Prêt — spawn sur Launch, portails actifs.")
+if hubSpawn then
+	print("[HUB] Prêt — spawn sur Hub.")
 else
 	warn(
-		"[HALL] Aucune carte 'Launch' dans Workspace.Maps — importe Launch.rbxmx (spawn par défaut en attendant)."
+		"[HUB] Carte 'Hub' ou son SpawnLocation introuvable dans Workspace.Maps (spawn par défaut en attendant)."
 	)
 end

@@ -40,7 +40,11 @@ local function broadcast(level: number)
 	if level ~= lastBroadcast then
 		lastBroadcast = level
 		Net.event("Danger"):FireAllClients({ level = level })
-		applyEffects(level)
+		-- Danger 0 = nominal (hub / hors expédition) : on LAISSE la Lighting de la carte (celle du pack).
+		-- La teinte de Danger ne s'applique qu'à partir du palier 1.
+		if level > 0 then
+			applyEffects(level)
+		end
 	end
 end
 
