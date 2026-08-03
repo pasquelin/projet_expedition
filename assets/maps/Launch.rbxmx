@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Meta name="ExplicitAutoJoints">true</Meta>
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Model" referent="RBXlaunchroot">
+		<Properties>
+			<string name="Name">Launch</string>
+		</Properties>
+		<Item class="Part" referent="RBXlaunchfloor">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<string name="Name">LaunchFloor</string>
+				<Vector3 name="size"><X>44</X><Y>2</Y><Z>44</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="SpawnLocation" referent="RBXlaunchspawn">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>314</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<bool name="Enabled">true</bool>
+				<string name="Name">SpawnLaunch</string>
+				<bool name="Neutral">true</bool>
+				<Vector3 name="size"><X>6</X><Y>1</Y><Z>6</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXportalentrainement">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>-14</X><Y>1.5</Y><Z>296</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4278233600</Color3uint8>
+				<string name="Name">Portal_Entrainement</string>
+				<Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXportaljouer">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>296</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4294952960</Color3uint8>
+				<string name="Name">Portal_Jouer</string>
+				<Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3>
+			</Properties>
+		</Item>
+		<Item class="Part" referent="RBXportalscore">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>14</X><Y>1.5</Y><Z>296</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4278221055</Color3uint8>
+				<string name="Name">Portal_Score</string>
+				<Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3>
+			</Properties>
+		</Item>
+	</Item>
+</roblox>

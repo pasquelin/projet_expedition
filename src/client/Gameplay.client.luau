@@ -1,25 +1,25 @@
 --!strict
--- PROJET EXPEDITION — Point d'entrée client UNIQUE : construit les HUD (masqués) puis le menu, qui
--- révèle/masque le HUD via callbacks (soit menu, soit jeu). Caméra Roblox par défaut. Le client ne fait
--- jamais autorité.
+-- PROJET EXPEDITION — Point d'entrée client UNIQUE. Modèle HALL + PORTAILS : plus de menu 2D, on spawne
+-- sur le hall et le HUD est visible d'emblée. Caméra Roblox par défaut. Le client ne fait jamais autorité.
 local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
-local StartMenu = require(script.Parent.StartMenu)
 local Inputs = require(script.Parent.Inputs)
 local SpectatorController = require(script.Parent.SpectatorController)
 
-Hud.init()
-CarryHud.init()
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
-SpectatorController.init() -- spectateur minimal (mode Jouer, R-GD-58)
+SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)
 
-StartMenu.init({
-	onPlay = function()
-		Hud.setVisible(true)
-		CarryHud.setVisible(true)
-	end,
-	onMenu = function()
-		Hud.setVisible(false)
-		CarryHud.setVisible(false)
-	end,
-})
+-- Le HUD dépend des assets UI (ReplicatedStorage.Assets.UI). En code-only, si l'UI n'est pas encore dans
+-- ta place, on ne bloque PAS le reste (déplacement, portails) — on prévient juste dans l'Output.
+local ok, err = pcall(function()
+	Hud.init()
+	CarryHud.init()
+	Hud.setVisible(true)
+	CarryHud.setVisible(true)
+end)
+if not ok then
+	warn(
+		"[HUD] UI non chargée — importe ReplicatedStorage.Assets.UI dans ta place. Détail : "
+			.. tostring(err)
+	)
+end
