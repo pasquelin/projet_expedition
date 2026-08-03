@@ -65,30 +65,6 @@ function PrepFlow.enter(player: Player, dest: string)
 	startCountdown(player, dest)
 end
 
--- Étiquette flottante au-dessus d'un portail de la prép (couture VISUELLE appliquée EN CODE, R-RBX-15 : le
--- texte n'est pas figé dans l'asset). Idempotent (posée une seule fois).
-local function floatingLabel(parent: Instance, anchor: BasePart, text: string)
-	if parent:FindFirstChild("PortalLabel") then
-		return
-	end
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "PortalLabel"
-	bb.Adornee = anchor
-	bb.Size = UDim2.fromOffset(230, 56)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
-	bb.AlwaysOnTop = true
-	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundTransparency = 1
-	l.TextScaled = true
-	l.Font = Enum.Font.GothamBold
-	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextStrokeTransparency = 0.3
-	l.Text = text
-	l.Parent = bb
-	bb.Parent = parent
-end
-
 function PrepFlow.start()
 	-- Nettoyage synchrone (ne bloque rien).
 	Players.PlayerRemoving:Connect(function(player)
@@ -109,7 +85,8 @@ function PrepFlow.start()
 		end
 		-- HOMOGÈNE AVEC LE HUB : scan des descendants pour tout Model `Portal` portant l'attribut `Destination`
 		-- (nichable dans un parent déco). CHOSEN → sortie dynamique (map choisie, pending) ; autre valeur →
-		-- téléport direct (ex. `Hub` = retour). Marcher sur son `Ground` déclenche l'action + étiquette.
+		-- téléport direct (ex. `Hub` = retour). Marcher sur son `Ground` déclenche l'action. Le libellé et la
+		-- couleur du portail sont BAKÉS dans l'asset (Text + Color des meshes) — le code ne pose plus d'étiquette.
 		local count = 0
 		for _, model in ipairs(prep:GetDescendants()) do
 			if not (model:IsA("Model") and model.Name == PrepConfig.PORTAL_NAME) then
@@ -130,16 +107,11 @@ function PrepFlow.start()
 						launch(player)
 					end
 				end)
-				floatingLabel(model, ground, PrepConfig.EXIT_LABEL)
 			else
 				local target = dest
 				StepTrigger.on(ground, 1, function(player: Player)
 					directDepart(player, target)
 				end)
-				local label = if target == PrepConfig.HUB
-					then PrepConfig.RETURN_LABEL
-					else "→ " .. target
-				floatingLabel(model, ground, label)
 			end
 			count += 1
 		end

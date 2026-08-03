@@ -13,8 +13,8 @@ local PrepConfig = {
 	PORTAL_NAME = "Portal",
 	DEST_ATTR = "Destination",
 	CHOSEN = "@CHOISI", -- sentinelle : « la map que le joueur a choisie au Hub » (pending)
-	EXIT_LABEL = "GO to play",
-	RETURN_LABEL = "Return to hub",
+	-- Libellé (« GO to play » / « Return to hub ») + couleur : BAKÉS dans l'asset (Text + Color des portails),
+	-- éditables à la souris — le code ne les gère plus (R-RBX-15).
 }
 
 return PrepConfig
