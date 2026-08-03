@@ -1,7 +1,75 @@
 # État du projet & suite du développement
 
-> **Date :** 2026-08-02 · **Rôle :** point de reprise pour une nouvelle session. À lire en premier,
+> **Date :** 2026-08-03 · **Rôle :** point de reprise pour une nouvelle session. À lire en premier,
 > avec `CLAUDE.md`. Ne rien perdre du contexte accumulé.
+
+---
+
+## ⭐ ÉTAT ACTUEL (fin de session 2026-08-03) — À LIRE EN PREMIER
+
+**Ce qui a changé cette session (tout commité sur `main`, CI verte, 103 tests) :**
+
+1. **Mode « Jouer » tranche 1** livrée (Session/SelectMode/LOBBY, no-respawn `R-GD-16`, extraction vraie
+   `R-GD-45`, spectateur minimal `R-GD-58`, `MatchEndCore` pur) — voir specs/plans `2026-08-03-mode-jouer-*`.
+2. **PIVOT — coquille de navigation HUB + PORTAILS** (prototype, décidé par le propriétaire) : **le menu
+   2D et le verrou de mode ont été retirés**. On spawne sur une carte **`Launch`** (hall) ; chaque bloc
+   **`Portal_<Map>`** porte un prompt (**carré manette / E clavier**) qui **téléporte** vers une carte de
+   **`Workspace.Maps`** (`Entrainement`, `Jouer`, `Score`). Cartes coexistantes ; **`MapVisibility`**
+   (client) masque les cartes voisines (géométrie + labels) par joueur. Spawn **toujours au hall**
+   (`Main.server` désactive les autres `SpawnLocation` au runtime). **`PortalService`** (serveur, autorité).
+   ⚠️ **C'est un PROTOTYPE, pas la cible finale** : la vraie boucle `PREPARATION→EXPEDITION→COLLAPSE→SCORING`
+   (tranche 1, dormante) reste à **re-brancher sur les portails** (le hall n'est pas la boucle).
+3. **Workflow dév entièrement refait** : `./tools/dev` = **live-sync unique** (`rojo sourcemap --watch` +
+   `darklua --watch` + `rojo serve build.project.json`). **Studio : Rojo → Connect**, tout apparaît en
+   direct (code + cartes/UI depuis `assets/`), **aucun build/reopen manuel**. `$ignoreUnknownInstances`
+   (`build.project.json`) → **les ajouts Studio du propriétaire persistent** (Ctrl+S). **`atelier.project.json`
+   supprimé** ; dossier généré **caché** (`.build/`, `.superpowers/` gitignorés). `lune run tools/build` =
+   CI/publication seulement.
+4. **Cartes** : `Launch.rbxmx` (hall + 3 blocs portails colorés + labels), `Score.rbxmx` (greybox + tableau).
+   **`Jouer` réduit à son camp** par le propriétaire (Save-to-File). **Murs uniformes** (opaques, h50) sur
+   **les 4** cartes.
+
+**⚠️ LEÇONS DE PROCESS (impératives) :**
+- **NE JAMAIS écraser un fichier de carte du propriétaire** (`Write` complet). Les cartes sont éditées à la
+  souris puis « Save to File ». **Lire d'abord, éditer par insertion ciblée, préserver.** (J'ai écrasé
+  `Jouer` → colère justifiée ; récupéré via git.)
+- **Demander AVANT de toucher `Entrainement`** (ou toute carte que le propriétaire a modifiée).
+- **Ne rien retirer/ajouter que le propriétaire n'a pas demandé.** Faire **exactement** la demande.
+- **Une chose à la fois**, vérifier que ça marche avant d'empiler.
+
+**Piège de synchro observé :** si Studio « garde l'ancien code », vérifier que **`./tools/dev` tourne** et
+faire **Rojo Disconnect → Connect** ; au besoin ouvrir `ServerScriptService.Server.<Script>` pour confirmer
+que le code est bien à jour.
+
+### Prompt de reprise (à coller dans la nouvelle session)
+
+> Tu reprends **PROJET EXPEDITION** (`/Users/pasquelin/Applications/roblox/projet_expedition`), jeu
+> d'extraction coopératif Roblox/Luau. **Avant TOUTE action** : lis INTÉGRALEMENT `docs/EXPEDITION_CORE.md`
+> (la BIBLE, **v2.3**, enums fermés `R-EN-52`), puis `CLAUDE.md`, puis **le haut de**
+> `docs/superpowers/ETAT-ET-SUITE.md` (§ « ÉTAT ACTUEL »). Cite les identifiants (`R-GD`/`R-EN`/`D`…).
+>
+> **Workflow** : `export PATH="$HOME/.rokit/bin:$PATH"`. Dév = **`./tools/dev`** (live-sync ; Studio → plugin
+> Rojo → **Connect**, tout apparaît en direct, aucun build manuel). `lune run tools/ci` **vert** avant chaque
+> commit ; un commit par tâche ; **frktest** (pas jest-lua) ; **selene** par zone pure. `$ignoreUnknownInstances`
+> protège les ajouts Studio du propriétaire ; `.build/` (généré) est caché.
+>
+> **État** : tranche 1 du mode « Jouer » codée (dormante) ; **prototype HUB + PORTAILS** actif à la place du
+> menu (spawn `Launch` → presser un bloc `Portal_<Map>` = carré/E = téléport vers `Workspace.Maps.<Map>` ;
+> `MapVisibility` masque les autres cartes). 4 cartes (`Launch`, `Entrainement`, `Jouer`, `Score`) avec murs
+> uniformes. Services serveur : `Main.server` (hall + spawn), `PortalService`, + gameplay (Carry/Deposit/
+> Stats/Sprint/Damage/Revive/Extraction/Danger/…). Client : `Gameplay.client`, `Hud`, `MapVisibility`.
+>
+> ⛔ **RÈGLES ABSOLUES (le propriétaire y tient)** : (1) **ne JAMAIS écraser une carte `.rbxmx` du
+> propriétaire** — lire d'abord, éditer par insertion ciblée, préserver ; (2) **demander avant de toucher
+> `Entrainement`** ou toute carte qu'il a modifiée ; (3) faire **exactement** la demande, **rien de plus**,
+> ne rien retirer sans accord ; (4) **une chose à la fois**, vérifier avant d'empiler ; (5) si « ça ne se
+> met pas à jour » → vérifier `./tools/dev` + Rojo Disconnect/Connect (pb de synchro, pas de code).
+>
+> **Prochaine étape probable (à faire trancher par le propriétaire)** : soit **re-brancher la vraie boucle
+> de jeu** (`PREPARATION→EXPEDITION→SCORING`, tranche 1) sur le portail `Jouer` ; soit **polir le hall**
+> (déco/labels) ; soit **contenu de cartes**. Le propriétaire pilote.
+
+> _(L'ancien prompt « mode Jouer » et le détail par blocs restent plus bas, §6, pour historique.)_
 
 ## 1. Ce qui est FAIT (commité, CI verte, 96 tests)
 
