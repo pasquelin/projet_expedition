@@ -32,12 +32,12 @@ local function launch(player: Player)
 	PortalService.teleport(player, dest)
 end
 
--- Retour au Hub depuis le sas (portail « Return to hub ») : annule le départ prévu et renvoie au Hub.
-local function returnToHub(player: Player)
+-- Départ DIRECT vers une map fixe depuis le sas (ex. `Hub` = retour) : annule le départ prévu + le chrono.
+local function directDepart(player: Player, target: string)
 	pending[player] = nil
 	token[player] = (token[player] or 0) + 1 -- annule le timer en vol
 	Net.event("PrepCountdown"):FireClient(player, { dest = "", seconds = 0 }) -- efface le chrono
-	PortalService.teleport(player, PrepConfig.HUB)
+	PortalService.teleport(player, target)
 end
 
 -- Compte à rebours PAR JOUEUR : diffuse chaque seconde, part à 0 si le jeton est toujours valide.
@@ -107,25 +107,49 @@ function PrepFlow.start()
 			warn("[PrepFlow] map " .. PrepConfig.MAP .. " absente — départ par timer seul.")
 			return
 		end
-		-- Câble un portail de la prép : marcher sur son `Ground` → action, + pose son étiquette flottante.
-		local function wirePortal(name: string, label: string, onStep: (Player) -> ())
-			local portal = prep:FindFirstChild(name)
-			local ground = portal and portal:FindFirstChild("Ground")
-			if portal and ground and ground:IsA("BasePart") then
-				StepTrigger.on(ground, 1, onStep)
-				floatingLabel(portal, ground, label)
+		-- HOMOGÈNE AVEC LE HUB : scan des descendants pour tout Model `Portal` portant l'attribut `Destination`
+		-- (nichable dans un parent déco). CHOSEN → sortie dynamique (map choisie, pending) ; autre valeur →
+		-- téléport direct (ex. `Hub` = retour). Marcher sur son `Ground` déclenche l'action + étiquette.
+		local count = 0
+		for _, model in ipairs(prep:GetDescendants()) do
+			if not (model:IsA("Model") and model.Name == PrepConfig.PORTAL_NAME) then
+				continue
 			end
+			local dest = model:GetAttribute(PrepConfig.DEST_ATTR)
+			local ground = model:FindFirstChild("Ground")
+			if
+				typeof(dest) ~= "string"
+				or dest == ""
+				or not (ground and ground:IsA("BasePart"))
+			then
+				continue
+			end
+			if dest == PrepConfig.CHOSEN then
+				StepTrigger.on(ground, 1, function(player: Player)
+					if pending[player] then
+						launch(player)
+					end
+				end)
+				floatingLabel(model, ground, PrepConfig.EXIT_LABEL)
+			else
+				local target = dest
+				StepTrigger.on(ground, 1, function(player: Player)
+					directDepart(player, target)
+				end)
+				local label = if target == PrepConfig.HUB
+					then PrepConfig.RETURN_LABEL
+					else "→ " .. target
+				floatingLabel(model, ground, label)
+			end
+			count += 1
 		end
-		-- Sortie vers la map choisie (P-01) : marcher dedans = partir maintenant.
-		wirePortal(PrepConfig.EXIT_PORTAL, PrepConfig.EXIT_LABEL, function(player: Player)
-			if pending[player] then
-				launch(player)
-			end
-		end)
-		-- Retour au Hub : actif SEULEMENT si la map contient un Model `ReturnPortal` (sinon ignoré).
-		wirePortal(PrepConfig.RETURN_PORTAL, PrepConfig.RETURN_LABEL, function(player: Player)
-			returnToHub(player)
-		end)
+		if count == 0 then
+			warn(
+				"[PrepFlow] aucun Model 'Portal' avec attribut 'Destination' dans "
+					.. PrepConfig.MAP
+					.. " — départ par timer seul."
+			)
+		end
 	end)
 end
 

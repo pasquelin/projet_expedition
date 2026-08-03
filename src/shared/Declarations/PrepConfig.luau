@@ -6,9 +6,13 @@ local PrepConfig = {
 	MAP = "Preparation", -- carte intermédiaire (asset assets/maps/Preparation.rbxm)
 	HUB = "Hub", -- carte du hub (retour depuis le sas), dans Workspace.Maps
 	COUNTDOWN = 60, -- [À CALIBRER] (P-03) : « une minute » avant le départ auto ; le portail lance plus tôt
-	-- Noms des portails DANS la map Preparation (couture) : sortie vers la map choisie / retour au Hub.
-	EXIT_PORTAL = "Portal",
-	RETURN_PORTAL = "ReturnPortal",
+	-- HOMOGÈNE AVEC LE HUB : les portails de la prép sont des Model nommés `Portal` (nichables dans un parent
+	-- déco), distingués par l'attribut `Destination` (même couture que HubPortals). Le code SCANNE les
+	-- descendants. Valeur `CHOSEN` = sortie dynamique (map choisie au Hub, par joueur) ; toute autre valeur =
+	-- téléport direct vers cette map (ex. `Hub` = retour).
+	PORTAL_NAME = "Portal",
+	DEST_ATTR = "Destination",
+	CHOSEN = "@CHOISI", -- sentinelle : « la map que le joueur a choisie au Hub » (pending)
 	EXIT_LABEL = "GO to play",
 	RETURN_LABEL = "Return to hub",
 }
