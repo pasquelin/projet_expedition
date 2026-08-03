@@ -5,7 +5,91 @@
 
 ---
 
-## ⭐ ÉTAT ACTUEL (session 2026-08-03 — MONDE ACHETÉ + PORTAILS) — À LIRE EN PREMIER
+## ⭐ ÉTAT ACTUEL (session 2026-08-03 — SAS DE PRÉPARATION + BIBLIOTHÈQUE DE CONTENU) — À LIRE EN PREMIER
+
+> **CORE amendé → v2.5.** Tout est sur `main`, **pushé** sur GitHub (`origin`). La branche `feat/sas-preparation`
+> a été **mergée puis supprimée** (locale + distante).
+
+**1. SAS DE PRÉPARATION livré (mergé).** Passer un portail du Hub n'emmène plus directement sur la map de jeu :
+il emmène d'abord sur une **map intermédiaire `Preparation`** — la phase PREPARATION (`§3.1`) rendue **physique**.
+Chrono ~60 s + destination affichée au HUD (`PrepHud`, autonome), puis départ en **marchant dans le Portal de
+sortie « GO to play »**, ou **retour Hub « Return to hub »**.
+- Code : `Declarations/PrepConfig`, `server/PrepFlow` (coordinateur), `server/StepTrigger` (touch+cooldown
+  partagé), `server/PortalScan` (**lecteur UNIQUE de la couture portail**, Hub + prép), `client/PrepHud` +
+  edits `HubPortals`/`Net`(`PrepCountdown`)/`Hud`/`Gameplay.client`/`Main.server`/`MapCatalog`(`byInternal`).
+- Couture prép : `SpawnPoint` (arrivée) + Model(s) `Portal` distingués par l'attribut **`Destination`** —
+  `@CHOISI` = map choisie au Hub (par joueur, `pending`) / autre valeur (ex. `Hub`) = téléport direct.
+  Libellé + couleur **bakés dans l'asset** (Text + Color, `R-RBX-15`).
+- ⚠️ **Le sas AMÈNE à la map ; la vraie boucle de jeu n'est PAS branchée** (voir RESTE).
+
+**2. BIBLIOTHÈQUE DE CONTENU (prefabs `assets/models/`, éditables `R-RBX-15`).**
+```
+assets/models/
+├─ Chests/{Small,Medium,Large}   ramassables par taille = classes LIGHT/MEDIUM/HEAVY (LootTable)
+│  └─ Large : ChestDaily / ChestGroup / ChestVIP  (racine Loot_chest_<tier>, meshes SOUDÉS, valeurs 4000/7000/12000)
+├─ Particles/  Orbe_Vitesse, Orbe_Endurance
+├─ DepositPoint.rbxmx   plateforme + coffre + zone DepositPad (dépôt, R-GD-85)
+└─ Portal.rbxm
+```
+- Ramassable = une **BasePart `Loot_<id>`** (id = clé `LootTable`) ; coffre multi-mesh **soudé** à une racine
+  `Loot_<id>` (le bloc suit au portage). Dépôt = un `DepositPad` (tag `DepositVolume`) touché en portant.
+- **Convention prefab : recentré à l'origine, pivot au centre** (jamais aux coords de la source, sinon le prefab
+  se superpose à son élément d'origine). Extraits **sans le décor pet-sim** (Text/TouchPart/glow/sphères/couronnes exclus).
+- `LootTable` : + `chest_daily/group/vip` (HEAVY). Props de test `Model_Caisse`/`Model_Statue` **retirés**.
+
+**3. Autres.** Pivots des **11 portails** (9 Hub + 2 prép) recentrés. Docs `superpowers/{specs,plans}` **nettoyés**
+(terminés/obsolètes retirés ; reste `mode-jouer-boucle-hub` + roadmap future).
+
+**⛔ PIÈGES LUNE (assets `.rbxm`/`.rbxmx`) — confirmés cette session, à SAVOIR :**
+- Lune **ne relit pas** `WorldPivot`/`Anchored` (mais les **écrit** bien) → vérifier via **sérialisation XML** + grep.
+- Lune **ne peut pas ÉCRASER** un `WorldPivot` déjà posé → pour corriger un pivot, **rebuild fresh** (nouveau Model).
+- **Extension ≠ format** : `serializeModel(m, true)`=XML (`.rbxmx`), `false`=binaire (`.rbxm`). Mal détecter
+  l'extension → binaire dans un `.rbxmx` → **Rojo « Malformed rbxmx »**. (Tester `%.rbxmx$`.)
+- Les **orbes sont des `Part` seules** (pas des Models) : recentrer une Part = déplacer sa CFrame, pas poser un WorldPivot.
+- **Rojo ne DÉPLACE PAS** une instance déjà synchronisée quand le fichier change de géométrie → pour voir un
+  prefab recentré : **le supprimer dans Studio, puis Disconnect/Connect** (Rojo le recrée du fichier).
+
+**RESTE — prochain gros chantier :**
+- **La vraie boucle de jeu** `PREPARATION→EXPEDITION→COLLAPSE→SCORING` + **budget de vies** (`R-GD-86`) à brancher
+  **à l'arrivée sur la map** (aujourd'hui : on arrive, on se balade). Plan prêt : `docs/superpowers/{specs,plans}/
+  2026-08-03-mode-jouer-boucle-hub*` — **à re-cadrer** : la PREPARATION est désormais le **sas physique** ;
+  l'EXPEDITION démarre à l'arrivée.
+- **Peupler les maps** : poser `Loot_<id>`, `DepositPoint`, orbes dans les maps de jeu.
+- **Compléter la bibliothèque** : chest **Medium** (Entraînement), Small, autres objets ; socle/podium en déco.
+- **Mur invisible anti-chute** de la prép (en attente), calibrage (timer/valeurs), fenêtres UI (`ItemShopUI` = Essential UI Pack).
+
+### Prompt de reprise (à coller)
+
+> Tu reprends **PROJET EXPEDITION** (`/Users/pasquelin/Applications/roblox/projet_expedition`), extraction coop
+> Roblox/Luau. **Avant tout** : lis `docs/EXPEDITION_CORE.md` (BIBLE **v2.5**), `CLAUDE.md`, et le § **ÉTAT
+> ACTUEL** de `docs/superpowers/ETAT-ET-SUITE.md`. Cite les identifiants (`R-GD`/`R-EN`/`D`…).
+>
+> **Workflow** : `export PATH="$HOME/.rokit/bin:$PATH"` ; `./tools/dev` (live-sync ; Studio → Rojo → Connect).
+> ⚠️ `./tools/dev` tourne pendant l'édition, donc **NE lance PAS `lune run tools/build`** (il efface
+> `.build/processed` que le watch utilise) : valide avec `stylua src/ tests/ tools/` + `selene src/` (+ zones
+> pures) + `lune run tools/run-tests` + `darklua process src/<zone> <scratch>` (garde-fou requires). Un commit
+> par tâche ; assets `.rbxm`/`.rbxmx` édités via **Lune** (`roblox.serialize/deserializeModel`).
+>
+> **État** : **sas de préparation** livré + mergé (Hub → map `Preparation` → chrono/GO/Return → map). Une
+> **bibliothèque de contenu** existe (`assets/models/Chests/{Small,Medium,Large}`, `Particles/`, `DepositPoint`) :
+> ramassables = `Loot_<id>` (couture `LootTable`), dépôt = `DepositPad`, prefabs **recentrés à l'origine**. La
+> **vraie boucle de jeu** (`PREPARATION→EXPEDITION→SCORING` + budget de vies `R-GD-86`) **reste à brancher à
+> l'arrivée sur la map** (plan `boucle-hub` à re-cadrer : PREPARATION = le sas physique).
+>
+> ⛔ **RÈGLES ABSOLUES** : (1) le propriétaire édite en **MODE ÉDITION** → toute modif visuelle **bakée dans
+> l'asset**, jamais runtime-only ; (2) **non destructif** — ne jamais détruire la déco/contenu du pack, backup +
+> confirmer avant tout destructif ; (3) **une chose à la fois**, vérifier en Studio ; (4) **ne pas toucher**
+> `Galaxy`/`SpacePortal`/`EpicPortal` ; (5) **PIÈGES LUNE** (voir ÉTAT) : ne relit pas `WorldPivot`/`Anchored`,
+> ne peut pas écraser un pivot (rebuild fresh), extension ≠ format (`%.rbxmx$`→XML), et **Rojo ne déplace pas
+> une instance déjà synchro** (supprimer + reconnecter) ; (6) **ne pas gaspiller de tokens** : agir quand l'info
+> suffit, **proposer avant** de générer un asset lourd (le propriétaire bloque si le style/placement est faux).
+>
+> **Prochaine étape (le propriétaire pilote)** : soit **brancher la vraie boucle de jeu** (le gros morceau),
+> soit **peupler les maps** de contenu, soit **compléter la bibliothèque** (chests Medium/Small, objets).
+
+---
+
+## ÉTAT PRÉCÉDENT (session 2026-08-03 — monde acheté + portails)
 
 **Bascule majeure : le monde vient d'une MAP ACHETÉE.**
 
