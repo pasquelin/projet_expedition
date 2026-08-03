@@ -1,7 +1,7 @@
 <roblox version="4">
   <Item class="Model" referent="0">
     <Properties>
-      <string name="Name">BigChest</string>
+      <string name="Name">ChestDaily</string>
       <Ref name="PrimaryPart">1</Ref>
       <CoordinateFrame name="WorldPivot">
         <X>-473.14346</X>
@@ -20,7 +20,7 @@
     </Properties>
     <Item class="MeshPart" referent="1">
       <Properties>
-        <string name="Name">Loot_chest_large</string>
+        <string name="Name">Loot_chest_daily</string>
         <SharedString name="AeroMeshData">rxNJufX5oaagQE3qNtzJSQ==</SharedString>
         <bool name="Anchored">true</bool>
         <BinaryString name="AttributesSerialize"></BinaryString>

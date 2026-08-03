@@ -8,6 +8,9 @@ return {
 	gem = { class = "LIGHT", weight = 12, value = 300 },
 	vase = { class = "MEDIUM", weight = 30, value = 700 },
 	statue = { class = "HEAVY", weight = 120, value = 5000 }, -- mécanique signature (§57)
-	chest_large = { class = "HEAVY", weight = 100, value = 4000 }, -- gros coffre (taille Large) [À CALIBRER]
+	-- Coffres taille Large (HEAVY) — 3 tiers, valeurs distinctes (VIP > Group > Daily) [À CALIBRER].
+	chest_daily = { class = "HEAVY", weight = 100, value = 4000 },
+	chest_group = { class = "HEAVY", weight = 100, value = 7000 },
+	chest_vip = { class = "HEAVY", weight = 100, value = 12000 },
 	relic = { class = "RELIC", weight = 20, value = 3000 },
 }
