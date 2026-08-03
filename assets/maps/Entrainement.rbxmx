@@ -6,9 +6,9 @@
 		<Properties>
 			<token name="LevelOfDetail">0</token>
 			<CoordinateFrame name="ModelMeshCFrame">
-				<X>200</X>
+				<X>0.0</X>
 				<Y>24</Y>
-				<Z>-30</Z>
+				<Z>-194.0</Z>
 				<R00>1</R00>
 				<R01>0</R01>
 				<R02>0</R02>
@@ -32,9 +32,9 @@
 			<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<OptionalCoordinateFrame name="WorldPivotData">
 				<CFrame>
-					<X>200</X>
-					<Y>0</Y>
-					<Z>0</Z>
+					<X>0.0</X>
+					<Y>24.0</Y>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>-0</R01>
 					<R02>0</R02>
@@ -68,9 +68,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>90</X>
+					<X>-110.0</X>
 					<Y>24</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -167,9 +167,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>0.100000381</Y>
-					<Z>12</Z>
+					<Z>-152.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -266,9 +266,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>240</X>
+					<X>40.0</X>
 					<Y>0.200000763</Y>
-					<Z>-4</Z>
+					<Z>-168.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -365,9 +365,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>206</X>
+					<X>6.0</X>
 					<Y>1.39999962</Y>
-					<Z>6</Z>
+					<Z>-158.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -463,9 +463,9 @@
 				<token name="BottomSurface">5</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>240</X>
+					<X>40.0</X>
 					<Y>8</Y>
-					<Z>2</Z>
+					<Z>-162.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -562,9 +562,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>216</X>
+					<X>16.0</X>
 					<Y>2</Y>
-					<Z>14</Z>
+					<Z>-150.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -718,7 +718,7 @@
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">D&#195;&#131;&#194;&#137;P&#195;&#131;&#194;&#148;T (marche dessus)</string>
+						<string name="Text">DÉPÔT (marche dessus)</string>
 						<Color3 name="TextColor3">
 							<R>0.941176474</R>
 							<G>0.862745106</G>
@@ -822,9 +822,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>1</Y>
-					<Z>20</Z>
+					<Z>-144.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -921,9 +921,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>240</X>
+					<X>40.0</X>
 					<Y>16</Y>
-					<Z>-6</Z>
+					<Z>-170.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1020,9 +1020,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>4</Y>
-					<Z>20</Z>
+					<Z>-144.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1176,7 +1176,7 @@
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">ENTRA&#195;&#131;&#194;&#142;NEMENT &#195;&#162;&#194;&#128;&#194;&#148; teste chaque m&#195;&#131;&#194;&#169;canique</string>
+						<string name="Text">ENTRAÎNEMENT — teste chaque mécanique</string>
 						<Color3 name="TextColor3">
 							<R>0.921568632</R>
 							<G>0.862745106</G>
@@ -1275,9 +1275,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>4.25</Y>
-					<Z>-8</Z>
+					<Z>-172.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1374,9 +1374,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>-0.5</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1473,9 +1473,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>216</X>
+					<X>16.0</X>
 					<Y>0.5</Y>
-					<Z>14</Z>
+					<Z>-150.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1572,9 +1572,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>0.200000763</Y>
-					<Z>-44</Z>
+					<Z>-208.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1671,9 +1671,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>310</X>
+					<X>110.0</X>
 					<Y>24</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1770,9 +1770,9 @@
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>16</Y>
-					<Z>-54</Z>
+					<Z>-218.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1869,9 +1869,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-42</Z>
+					<Z>-206.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -1968,9 +1968,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>190</X>
+					<X>-10.0</X>
 					<Y>9.30000019</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2096,9 +2096,9 @@ VmFsdWUGAAAAAAAAWUAKAAAATG9vdFdlaWdodAYAAAAAAAAgQA==]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-2</Z>
+					<Z>-166.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2195,9 +2195,9 @@ VmFsdWUGAAAAAAAAWUAKAAAATG9vdFdlaWdodAYAAAAAAAAgQA==]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>11</Y>
-					<Z>-34</Z>
+					<Z>-198.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2323,9 +2323,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-10</Z>
+					<Z>-174.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2422,9 +2422,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>9.39999962</Y>
-					<Z>-22</Z>
+					<Z>-186.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2521,9 +2521,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>3.5</Y>
-					<Z>-2</Z>
+					<Z>-166.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2677,7 +2677,7 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">SPRINT (Maj / L3) &#195;&#162;&#194;&#128;&#194;&#148; attrape les orbes bleues</string>
+						<string name="Text">SPRINT (Maj / L3) — attrape les orbes bleues</string>
 						<Color3 name="TextColor3">
 							<R>0.352941185</R>
 							<G>0.70588237</G>
@@ -2776,9 +2776,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>8</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -2875,9 +2875,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>3</Y>
-					<Z>-44</Z>
+					<Z>-208.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3130,9 +3130,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-34</Z>
+					<Z>-198.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3229,9 +3229,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-50</Z>
+					<Z>-214.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3328,9 +3328,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>11</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3484,7 +3484,7 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">PORTAGE &#195;&#162;&#194;&#128;&#194;&#148; descends la statue au d&#195;&#131;&#194;&#169;p&#195;&#131;&#194;&#180;t</string>
+						<string name="Text">PORTAGE — descends la statue au dépôt</string>
 						<Color3 name="TextColor3">
 							<R>0.862745106</R>
 							<G>0.784313738</G>
@@ -3583,9 +3583,9 @@ b3RWYWx1ZQYAAAAAAIizQAoAAABMb290V2VpZ2h0BgAAAAAAAF5A]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>176</X>
+					<X>-24.0</X>
 					<Y>1.29999924</Y>
-					<Z>-6</Z>
+					<Z>-170.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3711,9 +3711,9 @@ dFZhbHVlBgAAAAAA4IVACgAAAExvb3RXZWlnaHQGAAAAAAAAPkA=]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>1</Y>
-					<Z>-44</Z>
+					<Z>-208.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3838,9 +3838,9 @@ dFZhbHVlBgAAAAAA4IVACgAAAExvb3RXZWlnaHQGAAAAAAAAPkA=]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-18</Z>
+					<Z>-182.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -3937,9 +3937,9 @@ dFZhbHVlBgAAAAAA4IVACgAAAExvb3RXZWlnaHQGAAAAAAAAPkA=]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>160</X>
+					<X>-40.0</X>
 					<Y>2</Y>
-					<Z>-26</Z>
+					<Z>-190.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -4036,9 +4036,9 @@ dFZhbHVlBgAAAAAA4IVACgAAAExvb3RXZWlnaHQGAAAAAAAAPkA=]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>240</X>
+					<X>40.0</X>
 					<Y>18</Y>
-					<Z>-10</Z>
+					<Z>-174.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -4164,9 +4164,9 @@ dFZhbHVlBgAAAAAAcKdACgAAAExvb3RXZWlnaHQGAAAAAAAANEA=]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>255</X>
+					<X>55.0</X>
 					<Y>25</Y>
-					<Z>-42</Z>
+					<Z>-206.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -4320,7 +4320,7 @@ dFZhbHVlBgAAAAAAcKdACgAAAExvb3RXZWlnaHQGAAAAAAAANEA=]]></BinaryString>
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">CHUTE MOD&#195;&#131;&#194;&#137;R&#195;&#131;&#194;&#137;E &#195;&#162;&#194;&#128;&#194;&#148; saute (~50 d&#195;&#131;&#194;&#169;g&#195;&#131;&#194;&#162;ts)</string>
+						<string name="Text">CHUTE MODÉRÉE — saute (~50 dégâts)</string>
 						<Color3 name="TextColor3">
 							<R>0.921568632</R>
 							<G>0.725490212</G>
@@ -4419,9 +4419,9 @@ dFZhbHVlBgAAAAAAcKdACgAAAExvb3RXZWlnaHQGAAAAAAAANEA=]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>255</X>
+					<X>55.0</X>
 					<Y>22</Y>
-					<Z>-42</Z>
+					<Z>-206.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -4518,9 +4518,9 @@ dFZhbHVlBgAAAAAAcKdACgAAAExvb3RXZWlnaHQGAAAAAAAANEA=]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>240</X>
+					<X>40.0</X>
 					<Y>19</Y>
-					<Z>-6</Z>
+					<Z>-170.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -4773,9 +4773,9 @@ dFZhbHVlBgAAAAAAcKdACgAAAExvb3RXZWlnaHQGAAAAAAAANEA=]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>210</X>
+					<X>10.0</X>
 					<Y>9.30000019</Y>
-					<Z>-30</Z>
+					<Z>-194.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -4901,9 +4901,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>255</X>
+					<X>55.0</X>
 					<Y>11.25</Y>
-					<Z>-20</Z>
+					<Z>-184.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5000,9 +5000,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>285</X>
+					<X>85.0</X>
 					<Y>43</Y>
-					<Z>-46</Z>
+					<Z>-210.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5156,7 +5156,7 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">SAUTE ICI &#195;&#162;&#194;&#134;&#194;&#146; BLESS&#195;&#131;&#194;&#137;</string>
+						<string name="Text">SAUTE ICI → BLESSÉ</string>
 						<Color3 name="TextColor3">
 							<R>0.941176474</R>
 							<G>0.470588237</G>
@@ -5255,9 +5255,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>285</X>
+					<X>85.0</X>
 					<Y>40</Y>
-					<Z>-46</Z>
+					<Z>-210.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5354,9 +5354,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>285</X>
+					<X>85.0</X>
 					<Y>20.25</Y>
-					<Z>-10</Z>
+					<Z>-174.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5453,9 +5453,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>184</X>
+					<X>-16.0</X>
 					<Y>0.5</Y>
-					<Z>14</Z>
+					<Z>-150.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5580,9 +5580,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>194</X>
+					<X>-6.0</X>
 					<Y>1.39999962</Y>
-					<Z>6</Z>
+					<Z>-158.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5679,9 +5679,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>184</X>
+					<X>-16.0</X>
 					<Y>2</Y>
-					<Z>14</Z>
+					<Z>-150.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -5934,9 +5934,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>24</Y>
-					<Z>100</Z>
+					<Z>-64.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -6033,9 +6033,9 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<token name="BottomSurface">0</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>200</X>
+					<X>0.0</X>
 					<Y>24</Y>
-					<Z>-160</Z>
+					<Z>-324.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -6117,7 +6117,16 @@ YWx1ZQYAAAAAAMByQAoAAABMb290V2VpZ2h0BgAAAAAAAChA]]></BinaryString>
 				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			</Properties>
 		</Item>
-	</Item>
+			<Item class="Part" referent="RBXentrainementportallaunch">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>8.0</X><Y>0.5</Y><Z>-144.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4292269782</Color3uint8>
+				<string name="Name">Portal_Launch</string>
+				<Vector3 name="size"><X>7</X><Y>1</Y><Z>7</Z></Vector3>
+			</Properties>
+		</Item>
+</Item>
 	<SharedStrings>
 		<SharedString md5="JqGnGVU5sqmLruzlY9ZPqA==">UmVzb3VyY2VPcmI=</SharedString>
 		<SharedString md5="yuZpQdnvvUBOTYh1jqZ2cA=="></SharedString>

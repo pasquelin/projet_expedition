@@ -87,6 +87,14 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 > `Loot_<id>`, `Orb_<KIND>`, `DepositPad`, `ExtractPad`, `ElevatorCar`…) **DOIT** être ajouté à la table
 > du `README.md`. C'est la doc que le propriétaire suit pour éditer les cartes ; la laisser dériver casse
 > l'édition sans erreur visible.
+> **⛔ Pivot des cartes.** Toute carte `.rbxmx` (`Workspace.Maps.<Map>`) DOIT porter un `WorldPivotData`
+> **centré sur sa bounding-box** (+ `<bool name="NeedsPivotMigration">false</bool>`), **jamais** laissé à
+> l'origine `(0,0,0)` ni absent — sinon le pivot est **décalé** dans Studio (gizmo hors de la carte) et
+> toute manœuvre (placement à la souris, `Model:GetPivot()`, arrivée de portail de secours) est fausse. À
+> (re)vérifier **à chaque nouvelle carte** et après tout gros ré-agencement. La correction se fait **dans le
+> fichier** (le runtime ne corrige pas ce que Studio montre en édition) ; ne toucher que la propriété pivot,
+> jamais la géométrie. Idem après export Studio : « Save to File » écrit déjà un pivot — vérifier qu'il est
+> centré, pas à `(0,0,0)`.
 > **Gameplay = v2.1** (CORE amendé) : portage universel (plus de sac), barres Vitesse/Endurance,
 > consommables au contact, dépôt par zone, caméra Roblox native. `InventoryService` supprimé.
 

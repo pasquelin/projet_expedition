@@ -6,9 +6,9 @@
 		<Properties>
 			<token name="LevelOfDetail">0</token>
 			<CoordinateFrame name="ModelMeshCFrame">
-				<X>-250</X>
+				<X>-154.0</X>
 				<Y>-3.5</Y>
-				<Z>43</Z>
+				<Z>0.0</Z>
 				<R00>1</R00>
 				<R01>0</R01>
 				<R02>0</R02>
@@ -32,9 +32,9 @@
 			<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 			<OptionalCoordinateFrame name="WorldPivotData">
 				<CFrame>
-					<X>0</X>
-					<Y>0</Y>
-					<Z>0</Z>
+					<X>96.0</X>
+					<Y>20.75</Y>
+					<Z>0.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -68,9 +68,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>0</X>
+					<X>96.0</X>
 					<Y>-3.5</Y>
-					<Z>43</Z>
+					<Z>0.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -172,9 +172,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>0</X>
+					<X>96.0</X>
 					<Y>-2</Y>
-					<Z>53</Z>
+					<Z>10.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -271,9 +271,9 @@
 				<token name="BottomSurface">4</token>
 				<token name="BottomSurfaceInput">0</token>
 				<CoordinateFrame name="CFrame">
-					<X>0</X>
+					<X>96.0</X>
 					<Y>-2</Y>
-					<Z>21</Z>
+					<Z>-22.0</Z>
 					<R00>1</R00>
 					<R01>0</R01>
 					<R02>0</R02>
@@ -358,7 +358,7 @@
 		<Item class="Part" referent="RBXjouermurn">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>21</Y><Z>73</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>96.0</X><Y>21</Y><Z>30.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Nord</string>
@@ -368,7 +368,7 @@
 		<Item class="Part" referent="RBXjouermurs">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>21</Y><Z>13</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>96.0</X><Y>21</Y><Z>-30.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Sud</string>
@@ -378,7 +378,7 @@
 		<Item class="Part" referent="RBXjouermure">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>30</X><Y>21</Y><Z>43</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>126.0</X><Y>21</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Est</string>
@@ -388,14 +388,23 @@
 		<Item class="Part" referent="RBXjouermuro">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>-30</X><Y>21</Y><Z>43</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>66.0</X><Y>21</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Ouest</string>
 				<Vector3 name="size"><X>2</X><Y>50</Y><Z>60</Z></Vector3>
 			</Properties>
 		</Item>
-	</Item>
+			<Item class="Part" referent="RBXjouerportallaunch">
+			<Properties>
+				<bool name="Anchored">true</bool>
+				<CoordinateFrame name="CFrame"><X>104.0</X><Y>-3</Y><Z>10.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4292269782</Color3uint8>
+				<string name="Name">Portal_Launch</string>
+				<Vector3 name="size"><X>7</X><Y>1</Y><Z>7</Z></Vector3>
+			</Properties>
+		</Item>
+</Item>
 	<SharedStrings>
 		<SharedString md5="yuZpQdnvvUBOTYh1jqZ2cA=="></SharedString>
 	</SharedStrings>

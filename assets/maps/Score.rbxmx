@@ -5,12 +5,29 @@
 	<External>nil</External>
 	<Item class="Model" referent="RBXscoreroot">
 		<Properties>
+			<OptionalCoordinateFrame name="WorldPivotData">
+				<CFrame>
+					<X>-81.0</X>
+					<Y>24.0</Y>
+					<Z>0.0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CFrame>
+			</OptionalCoordinateFrame>
+			<bool name="NeedsPivotMigration">false</bool>
 			<string name="Name">Score</string>
 		</Properties>
 		<Item class="Part" referent="RBXscorefloor">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>-300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-81.0</X><Y>0</Y><Z>-0.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">ScoreFloor</string>
 				<Vector3 name="size"><X>30</X><Y>2</Y><Z>30</Z></Vector3>
 			</Properties>
@@ -19,7 +36,7 @@
 			<Properties>
 				<bool name="Anchored">true</bool>
 				<bool name="Enabled">false</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>-294</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-81.0</X><Y>1.5</Y><Z>5.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Arrivee</string>
 				<bool name="Neutral">true</bool>
 				<Vector3 name="size"><X>4</X><Y>1</Y><Z>4</Z></Vector3>
@@ -28,7 +45,7 @@
 		<Item class="Part" referent="RBXscoreportallaunch">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>1.5</Y><Z>-288</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-81.0</X><Y>1.5</Y><Z>11.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4292269782</Color3uint8>
 				<string name="Name">Portal_Launch</string>
 				<Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3>
@@ -37,7 +54,7 @@
 		<Item class="Part" referent="RBXscoreboard">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>-313</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-81.0</X><Y>8</Y><Z>-13.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<string name="Name">Scoreboard</string>
 				<Vector3 name="size"><X>20</X><Y>12</Y><Z>1</Z></Vector3>
 			</Properties>
@@ -45,7 +62,7 @@
 		<Item class="Part" referent="RBXscoremurn">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>24</Y><Z>-284</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-81.0</X><Y>24</Y><Z>15.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Nord</string>
@@ -55,7 +72,7 @@
 		<Item class="Part" referent="RBXscoremurs">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>24</Y><Z>-315</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-81.0</X><Y>24</Y><Z>-15.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Sud</string>
@@ -65,7 +82,7 @@
 		<Item class="Part" referent="RBXscoremure">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>15</X><Y>24</Y><Z>-299.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-66.0</X><Y>24</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Est</string>
@@ -75,7 +92,7 @@
 		<Item class="Part" referent="RBXscoremuro">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>-15</X><Y>24</Y><Z>-299.5</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<CoordinateFrame name="CFrame"><X>-96.0</X><Y>24</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
 				<token name="Material">272</token>
 				<string name="Name">Mur_Ouest</string>

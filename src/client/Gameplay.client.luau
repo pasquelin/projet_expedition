@@ -1,11 +1,14 @@
 --!strict
 -- PROJET EXPEDITION — Point d'entrée client UNIQUE. Modèle HALL + PORTAILS : plus de menu 2D, on spawne
 -- sur le hall et le HUD est visible d'emblée. Caméra Roblox par défaut. Le client ne fait jamais autorité.
+local LoadingScreen = require(script.Parent.LoadingScreen)
 local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
 local Inputs = require(script.Parent.Inputs)
 local SpectatorController = require(script.Parent.SpectatorController)
 local MapVisibility = require(script.Parent.MapVisibility)
+
+LoadingScreen.init() -- voile plein écran d'emblée -> évite l'attente « dans le ciel », retiré quand tout est prêt
 
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
 SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)

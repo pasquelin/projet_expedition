@@ -285,7 +285,7 @@
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">Entra&#195;&#174;nement</string>
+						<string name="Text">Entraînement</string>
 						<Color3 name="TextColor3">
 							<R>0.0784313753</R>
 							<G>0.0862745121</G>
@@ -413,7 +413,7 @@
 						<int name="MaxVisibleGraphemes">-1</int>
 						<string name="OpenTypeFeatures"></string>
 						<bool name="RichText">false</bool>
-						<string name="Text">Jouer (bient&#195;&#180;t)</string>
+						<string name="Text">Jouer (bientôt)</string>
 						<Color3 name="TextColor3">
 							<R>0.470588237</R>
 							<G>0.470588237</G>

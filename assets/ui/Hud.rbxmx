@@ -1180,7 +1180,7 @@
 					<int name="MaxVisibleGraphemes">-1</int>
 					<string name="OpenTypeFeatures"></string>
 					<bool name="RichText">false</bool>
-					<string name="Text">S&#195;&#169;curis&#195;&#169; : 0</string>
+					<string name="Text">Sécurisé : 0</string>
 					<Color3 name="TextColor3">
 						<R>0.941176474</R>
 						<G>0.921568632</G>
