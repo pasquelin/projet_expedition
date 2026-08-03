@@ -12,7 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Net = require(ReplicatedStorage.Shared.Net)
 local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
 local MatchController = require(script.Parent.MatchController)
-local PortalService = require(script.Parent.PortalService)
+local HubPortals = require(script.Parent.HubPortals)
 local CarryService = require(script.Parent.CarryService)
 local DepositService = require(script.Parent.DepositService)
 local DangerDirector = require(script.Parent.DangerDirector)
@@ -57,8 +57,9 @@ SprintService.start()
 StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes
 ElevatorController.start() -- ascenseur (T-03)
 
--- 4. Navigation par blocs physiques (hall + portails) — remplace le menu.
-PortalService.start()
+-- 4. Portails de navigation : place un portail (prefab unique, paramétré Dest+Color) par carte de
+-- MapCatalog dans le Hub ; marcher dessus → effet → téléport.
+HubPortals.setup()
 
 -- 5. Spawn TOUJOURS au HUB (carte `Hub` du monde acheté). Les zones ont aussi des points d'apparition :
 -- on DÉSACTIVE tous les SpawnLocation sauf celui du Hub, au runtime (ne touche PAS les fichiers de carte).
