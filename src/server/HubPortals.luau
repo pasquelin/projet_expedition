@@ -5,21 +5,22 @@
 --   `Destination` (string, OBLIGATOIRE) = carte où il emmène (ex. "Map08", "Entrainement") ;
 --   `PortalColor` (Color3, optionnel)   = couleur de l'effet (défaut : couleur de la carte, MapCatalog).
 -- Pour CHAQUE Model `Portal` du Hub portant l'attribut `Destination`, on ajoute UNIQUEMENT le comportement :
--- marcher sur son `Ground` → effet de particules → téléport (PortalService). Ajouter un portail = déposer le
--- prefab `Portal` + poser `Destination` (aucun code à toucher). Autorité serveur (R-GD-19). Require instance.
-local Players = game:GetService("Players")
+-- marcher sur son `Ground` → effet de particules → ENTRÉE DANS LE SAS de préparation (PrepFlow, P-01), qui
+-- retient la destination et emmène le joueur d'abord dans la map `Preparation`. Ajouter un portail = déposer
+-- le prefab `Portal` + poser `Destination` (aucun code à toucher). Autorité serveur (R-GD-19). Require instance.
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
 
 local MapCatalog = require(ReplicatedStorage.Shared.Declarations.MapCatalog)
-local PortalService = require(script.Parent.PortalService)
+local StepTrigger = require(script.Parent.StepTrigger)
+local PrepFlow = require(script.Parent.PrepFlow)
 
 local HubPortals = {}
 
 local ATTR = "Destination" -- attribut « où ça emmène », posé sur le Model `Portal`
 local RETRIGGER_COOLDOWN = 2 -- s : évite un re-déclenchement immédiat (arrivée / rebond)
-local EFFECT_LEAD = 0.35 -- s : laisse l'effet démarrer avant le téléport
+local EFFECT_LEAD = 0.35 -- s : laisse l'effet démarrer avant l'entrée dans le sas
 
 -- Couleur d'effet par défaut d'une carte (depuis MapCatalog), sinon blanc.
 local function colorFor(dest: string): Color3
@@ -49,22 +50,12 @@ local function playEffect(ground: BasePart, color: Color3)
 	Debris:AddItem(emitter, 2)
 end
 
--- Marcher sur le Ground → (cooldown) effet + téléport vers `dest`.
+-- Marcher sur le Ground → (cooldown, StepTrigger) effet + ENTRÉE DANS LE SAS vers `dest` (PrepFlow).
 local function wireTouch(ground: BasePart, dest: string, color: Color3)
-	local cooling: { [Player]: boolean } = {}
-	ground.Touched:Connect(function(hit: BasePart)
-		local character = hit.Parent
-		local player = character and Players:GetPlayerFromCharacter(character)
-		if not player or cooling[player] then
-			return
-		end
-		cooling[player] = true
-		task.delay(RETRIGGER_COOLDOWN, function()
-			cooling[player] = nil
-		end)
+	StepTrigger.on(ground, RETRIGGER_COOLDOWN, function(player: Player)
 		playEffect(ground, color)
 		task.wait(EFFECT_LEAD)
-		PortalService.teleport(player, dest)
+		PrepFlow.enter(player, dest) -- P-01 : passe par la map Preparation avant la destination finale
 	end)
 end
 

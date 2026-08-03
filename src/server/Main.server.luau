@@ -13,6 +13,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
 local MatchController = require(script.Parent.MatchController)
 local HubPortals = require(script.Parent.HubPortals)
+local PrepFlow = require(script.Parent.PrepFlow)
 local CarryService = require(script.Parent.CarryService)
 local DepositService = require(script.Parent.DepositService)
 local DangerDirector = require(script.Parent.DangerDirector)
@@ -57,8 +58,10 @@ SprintService.start()
 StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes
 ElevatorController.start() -- ascenseur (T-03)
 
--- 4. Portails de navigation : place un portail (prefab unique, paramétré Dest+Color) par carte de
--- MapCatalog dans le Hub ; marcher dessus → effet → téléport.
+-- 4. Navigation : sas de préparation (PrepFlow) + portails du Hub. Marcher sur un portail du Hub → effet →
+-- entrée dans le sas `Preparation` (P-01) ; là, timer 60 s OU marcher dans le Portal de la prép → téléport
+-- vers la map choisie.
+PrepFlow.start()
 HubPortals.setup()
 
 -- 5. Spawn TOUJOURS au HUB (carte `Hub` du monde acheté). Les zones ont aussi des points d'apparition :

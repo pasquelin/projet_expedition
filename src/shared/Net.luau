@@ -12,6 +12,7 @@ local FOLDER_NAME = "ExpeditionNet"
 local EVENT_NAMES: { string } = {
 	-- Serveur -> client (diffusions HUD/état)
 	"MatchPhase", -- {phase}
+	"PrepCountdown", -- {dest, seconds} : sas de prép (P-03) — destination + décompte du joueur local ; 0 = départ
 	"Mode", -- {mode} : mode de session verrouillé (B-01), diffusé au verrouillage et à la connexion
 	"PlayerState", -- {userId, status}
 	"Charge", -- {tier, ratio, walkMul} (joueur local)
