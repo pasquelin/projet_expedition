@@ -13,7 +13,6 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
 local MatchController = require(script.Parent.MatchController)
 local PortalService = require(script.Parent.PortalService)
-local WallBuilder = require(script.Parent.WallBuilder)
 local CarryService = require(script.Parent.CarryService)
 local DepositService = require(script.Parent.DepositService)
 local DangerDirector = require(script.Parent.DangerDirector)
@@ -43,9 +42,6 @@ for _, map in ipairs(maps:GetChildren()) do
 		MapLoader.activate(map.Name)
 	end)
 end
-
--- 2b. Murs UNIFORMES autour de chaque carte (lit la boîte englobante réelle ; retire les anciens murs).
-WallBuilder.buildAll()
 
 -- 3. Démarrer tous les services de gameplay (ils lisent les tags posés ci-dessus).
 CarryService.start() -- portage universel (R-GD-82)

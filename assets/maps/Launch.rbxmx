@@ -52,36 +52,44 @@
 				<Vector3 name="size"><X>8</X><Y>1</Y><Z>8</Z></Vector3>
 			</Properties>
 		</Item>
-		<Item class="Part" referent="RBXlaunchwalln">
+		<Item class="Part" referent="RBXlaunchmurn">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>322</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
-				<string name="Name">WallNord</string>
-				<Vector3 name="size"><X>46</X><Y>16</Y><Z>1</Z></Vector3>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>24</Y><Z>322</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
+				<token name="Material">272</token>
+				<string name="Name">Mur_Nord</string>
+				<Vector3 name="size"><X>48</X><Y>50</Y><Z>2</Z></Vector3>
 			</Properties>
 		</Item>
-		<Item class="Part" referent="RBXlaunchwalls">
+		<Item class="Part" referent="RBXlaunchmurs">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>0</X><Y>8</Y><Z>278</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
-				<string name="Name">WallSud</string>
-				<Vector3 name="size"><X>46</X><Y>16</Y><Z>1</Z></Vector3>
+				<CoordinateFrame name="CFrame"><X>0</X><Y>24</Y><Z>278</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
+				<token name="Material">272</token>
+				<string name="Name">Mur_Sud</string>
+				<Vector3 name="size"><X>48</X><Y>50</Y><Z>2</Z></Vector3>
 			</Properties>
 		</Item>
-		<Item class="Part" referent="RBXlaunchwalle">
+		<Item class="Part" referent="RBXlaunchmure">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>22</X><Y>8</Y><Z>300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
-				<string name="Name">WallEst</string>
-				<Vector3 name="size"><X>1</X><Y>16</Y><Z>46</Z></Vector3>
+				<CoordinateFrame name="CFrame"><X>22</X><Y>24</Y><Z>300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
+				<token name="Material">272</token>
+				<string name="Name">Mur_Est</string>
+				<Vector3 name="size"><X>2</X><Y>50</Y><Z>44</Z></Vector3>
 			</Properties>
 		</Item>
-		<Item class="Part" referent="RBXlaunchwallw">
+		<Item class="Part" referent="RBXlaunchmuro">
 			<Properties>
 				<bool name="Anchored">true</bool>
-				<CoordinateFrame name="CFrame"><X>-22</X><Y>8</Y><Z>300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
-				<string name="Name">WallOuest</string>
-				<Vector3 name="size"><X>1</X><Y>16</Y><Z>46</Z></Vector3>
+				<CoordinateFrame name="CFrame"><X>-22</X><Y>24</Y><Z>300</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+				<Color3uint8 name="Color3uint8">4281085494</Color3uint8>
+				<token name="Material">272</token>
+				<string name="Name">Mur_Ouest</string>
+				<Vector3 name="size"><X>2</X><Y>50</Y><Z>44</Z></Vector3>
 			</Properties>
 		</Item>
 	</Item>
