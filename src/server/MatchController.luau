@@ -54,7 +54,8 @@ function MatchController.advance()
 	end
 end
 
--- Démarre en PREPARATION (camp) : le joueur prépare/s'entraîne, puis lance l'expédition (§3.1).
+-- Prépare la diffusion de phase ; reste en LOBBY. beginSession (Main) pilote LOADING -> PREPARATION
+-- après le choix de mode (B-01). Aucun respawn de partie (R-GD-19).
 function MatchController.start()
 	if started then
 		return
@@ -65,8 +66,6 @@ function MatchController.start()
 	Players.PlayerAdded:Connect(function(player)
 		Net.event("MatchPhase"):FireClient(player, { phase = currentPhase })
 	end)
-
-	MatchController.setPhase(GamePhase.PREPARATION)
 end
 
 return MatchController

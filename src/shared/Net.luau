@@ -12,6 +12,7 @@ local FOLDER_NAME = "ExpeditionNet"
 local EVENT_NAMES: { string } = {
 	-- Serveur -> client (diffusions HUD/état)
 	"MatchPhase", -- {phase}
+	"Mode", -- {mode} : mode de session verrouillé (B-01), diffusé au verrouillage et à la connexion
 	"PlayerState", -- {userId, status}
 	"Charge", -- {tier, ratio, walkMul} (joueur local)
 	"Danger", -- {level}
@@ -26,6 +27,7 @@ local EVENT_NAMES: { string } = {
 	-- passent par des ProximityPrompt ; seuls le lâcher et le sprint restent des requêtes explicites.
 	"ReqCarryDrop",
 	"ReqSprint", -- {active}
+	"SelectMode", -- {mode} : requête client de choix de mode ; le serveur verrouille (R-GD-19)
 }
 
 local Net = {}
