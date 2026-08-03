@@ -13,10 +13,9 @@
 # --- Build artifacts (généré : scripts darklua-convertis + .rbxl ; dossier CACHÉ) ---
 /.build/
 /atelier.rbxl
-# .rbxm = artefacts de build par défaut, SAUF les assets versionnés (monde extrait + lighting du pack)
+# .rbxm = artefacts de build par défaut, SAUF les assets versionnés (monde, lighting, models/prefabs…)
 *.rbxm
-!/assets/maps/*.rbxm
-!/assets/lighting/*.rbxm
+!/assets/**/*.rbxm
 
 # --- Superpowers (scratch d'orchestration : ledgers/reviews, non versionné) ---
 /.superpowers/
