@@ -21,34 +21,30 @@ assets/                VISUEL éditable            src/                  LOGIQUE
 
 ---
 
-## 🔴 Développement live — CODE SEUL (Studio commande le monde)
-
-**Le modèle :** Rojo ne synchronise **que le code** (`src/` → scripts). Le **monde** (cartes, UI,
-agencement) t'appartient : tu le construis dans **ta place**, `Ctrl+S` le sauvegarde, **Rojo n'y touche
-jamais**. Moi je pousse le **code en direct** (tu n'édites pas de script dans Studio).
+## 🔴 Développement live (une place, tout apparaît tout seul)
 
 ```bash
 ./tools/dev        # (ou : bash tools/dev)
 ```
-Puis dans Studio : plugin **Rojo → « Connect »**. Seuls apparaissent/se mettent à jour en direct :
-`ServerScriptService.Server`, `ReplicatedStorage.Shared`, `StarterPlayerScripts.Client`.
+Puis dans Studio : plugin **Rojo → « Connect »**. **Tout apparaît et se met à jour en direct** — le code
+(`ServerScriptService.Server`, `ReplicatedStorage.Shared`, `StarterPlayerScripts.Client`) **et** les
+cartes/UI (`Workspace.Maps`, `ReplicatedStorage.Assets`), livrés depuis `assets/`. **Aucun import manuel.**
 
-`tools/dev` lance en tâche de fond : `rojo sourcemap --watch` + `darklua process --watch` (conversion auto
-des requires `@Shared`) + `rojo serve dev.project.json`. **Ctrl-C** arrête tout.
-Le **build complet** (cartes/UI incluses, pour la CI/publication) reste `lune run tools/build`.
+`tools/dev` = `rojo sourcemap --watch` + `darklua process --watch` (conversion auto des `@Shared`) +
+`rojo serve build.project.json`. **Ctrl-C** arrête tout.
 
-### 🗺️ Cartes & visuel : « je te livre, tu insères »
+### 🗺️ Cartes & visuel : « je te livre → ça surgit »
 
-Le code lit les cartes dans **`Workspace.Maps`** (par nom) et l'UI dans **`ReplicatedStorage.Assets.UI`**.
-Comme le monde t'appartient, tu y déposes ces éléments **une fois** :
+Je génère les cartes/props/UI en **fichiers** dans `assets/` → ils **apparaissent tout seuls** dans ta
+place (le code les lit par nom : `Workspace.Maps.<Nom>`, `Assets.UI.<Écran>`).
 
-1. Je te livre un élément en **fichier `.rbxmx`** (`assets/maps/…`, `assets/ui/…`).
-2. Dans Studio : clic droit sur `Workspace.Maps` (ou `ReplicatedStorage.Assets.UI`) → **« Insert from
-   File… »** → choisis le `.rbxmx`. Il est maintenant **à toi** : tu le déplaces, l'édites, `Ctrl+S`.
-3. Tant que tu **gardes les noms de couture** (catalogue ci-dessous), la logique se rebranche seule au Play.
+Grâce à **`$ignoreUnknownInstances`** (dans `build.project.json`), **tout ce que TU ajoutes** dans la place
+(déco, blocs, un Baseplate supprimé, de nouveaux objets) **PERSISTE** (`Ctrl+S`) et **n'est jamais
+écrasé**. Seules les cartes/écrans **que je livre** se re-synchronisent depuis leurs fichiers.
 
-> Sauvegarde ta place une fois (`Ctrl+S` → un `.rbxl` à toi) et rouvre **celle-là** — pas « New ». Ton
-> monde y reste intact, le code arrive par-dessus via **Connect**.
+> Pour **retoucher une carte que j'ai livrée** de façon permanente : soit tu me le dis (je mets le fichier
+> à jour → ça re-surgit), soit **clic droit sur la carte → « Save to File »** pour écraser son `.rbxmx`.
+> Sauvegarde ta place une fois (`Ctrl+S`) et **rouvre celle-là** (pas « New ») pour garder tes ajouts.
 
 ### 📛 Catalogue des objets — la couture (à respecter)
 
