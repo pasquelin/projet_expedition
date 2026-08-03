@@ -49,7 +49,7 @@ local MapCatalog: { MapEntry } = {
 		color = { 220, 50, 60 },
 	},
 	{ internal = "Map09", theme = "Spooky", hubModel = "Spooky", color = { 150, 80, 210 } },
-	{ internal = "Map10", theme = "Jungle", hubModel = nil, color = { 80, 190, 70 } },
+	{ internal = "Map10", theme = "Jungle", hubModel = "Jurassic", color = { 80, 190, 70 } },
 	{ internal = "Map11", theme = "Island", hubModel = nil, color = { 240, 210, 90 } },
 	{ internal = "Map12", theme = "Secret World", hubModel = nil, color = { 120, 70, 160 } },
 }
