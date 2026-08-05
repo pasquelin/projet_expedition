@@ -17,8 +17,7 @@ Config.Prep = {
 
 -- Entrée en expédition (intro + chrono, CORE §1.3/§8).
 Config.Expedition = {
-	CAMERA_DESCENT = 2.0, -- s : descente de la caméra vers le camp
-	COUNTDOWN_FROM = 3, -- décompte affiché « 3 · 2 · 1 · GO »
+	COUNTDOWN_FROM = 3, -- décompte « 3 · 2 · 1 · GO » ; la caméra descend PENDANT ce décompte (= introSeconds)
 	CHRONO_ATTR = "Chrono", -- attribut (secondes) posé sur le Model de la carte (config par map)
 	CHRONO_DEFAULT = 600, -- [À CALIBRER] : 10 min si la carte ne porte pas l'attribut
 	CAMP_SEAM = "SpawnCamp", -- couture du camp : arrivée en expédition + respawn
@@ -27,9 +26,10 @@ Config.Expedition = {
 	SCORE_SECONDS = 8, -- s : durée d'affichage de l'écran de fin avant le retour au Hub
 }
 
--- Durée totale de gel = descente caméra + un tick par palier de décompte (dérivé, jamais dupliqué).
+-- Durée de l'intro = celle du décompte : la caméra DESCEND PENDANT le 3-2-1 (simultané, pas l'un après
+-- l'autre). Source unique, synchro avec le gel serveur.
 function Config.Expedition.introSeconds(): number
-	return Config.Expedition.CAMERA_DESCENT + Config.Expedition.COUNTDOWN_FROM
+	return Config.Expedition.COUNTDOWN_FROM
 end
 
 -- Budget de vies par map (CORE §2.2/§8) — attribut `Vies` sur le Model de la carte ; ce défaut sert si absent.

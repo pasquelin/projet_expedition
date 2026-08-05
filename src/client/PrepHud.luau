@@ -55,11 +55,14 @@ local function refreshCards()
 	end
 	local current = GuiService.SelectedObject
 	if row.Visible then
+		-- Cartes affichées : focus sur une carte (choix au stick), sauf si déjà sur une carte.
 		if not (current and current:IsDescendantOf(row)) then
 			GuiService.SelectedObject = cards[Role.ORDER[1]]
 		end
-	elseif changeBtn.Visible and (current == nil or current:IsDescendantOf(row)) then
-		GuiService.SelectedObject = changeBtn
+	elseif current and current:IsDescendantOf(gui) then
+		-- Cartes repliées : LIBÉRER le focus -> le stick DÉPLACE le perso (les boutons Invite/Change role
+		-- restent cliquables à la souris/tactile ; sur manette, ré-ouvrir via le menu plus tard).
+		GuiService.SelectedObject = nil
 	end
 end
 

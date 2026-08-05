@@ -16,7 +16,7 @@ type Member = { player: Player, dest: string }
 
 local ExpeditionStart = {}
 
-local CAMP_LIFT = Vector3.new(0, 5, 0) -- arriver un peu au-dessus du camp pour ne pas s'encastrer
+local FEET_TO_HRP = 3 -- hauteur du centre du HumanoidRootPart au-dessus des pieds (pose le perso AU SOL)
 
 local function destMap(dest: string): Instance?
 	local maps = Workspace:FindFirstChild("Maps")
@@ -28,7 +28,8 @@ local function campCFrameOf(dest: string): CFrame?
 	local map = destMap(dest)
 	local camp = map and map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
 	if camp and camp:IsA("BasePart") then
-		return camp.CFrame + CAMP_LIFT
+		-- Poser le perso SUR la surface du camp (pas 5 studs en l'air) : sommet de la part + demi-hauteur perso.
+		return CFrame.new(camp.Position + Vector3.new(0, camp.Size.Y / 2 + FEET_TO_HRP, 0))
 	end
 	return nil
 end

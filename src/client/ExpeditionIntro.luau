@@ -89,10 +89,11 @@ local function runIntro()
 
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, 130, 0.1), target) -- vue plongeante sur la map
+	-- La caméra DESCEND PENDANT le décompte (même durée) : les deux démarrent ensemble.
 	TweenService:Create(
 		cam,
 		TweenInfo.new(
-			Config.Expedition.CAMERA_DESCENT,
+			Config.Expedition.introSeconds(),
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.InOut
 		),
@@ -100,8 +101,6 @@ local function runIntro()
 	):Play()
 
 	overlay.Enabled = true
-	countLabel.Text = ""
-	task.wait(Config.Expedition.CAMERA_DESCENT)
 	for n = Config.Expedition.COUNTDOWN_FROM, 1, -1 do
 		countLabel.Text = tostring(n)
 		task.wait(1)
