@@ -177,9 +177,12 @@ local function onPortalChoice(player: Player, choice: string)
 		goToPrep({ player }, rec.currentGame.dest, rec) -- rejoint l'équipe sur SA map
 	elseif choice == "LEAVE" then
 		local pid = if rec then rec.partyId else nil
-		Party.leave(player.UserId) -- quitte l'équipe puis part seul sur la map visée
+		local orphan = Party.leave(player.UserId) -- quitte l'équipe puis part seul sur la map visée
 		pushToParty(pid)
 		pushState(player.UserId)
+		if orphan then
+			pushState(orphan)
+		end
 		if pid then
 			PartyChat.sync(pid)
 		end
@@ -290,9 +293,12 @@ function HubGateway.start()
 	Net.event("ReqLeaveParty").OnServerEvent:Connect(function(player: Player)
 		local rec = Party.of(player.UserId)
 		local pid = if rec then rec.partyId else nil
-		Party.leave(player.UserId)
+		local orphan = Party.leave(player.UserId)
 		pushToParty(pid)
 		pushState(player.UserId)
+		if orphan then
+			pushState(orphan) -- le membre resté seul redevient solo -> rafraîchir son UI
+		end
 		if pid then
 			PartyChat.sync(pid)
 		end
@@ -319,9 +325,12 @@ function HubGateway.start()
 			return
 		end
 		local pid = rec.partyId
-		Party.leave(target)
+		local orphan = Party.leave(target)
 		pushToParty(pid)
 		pushState(target) -- l'exclu voit son roster vidé (redevient solo)
+		if orphan then
+			pushState(orphan) -- si le chef reste seul après l'exclusion, il redevient solo
+		end
 		PartyChat.sync(pid)
 		local tp = Players:GetPlayerByUserId(target)
 		if tp then
@@ -355,6 +364,16 @@ function HubGateway.start()
 	for _, p in ipairs(Players:GetPlayers()) do
 		onArrival(p)
 	end
+
+	-- Départ d'un joueur : Party (LOCAL) l'a retiré et dissous l'équipe si elle tombe à 1 -> on rafraîchit
+	-- l'état de TOUS les connectés (le coéquipier resté seul redevient solo) après la vague de PlayerRemoving.
+	Players.PlayerRemoving:Connect(function()
+		task.defer(function()
+			for _, p in ipairs(Players:GetPlayers()) do
+				pushState(p.UserId)
+			end
+		end)
+	end)
 
 	-- Suivi de phase PAR-GAME : reflète la phase de la game dans le carnet d'équipe de SES membres (pour les
 	-- popups de portail). EXPEDITION à l'entrée en expédition ; efface la partie en cours à la fin (SCORING).

@@ -132,14 +132,17 @@ function Party.join(partyId: string, userId: number): boolean
 	end
 end
 
--- --- Quitter : retire le joueur ; dissout la party si vide ---
-function Party.leave(userId: number)
+-- --- Quitter : retire le joueur ; dissout la party si vide OU s'il ne reste qu'UN membre (⛔ on ne reste
+-- jamais SEUL dans une équipe : une équipe de 1 = solo). Renvoie l'userId du membre resté seul et dissous
+-- (nil sinon), pour que l'appelant rafraîchisse son UI. ---
+function Party.leave(userId: number): number?
 	local rec = Party.of(userId)
 	if not rec then
-		return
+		return nil
 	end
 	local partyId = rec.partyId
 	if Env.isLive() then
+		local orphan: number? = nil
 		pcall(function()
 			hashMap():RemoveAsync(ukey(userId))
 			hashMap():UpdateAsync(pkey(partyId), function(old: Record?): Record?
@@ -147,18 +150,32 @@ function Party.leave(userId: number)
 					return nil
 				end
 				old.members = PartyCore.remove(old.members, userId)
-				if #old.members == 0 then
-					return nil -- vide -> supprime l'enregistrement
+				if #old.members <= 1 then
+					orphan = old.members[1] -- le dernier membre (s'il existe) devient solo
+					return nil -- vide/solo -> supprime l'enregistrement
 				end
 				return old
 			end, TTL)
 		end)
+		if orphan then
+			pcall(function()
+				hashMap():RemoveAsync(ukey(orphan))
+			end)
+		end
+		return orphan
 	else
 		localUserParty[userId] = nil
 		rec.members = PartyCore.remove(rec.members, userId)
+		local orphan: number? = nil
+		if #rec.members == 1 then
+			orphan = rec.members[1]
+			localUserParty[orphan] = nil
+			rec.members = {}
+		end
 		if #rec.members == 0 then
 			localParties[partyId] = nil
 		end
+		return orphan
 	end
 end
 
