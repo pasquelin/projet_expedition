@@ -1,12 +1,11 @@
 --!strict
 -- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. TOUTE la barre d'équipe est ici,
--- empilée en HAUT-DROITE (source unique, ⛔ zéro dup avec PrepHud) : + Invite, ↻ Change role, roster,
--- Quitter, Rejoindre (masqués en EXPÉDITION). « Invite » et « Change role » réutilisent la MÊME logique que
--- la prépa : l'invite via PartyClient (source unique), et « Change role » déclenche l'ACTION enregistrée par
--- PrepHud (le BOUTON déménage ici, le choix de rôle reste géré par PrepHud/serveur). Les MODALES (popup de
--- portail + offre d'invitation en LOCAL) passent par le KIT thématisé (Theme.dialog = panneau ItemShop) dans
--- un ScreenGui DÉDIÉ à DisplayOrder élevé -> plus aucun ZIndex manuel. Accès manette = TRIANGLE
--- (Keys.INTERACT) / ROND (Keys.BACK). Le serveur (HubGateway) tranche.
+-- empilée en HAUT-DROITE (source unique, ⛔ zéro dup avec PrepHud) : + Invite, Changer de rôle, roster,
+-- Quitter, Rejoindre (masqués en EXPÉDITION). « Invite » et « Changer de rôle » réutilisent la MÊME logique
+-- que la prépa : l'invite via PartyClient (source unique) ; « Changer de rôle » déclenche l'ACTION enregistrée
+-- par PrepHud (le BOUTON déménage ici, le choix de rôle reste géré par PrepHud/serveur). Les popups (portail +
+-- offre d'invitation) passent par le COMPOSANT Popup (kit, source unique). Accès manette : TRIANGLE
+-- (Keys.INTERACT) entre/sort de la barre ; la navigation DPad + CROIX (A) valide (natif). Le serveur tranche.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
@@ -19,6 +18,7 @@ local UiTemplate = require(script.Parent.UiTemplate)
 local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
 local PartyClient = require(script.Parent.PartyClient)
+local Popup = require(script.Parent.Popup)
 
 local PartyHud = {}
 
@@ -28,22 +28,15 @@ local UI = Config.Ui
 
 local partyId = ""
 local memberCount = 0
+local prepActive = false -- true en prépa : PrepHud pilote le focus manette (la barre se met en retrait ici)
 
 local gui: ScreenGui
+local inviteBtn: TextButton
 local rosterLabel: TextLabel
 local leaveBtn: TextButton
 local rejoinBtn: TextButton
-local changeRoleBtn: TextButton -- « ↻ Change role » : le BOUTON vit ici (stack équipe), l'ACTION reste PrepHud.
+local changeRoleBtn: TextButton -- « Changer de rôle » : le BOUTON vit ici (barre équipe), l'ACTION reste PrepHud.
 local onChangeRoleFn: (() -> ())? = nil
-
--- Modale (une seule, réutilisée). Actions courantes stockées -> pas d'empilement de connexions.
-local modalGui: ScreenGui
-local msgLabel: TextLabel
-local primaryBtn: TextButton
-local secondaryBtn: TextButton
-local titleLabel: TextLabel?
-local curPrimary: (() -> ())? = nil
-local curSecondary: (() -> ())? = nil
 
 local function applyState()
 	-- Une party de 1 n'existe que pour pouvoir inviter : elle est SOLO visuellement. On n'est « en équipe »
@@ -66,36 +59,37 @@ local function makeSideButton(text: string, accent: Color3, posY: number): TextB
 	return b
 end
 
-local function hideModal()
-	modalGui.Enabled = false
-	curPrimary = nil
-	curSecondary = nil
-	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(modalGui) then
+-- ===== Focus manette de la barre d'équipe (Triangle entre/sort ; DPad navigue par géométrie ; A valide) =====
+local function firstVisibleButton(): TextButton?
+	for _, b in { inviteBtn, changeRoleBtn, leaveBtn, rejoinBtn } do
+		if b and b.Visible then
+			return b
+		end
+	end
+	return nil
+end
+
+function PartyHud.hasFocus(): boolean
+	local cur = GuiService.SelectedObject
+	return cur ~= nil and cur:IsDescendantOf(gui)
+end
+
+function PartyHud.focusFirst()
+	local b = firstVisibleButton()
+	if b then
+		GuiService.SelectedObject = b
+	end
+end
+
+function PartyHud.releaseFocus()
+	if PartyHud.hasFocus() then
 		GuiService.SelectedObject = nil
 	end
 end
 
--- Affiche la modale thématisée : titre + message + 2 boutons (primaire = action « interaction »/Triangle).
-local function showModal(
-	title: string,
-	message: string,
-	primaryText: string,
-	primaryFn: () -> (),
-	secondaryText: string,
-	secondaryFn: () -> ()
-)
-	if titleLabel then
-		titleLabel.Text = title
-	end
-	msgLabel.Text = message
-	Theme.setText(primaryBtn, primaryText)
-	Theme.setText(secondaryBtn, secondaryText)
-	curPrimary = primaryFn
-	curSecondary = secondaryFn
-	modalGui.Enabled = true
-	if UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = primaryBtn -- manette : focus sur l'action primaire (Croix pour valider)
-	end
+-- PrepHud signale qu'il gère le focus manette (prépa) : la barre d'équipe ne prend PAS le Triangle.
+function PartyHud.setPrepActive(active: boolean)
+	prepActive = active
 end
 
 function PartyHud.init()
@@ -126,15 +120,15 @@ function PartyHud.init()
 	rMax.MaxTextSize = 18
 	rMax.Parent = rosterLabel
 
-	-- Barre d'équipe empilée (haut-droite), dans l'ORDRE : Invite, Change role, [roster], Quitter, Rejoindre.
+	-- Barre d'équipe empilée (haut-droite), dans l'ORDRE : Invite, Changer de rôle, [roster], Quitter, Rejoindre.
 	-- Invite AU HUB ET en prépa (même logique unique que la prépa, via PartyClient). Toujours dispo.
-	local inviteBtn = makeSideButton("+ Invite", c3(UI.INVITE_BG), 0.08)
+	inviteBtn = makeSideButton("+ Invite", c3(UI.INVITE_BG), 0.08)
 	inviteBtn.Visible = true
 	inviteBtn.Activated:Connect(PartyClient.invite)
 
-	-- « ↻ Change role » : le BOUTON vit ici, mais l'ACTION (ré-ouvrir les cartes) reste PrepHud, enregistrée
+	-- « Changer de rôle » : le BOUTON vit ici, mais l'ACTION (ré-ouvrir les cartes) reste PrepHud, enregistrée
 	-- via PartyHud.onChangeRole. Visibilité pilotée par PrepHud (prépa + rôle choisi) via setChangeRoleVisible.
-	changeRoleBtn = makeSideButton("↻ Change role", c3(UI.CARD_BG), 0.155)
+	changeRoleBtn = makeSideButton("Changer de rôle", c3(UI.CARD_BG), 0.155)
 	changeRoleBtn.Activated:Connect(function()
 		if onChangeRoleFn then
 			onChangeRoleFn()
@@ -150,142 +144,76 @@ function PartyHud.init()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
 
-	-- ===== Modale (ScreenGui dédié, au-dessus de tout : plus de ZIndex manuel) =====
-	modalGui = Instance.new("ScreenGui")
-	modalGui.Name = "PartyModal"
-	modalGui.ResetOnSpawn = false
-	modalGui.IgnoreGuiInset = true
-	modalGui.DisplayOrder = 30
-	modalGui.Enabled = false
-	modalGui.Parent = player:WaitForChild("PlayerGui")
-
-	-- Voile assombrissant (focalise + capte les clics hors dialogue).
-	local dim = Instance.new("Frame")
-	dim.Size = UDim2.fromScale(1, 1)
-	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.45
-	dim.BorderSizePixel = 0
-	dim.Parent = modalGui
-
-	local dialog = Theme.dialog("Équipe")
-	dialog.panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	dialog.panel.Position = UDim2.fromScale(0.5, 0.5)
-	dialog.panel.Size = UDim2.fromScale(0.34, 0.42)
-	dialog.panel.Parent = modalGui
-	titleLabel = dialog.panel:FindFirstChild("ShopLabel", true) :: TextLabel?
-
-	msgLabel = Instance.new("TextLabel")
-	msgLabel.AnchorPoint = Vector2.new(0.5, 0)
-	msgLabel.Position = UDim2.fromScale(0.5, 0.03)
-	msgLabel.Size = UDim2.fromScale(0.94, 0.5)
-	msgLabel.BackgroundTransparency = 1
-	msgLabel.TextColor3 = c3(UI.TEXT)
-	msgLabel.TextScaled = true
-	msgLabel.TextWrapped = true
-	msgLabel.Font = Enum.Font.GothamBold
-	msgLabel.Text = ""
-	msgLabel.Parent = dialog.body
-	local mMax = Instance.new("UITextSizeConstraint")
-	mMax.MaxTextSize = 20
-	mMax.Parent = msgLabel
-
-	primaryBtn = Theme.button("", c3(UI.INVITE_BG))
-	primaryBtn.AnchorPoint = Vector2.new(0.5, 1)
-	primaryBtn.Position = UDim2.fromScale(0.5, 0.74)
-	primaryBtn.Size = UDim2.fromScale(0.86, 0.18)
-	primaryBtn.Selectable = true
-	primaryBtn.Parent = dialog.body
-	secondaryBtn = Theme.button("", c3(UI.CARD_BG))
-	secondaryBtn.AnchorPoint = Vector2.new(0.5, 1)
-	secondaryBtn.Position = UDim2.fromScale(0.5, 0.98)
-	secondaryBtn.Size = UDim2.fromScale(0.86, 0.18)
-	secondaryBtn.Selectable = true
-	secondaryBtn.Parent = dialog.body
-	primaryBtn.NextSelectionDown = secondaryBtn
-	secondaryBtn.NextSelectionUp = primaryBtn
-
-	primaryBtn.Activated:Connect(function()
-		local f = curPrimary
-		hideModal()
-		if f then
-			f()
-		end
-	end)
-	secondaryBtn.Activated:Connect(function()
-		local f = curSecondary
-		hideModal()
-		if f then
-			f()
-		end
-	end)
-	if dialog.close then
-		dialog.close.Activated:Connect(hideModal) -- X = fermer sans agir
-	end
-
-	-- Manette : TRIANGLE (Keys.INTERACT) = valide l'action PRIMAIRE ; ROND (Keys.BACK) = action SECONDAIRE
-	-- (sortir / annuler). Convention unique du projet.
+	-- Manette : TRIANGLE entre dans la barre d'équipe (focus 1er bouton) / en ressort. Actif seulement au Hub
+	-- (hors prépa : PrepHud pilote alors le focus) et si aucune popup n'est ouverte (Popup a la priorité).
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not modalGui.Enabled then
+		if processed or not gui.Enabled or prepActive or Popup.isOpen() then
 			return
 		end
-		if input.KeyCode == Keys.INTERACT then
-			local f = curPrimary
-			hideModal()
-			if f then
-				f()
-			end
-		elseif input.KeyCode == Keys.BACK then
-			local f = curSecondary
-			hideModal()
-			if f then
-				f()
-			end
+		if input.KeyCode ~= Keys.INTERACT then
+			return
+		end
+		if PartyHud.hasFocus() then
+			PartyHud.releaseFocus()
+		else
+			PartyHud.focusFirst()
 		end
 	end)
 
-	-- ===== Remotes =====
+	-- ===== Remotes -> popups (composant Popup, kit) =====
+	-- Convention popup : CONFIRM (bleu, A/Croix) = action positive ; CANCEL (rouge) = négative ; onEscape
+	-- (Rond/X) = sortie SÛRE. Pour les portails, la sortie sûre renvoie CANCEL (ne quitte jamais par erreur).
+	local function portalCancel()
+		Net.event("ReqPortalChoice"):FireServer({ choice = "CANCEL" })
+	end
 	Net.event("PartyPopup").OnClientEvent:Connect(function(p: { kind: string, dest: string })
 		if p.kind == "JOIN_OR_LEAVE" then
-			showModal(
-				"Équipe",
-				"Ton équipe joue ailleurs. Rejoindre l'équipe, ou la quitter pour aller sur cette map ?",
-				"Rejoindre l'équipe",
-				function()
-					Net.event("ReqPortalChoice"):FireServer({ choice = "JOIN" })
-				end,
-				"Quitter l'équipe",
-				function()
-					Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
-				end
-			)
-		else -- LEAVE_OR_CANCEL
-			showModal(
-				"Équipe en expédition",
-				"Impossible de rejoindre ton équipe maintenant. Quitter l'équipe pour partir sur cette map, ou annuler ?",
-				"Quitter et partir",
-				function()
-					Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
-				end,
-				"Annuler",
-				function()
-					Net.event("ReqPortalChoice"):FireServer({ choice = "CANCEL" })
-				end
-			)
+			Popup.show({
+				title = "Équipe",
+				message = "Ton équipe joue ailleurs. Rejoindre l'équipe, ou la quitter pour aller sur cette map ?",
+				confirm = {
+					text = "Rejoindre l'équipe",
+					fn = function()
+						Net.event("ReqPortalChoice"):FireServer({ choice = "JOIN" })
+					end,
+				},
+				cancel = {
+					text = "Quitter l'équipe",
+					fn = function()
+						Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
+					end,
+				},
+				onEscape = portalCancel,
+			})
+		else -- LEAVE_OR_CANCEL (équipe en expédition — même map OU autre map)
+			Popup.show({
+				title = "Équipe en expédition",
+				message = "Impossible de rejoindre ton équipe maintenant. Quitter l'équipe pour partir sur cette map, ou annuler ?",
+				confirm = {
+					text = "Quitter et partir",
+					fn = function()
+						Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
+					end,
+				},
+				cancel = { text = "Annuler", fn = portalCancel },
+				onEscape = portalCancel,
+			})
 		end
 	end)
 
 	Net.event("PartyInviteOffer").OnClientEvent
 		:Connect(function(p: { fromName: string, partyId: string })
-			showModal(
-				"Invitation",
-				p.fromName .. " t'invite dans son équipe.",
-				"Rejoindre",
-				function()
-					Net.event("ReqAcceptInvite"):FireServer({ partyId = p.partyId })
-				end,
-				"Ignorer",
-				function() end
-			)
+			Popup.show({
+				title = "Invitation",
+				message = p.fromName .. " t'invite dans son équipe.",
+				confirm = {
+					text = "Rejoindre",
+					fn = function()
+						Net.event("ReqAcceptInvite"):FireServer({ partyId = p.partyId })
+					end,
+				},
+				cancel = { text = "Ignorer" }, -- fn nil = simple fermeture
+			})
 		end)
 
 	Net.event("PartyState").OnClientEvent:Connect(function(p: {
@@ -306,14 +234,14 @@ function PartyHud.init()
 	applyState()
 end
 
--- Pilotage du bouton « ↻ Change role » depuis PrepHud (le seul à connaître phase + rôle choisi).
+-- Pilotage du bouton « Changer de rôle » depuis PrepHud (le seul à connaître phase + rôle choisi).
 function PartyHud.setChangeRoleVisible(visible: boolean)
 	if changeRoleBtn then
 		changeRoleBtn.Visible = visible
 	end
 end
 
--- PrepHud enregistre ici l'ACTION du bouton « Change role » (ré-ouvrir les cartes de rôle).
+-- PrepHud enregistre ici l'ACTION du bouton « Changer de rôle » (ré-ouvrir les cartes de rôle).
 function PartyHud.onChangeRole(fn: () -> ())
 	onChangeRoleFn = fn
 end

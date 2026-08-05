@@ -12,6 +12,7 @@ local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
 local Compass = require(script.Parent.Compass)
 local PartyHud = require(script.Parent.PartyHud)
 local PartyClient = require(script.Parent.PartyClient)
+local Popup = require(script.Parent.Popup)
 -- MapVisibility DÉSACTIVÉ : le monde acheté est un espace COHÉRENT (zones réparties, StreamingEnabled gère
 -- la distance). Le masquage par carte (conçu pour des maps séparées) cacherait le monde. À réactiver si on
 -- veut isoler visuellement chaque zone au téléport.
@@ -21,6 +22,7 @@ LoadingScreen.init() -- voile plein écran d'emblée -> évite l'attente « dans
 
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
 SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)
+Popup.start() -- composant modal réutilisable (kit) : construit une fois, réutilisé partout
 PartyClient.start() -- logique d'invite UNIQUE (partagée Hub + prépa)
 PartyHud.init() -- barre d'équipe (brique 3) : Invite + Change role + roster + Quitter/Rejoindre + popups ;
 -- ⚠️ AVANT PrepHud : PrepHud pilote le bouton « Change role » qui vit dans PartyHud

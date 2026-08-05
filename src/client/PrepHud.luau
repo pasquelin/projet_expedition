@@ -19,6 +19,7 @@ local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Keys = require(script.Parent.Keys)
 local PartyHud = require(script.Parent.PartyHud)
+local Popup = require(script.Parent.Popup)
 
 local PrepHud = {}
 
@@ -228,6 +229,9 @@ end
 local function refreshVisible()
 	local visible = phase == GamePhase.PREPARATION and present > 0
 	gui.Enabled = visible
+	-- En prépa, PrepHud pilote le focus manette (cartes + délégation à la barre d'équipe) : la barre se met
+	-- en retrait (elle ne capte pas le Triangle) pour éviter deux handlers concurrents sur la même touche.
+	PartyHud.setPrepActive(visible)
 	if hint then
 		hint.Visible = visible and UserInputService.GamepadEnabled
 	end
@@ -264,8 +268,8 @@ function PrepHud.init()
 	safePad.PaddingRight = UDim.new(0.04, 0)
 	safePad.Parent = safe
 
-	-- « + Invite » et « ↻ Change role » vivent désormais dans PartyHud (barre d'équipe, haut-droite) — source
-	-- UNIQUE, ⛔ zéro dup. Ici on n'enregistre QUE l'ACTION de « Change role » (ré-ouvrir les cartes de rôle) ;
+	-- « + Invite » et « Changer de rôle » vivent désormais dans PartyHud (barre d'équipe, haut-droite) — source
+	-- UNIQUE, ⛔ zéro dup. Ici on n'enregistre QUE l'ACTION de « Changer de rôle » (ré-ouvrir les cartes) ;
 	-- PartyHud pilote sa visibilité (cf. refreshCards -> setChangeRoleVisible). L'invite reste PartyClient.
 	PartyHud.onChangeRole(function()
 		picking = true -- ré-ouvre le menu de cartes
@@ -279,7 +283,7 @@ function PrepHud.init()
 	hint.Position = UDim2.fromScale(0, 0.98)
 	hint.Size = UDim2.fromScale(0.28, 0.05)
 	hint.BackgroundTransparency = 1
-	hint.Text = "🎮 △ / Y : menu"
+	hint.Text = "🎮 Triangle : menu · Croix : valider · Rond : sortir"
 	hint.TextColor3 = c3(UI.TEXT_DIM)
 	hint.TextScaled = true
 	hint.TextXAlignment = Enum.TextXAlignment.Left
@@ -351,21 +355,24 @@ function PrepHud.init()
 			refreshVisible()
 		end)
 
-	-- MANETTE — accès aux boutons du bas (bonne pratique Roblox : une touche bascule le focus UI ;
-	-- hors focus, le stick déplace le perso). TRIANGLE (ButtonY) : entrer/sortir du menu. Une fois dans le
-	-- menu, DPad navigue (Invite <-> Change role) et Croix (A) valide. NB : Select/Options sont réservés par
-	-- Roblox (absorbés) -> on prend une touche de façade fiable.
+	-- MANETTE — TRIANGLE (Keys.INTERACT) bascule le focus UI (hors focus, le stick déplace le perso). Cycle :
+	-- cartes de rôle (si affichées) -> barre d'équipe à DROITE (Invite / Changer de rôle / Quitter / Rejoindre,
+	-- dans PartyHud) -> sortie. Une fois focalisé, le DPad navigue par géométrie et CROIX (A) valide (natif).
+	-- Une popup ouverte a la priorité (Popup gère Rond/Croix). NB : Select/Options réservés par Roblox.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not gui.Enabled or input.KeyCode ~= Keys.INTERACT then
+		if processed or not gui.Enabled or input.KeyCode ~= Keys.INTERACT or Popup.isOpen() then
 			return
 		end
 		local cur = GuiService.SelectedObject
 		if cur and cur:IsDescendantOf(gui) then
-			GuiService.SelectedObject = nil -- sortir -> déplacement
+			GuiService.SelectedObject = nil -- dans les cartes -> sortir (déplacement)
+		elseif PartyHud.hasFocus() then
+			PartyHud.releaseFocus() -- dans la barre d'équipe -> sortir (déplacement)
 		elseif row.Visible then
-			GuiService.SelectedObject = cards[Role.ORDER[1]] -- entrer dans le menu de cartes
+			GuiService.SelectedObject = cards[Role.ORDER[1]] -- entrer dans les cartes de rôle
+		else
+			PartyHud.focusFirst() -- cartes repliées -> entrer dans la barre d'équipe (droite)
 		end
-		-- (sinon : cartes non affichées -> rien à focus ici ; la barre d'équipe est dans PartyHud)
 	end)
 end
 
