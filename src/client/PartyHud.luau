@@ -1,14 +1,14 @@
 --!strict
--- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. Affiche le ROSTER, les boutons Invite
--- (invitation native avec LaunchData=partyId), Quitter l'équipe, Rejoindre mon équipe, et le POPUP de portail
--- (Rejoindre/Quitter ou Quitter/Annuler). Le client n'émet que des REQUÊTES ; le serveur (HubGateway) tranche.
--- Le POPUP est critique : sans lui, un joueur en équipe qui vise une autre map resterait bloqué.
+-- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. ROSTER + Quitter l'équipe + Rejoindre
+-- mon équipe + POPUP de portail (Rejoindre/Quitter ou Quitter/Annuler). ⛔ PAS d'invite ici : l'invitation
+-- (party-aware, accessible manette Triangle) est UNIQUE, dans PrepHud. MASQUÉ en EXPÉDITION (team-UI hors jeu).
+-- Le client n'émet que des REQUÊTES ; le serveur (HubGateway) tranche. Le POPUP est critique (sinon blocage).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SocialService = game:GetService("SocialService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Theme = require(script.Parent.Theme)
 
@@ -20,7 +20,6 @@ local UI = Config.Ui
 
 local partyId = ""
 local memberCount = 0
-local wantPrompt = false -- on a cliqué Invite en étant solo -> prompter dès qu'on a un partyId
 
 local gui: ScreenGui
 local rosterLabel: TextLabel
@@ -31,20 +30,11 @@ local popupText: TextLabel
 local popupLeft: TextButton
 local popupRight: TextButton
 
-local function promptInvite()
-	local options = Instance.new("ExperienceInviteOptions")
-	if partyId ~= "" then
-		options.LaunchData = partyId
-	end
-	pcall(function()
-		SocialService:PromptGameInvite(player, options)
-	end)
-end
-
--- Reflète l'état d'équipe reçu du serveur.
+-- Reflète l'état d'équipe : roster/boutons visibles SEULEMENT quand on est réellement en équipe.
 local function applyState()
 	local inParty = partyId ~= "" and memberCount > 0
-	rosterLabel.Text = if inParty then ("Équipe : " .. memberCount .. "/4") else "Solo"
+	rosterLabel.Visible = inParty
+	rosterLabel.Text = "Équipe : " .. memberCount .. "/4"
 	leaveBtn.Visible = inParty
 	rejoinBtn.Visible = inParty
 end
@@ -78,7 +68,8 @@ function PartyHud.init()
 	rosterLabel.TextColor3 = c3(UI.TEXT)
 	rosterLabel.TextScaled = true
 	rosterLabel.Font = Enum.Font.GothamBold
-	rosterLabel.Text = "Solo"
+	rosterLabel.Text = ""
+	rosterLabel.Visible = false
 	rosterLabel.Parent = gui
 	local rCorner = Instance.new("UICorner")
 	rCorner.CornerRadius = UDim.new(0, 8)
@@ -87,23 +78,12 @@ function PartyHud.init()
 	rMax.MaxTextSize = 18
 	rMax.Parent = rosterLabel
 
-	local inviteBtn = makeButton("+ Invite", c3(UI.INVITE_BG), 0.24)
-	inviteBtn.Visible = true
-	inviteBtn.Activated:Connect(function()
-		if partyId == "" then
-			wantPrompt = true
-			Net.event("ReqInvitePrep"):FireServer({}) -- crée l'équipe côté serveur, renvoie PartyState
-		else
-			promptInvite()
-		end
-	end)
-
-	leaveBtn = makeButton("Quitter l'équipe", c3(UI.CARD_BG), 0.32)
+	leaveBtn = makeButton("Quitter l'équipe", c3(UI.CARD_BG), 0.24)
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
 	end)
 
-	rejoinBtn = makeButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.4)
+	rejoinBtn = makeButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.32)
 	rejoinBtn.Activated:Connect(function()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
@@ -152,11 +132,8 @@ function PartyHud.init()
 	popupRight.ZIndex = 21
 	popupRight.Parent = popup
 
-	local function hidePopup()
-		popup.Visible = false
-	end
 	local function choose(choice: string)
-		hidePopup()
+		popup.Visible = false
 		Net.event("ReqPortalChoice"):FireServer({ choice = choice })
 	end
 
@@ -195,10 +172,11 @@ function PartyHud.init()
 		partyId = p.partyId
 		memberCount = #p.members
 		applyState()
-		if wantPrompt and partyId ~= "" then
-			wantPrompt = false
-			promptInvite()
-		end
+	end)
+
+	-- Team-UI HORS jeu : masqué pendant l'EXPÉDITION (on gère son équipe au Hub / en prépa, pas en jeu).
+	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
+		gui.Enabled = p.phase ~= GamePhase.EXPEDITION
 	end)
 
 	applyState()

@@ -45,6 +45,20 @@ local row: Frame
 local invite: TextButton
 local changeBtn: TextButton
 local hint: TextLabel
+local partyId = "" -- brique 3 : id de MON équipe (reçu du serveur) pour l'invitation party-aware
+local wantInvitePrompt = false -- cliqué Invite en solo -> prompter dès qu'on a un partyId
+
+-- Invitation native, PARTY-AWARE : LaunchData = partyId (l'invité rejoint MON équipe). Une seule invite
+-- (celle-ci, accessible manette via Triangle) — ⛔ pas de bouton d'invite dupliqué ailleurs.
+local function promptInvite()
+	local options = Instance.new("ExperienceInviteOptions")
+	if partyId ~= "" then
+		options.LaunchData = partyId
+	end
+	pcall(function()
+		SocialService:PromptGameInvite(Players.LocalPlayer, options)
+	end)
+end
 
 -- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu disparaît et « Change role » apparaît
 -- sous Invite ; en attente (meReady) tout est masqué.
@@ -282,10 +296,12 @@ function PrepHud.init()
 	invite.Selectable = true
 	invite.Parent = safe
 	invite.Activated:Connect(function()
-		-- Invitation native (peut ne pas être dispo selon la plateforme) : on protège l'appel.
-		pcall(function()
-			SocialService:PromptGameInvite(player)
-		end)
+		if partyId == "" then
+			wantInvitePrompt = true
+			Net.event("ReqInvitePrep"):FireServer({}) -- crée mon équipe côté serveur -> renvoie PartyState
+		else
+			promptInvite()
+		end
 	end)
 
 	-- (1bis) « Change role » — thématisé — à DROITE du centre, sur la même ligne qu'Invite ; ré-affiche les cartes.
@@ -366,6 +382,16 @@ function PrepHud.init()
 		end
 		refreshVisible()
 	end)
+
+	-- Brique 3 : id d'équipe (pour l'invitation party-aware). Si on attendait pour prompter, on prompte.
+	Net.event("PartyState").OnClientEvent
+		:Connect(function(p: { partyId: string, members: { number }, phase: string })
+			partyId = p.partyId
+			if wantInvitePrompt and partyId ~= "" then
+				wantInvitePrompt = false
+				promptInvite()
+			end
+		end)
 	Net.event("PrepState").OnClientEvent
 		:Connect(function(p: { present: number, ready: number, seconds: number, meReady: boolean })
 			if p.present == 0 then
