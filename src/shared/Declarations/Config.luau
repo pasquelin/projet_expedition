@@ -70,6 +70,7 @@ Config.Compass = {
 	},
 	markerScale = 0.8, -- diamètre d'un marqueur = 80 % de la hauteur du ruban
 	neutralColor = { 200, 205, 215 }, -- coéquipier sans rôle choisi
+	cardinalColor = { 235, 232, 210 }, -- teinte des repères cardinaux N/E/S/O (CORE §7 amendé)
 }
 
 -- Palette d'UI (triplets RGB). Réglages de couleur partagés par les écrans (⛔ zéro couleur en dur).

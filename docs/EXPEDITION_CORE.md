@@ -280,9 +280,13 @@ haut risque, cohérent avec l'intention centrale.
 
 ## 7. Navigation
 
-**Pas de minimap.** L'orientation repose sur une **boussole**, qui affiche **uniquement** la
-**direction des joueurs** (coéquipiers) et la **direction du camp**. Rien d'autre : pas de topologie,
-pas d'emplacement de butin.
+**Pas de minimap.** L'orientation repose sur une **boussole** (bandeau horizontal), qui affiche la
+**direction des joueurs** (coéquipiers), la **direction du camp**, et les **points cardinaux N/E/S/O**
+(repère d'orientation absolue). Rien d'autre : pas de topologie, pas d'emplacement de butin.
+
+> *Amendement 2026-08-05* : les **points cardinaux N/E/S/O** sont ajoutés à la boussole (décision du
+> propriétaire au playtest). Ils donnent une orientation absolue sans révéler ni topologie ni butin —
+> compatibles avec l'esprit « pas de minimap ».
 
 ---
 

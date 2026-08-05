@@ -1,6 +1,6 @@
 --!strict
--- PROJET EXPEDITION — Compass : boussole (CORE §7). Bandeau bas-centre ; affiche UNIQUEMENT la direction du
--- camp et des coéquipiers (pas de N/E/S/O, pas de distance, pas de butin). Trigo déléguée au cœur pur
+-- PROJET EXPEDITION — Compass : boussole (CORE §7 amendé). Bandeau bas-centre ; affiche la direction du camp,
+-- des coéquipiers et les points cardinaux N/E/S/O (pas de distance, pas de butin). Trigo déléguée au cœur pur
 -- CompassCore ; ici on lit caméra/joueurs/camp et on positionne des marqueurs chaque frame. Visible en
 -- EXPÉDITION seulement. Lecture seule (le client ne fait jamais autorité). Runtime : require par instance.
 local Players = game:GetService("Players")
@@ -24,6 +24,19 @@ local markers: { [string]: Frame } = {} -- clé "camp" | tostring(userId) -> mar
 local roleColor: { [number]: Color3 } = {} -- userId -> couleur de rôle (coéquipiers)
 local campPos: Vector3? = nil
 local active = false
+
+-- Champ visible du ruban (constant) — SOURCE UNIQUE de la conversion degrés->radians (⛔ zéro dup).
+local FOV_RAD = math.rad(CFG.fovDegrees)
+
+-- Points cardinaux (CORE §7 amendé) : directions FIXES du monde, projetées comme des cibles à l'infini.
+-- Convention : N = -Z, E = +X, S = +Z, O = -X. dx/dz alimentent bearingXZ (même repère que caméra/cibles).
+local CARDINALS = {
+	{ text = "N", dx = 0, dz = -1 },
+	{ text = "E", dx = 1, dz = 0 },
+	{ text = "S", dx = 0, dz = 1 },
+	{ text = "O", dx = -1, dz = 0 },
+}
+local cardinalLabels: { TextLabel } = {}
 
 -- Cap (radians) d'une direction projetée sur le plan XZ. Repère absolu indifférent : seul l'écart compte.
 local function bearingXZ(dx: number, dz: number): number
@@ -64,7 +77,7 @@ end
 -- Positionne un marqueur selon le cap absolu de sa cible ; l'estompe légèrement si elle est derrière.
 local function placeMarker(m: Frame, originXZ: Vector3, target: Vector3, cameraYaw: number)
 	local bearing = bearingXZ(target.X - originXZ.X, target.Z - originXZ.Z)
-	local res = CompassCore.markerX(cameraYaw, bearing, math.rad(CFG.fovDegrees))
+	local res = CompassCore.markerX(cameraYaw, bearing, FOV_RAD)
 	m.Position = UDim2.fromScale(res.x, 0.5)
 	m.BackgroundTransparency = if res.clamped then 0.45 else 0
 end
@@ -73,15 +86,29 @@ local function update()
 	if not active or not band then
 		return
 	end
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local look = camera.CFrame.LookVector
+	local cameraYaw = bearingXZ(look.X, look.Z)
+
+	-- Points cardinaux : n'ont besoin QUE de la caméra (pas de l'origine joueur). Glissent sur le ruban ;
+	-- masqués hors du champ visible (comportement de boussole — pas d'épinglage au bord comme les marqueurs).
+	for i, lbl in ipairs(cardinalLabels) do
+		local card = CARDINALS[i]
+		local res = CompassCore.markerX(cameraYaw, bearingXZ(card.dx, card.dz), FOV_RAD)
+		lbl.Position = UDim2.fromScale(res.x, 0.5)
+		lbl.Visible = not res.clamped
+	end
+
+	-- Marqueurs camp + coéquipiers : besoin de l'ORIGINE (HRP). Absente (respawn) -> cardinaux déjà posés.
 	local character = player.Character
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local camera = Workspace.CurrentCamera
-	if not hrp or not camera then
+	if not hrp then
 		return
 	end
 	local origin = hrp.Position
-	local look = camera.CFrame.LookVector
-	local cameraYaw = bearingXZ(look.X, look.Z)
 
 	-- Camp (une cible fixe, si connue).
 	if campPos then
@@ -159,6 +186,27 @@ function Compass.init()
 	center.Parent = strip
 
 	band = strip
+
+	-- Points cardinaux N/E/S/O (CORE §7 amendé) : labels persistants, repositionnés chaque frame.
+	for _, card in ipairs(CARDINALS) do
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "Card_" .. card.text
+		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		lbl.Size = UDim2.fromScale(0.08, 0.8)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = card.text
+		lbl.TextColor3 = c3(CFG.cardinalColor)
+		lbl.TextTransparency = 0.15
+		lbl.TextScaled = true
+		lbl.Font = Enum.Font.GothamBold
+		lbl.ZIndex = 3
+		lbl.Visible = false
+		lbl.Parent = strip
+		local lblMax = Instance.new("UITextSizeConstraint")
+		lblMax.MaxTextSize = 14
+		lblMax.Parent = lbl
+		cardinalLabels[#cardinalLabels + 1] = lbl
+	end
 
 	-- Position du camp (diffusée à l'armement, CORE §7).
 	Net.event("Camp").OnClientEvent:Connect(function(p: { cf: CFrame })
