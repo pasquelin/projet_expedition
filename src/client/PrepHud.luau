@@ -51,7 +51,10 @@ local hint: TextLabel
 local function refreshCards()
 	local canPick = phase == GamePhase.PREPARATION and present > 0 and not meReady
 	row.Visible = canPick and picking
-	changeBtn.Visible = canPick and myRole ~= nil and not picking
+	-- Boutons bas-centre : visibles UNIQUEMENT quand les cartes de rôle sont REPLIÉES (menu non affiché).
+	local buttonsShown = canPick and not picking
+	invite.Visible = buttonsShown
+	changeBtn.Visible = buttonsShown and myRole ~= nil
 	-- Manette/TV : poser le focus SEULEMENT si la sélection n'est pas déjà sur une carte (sinon on la
 	-- ré-ancrerait sur Scout à CHAQUE PrepState -> impossible de naviguer).
 	if not UserInputService.GamepadEnabled then
@@ -145,6 +148,12 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	header.Position = UDim2.fromScale(0.5, 0)
 	header.Size = UDim2.fromScale(1, 0.42)
 	header.Parent = card
+	-- Coins arrondis du header : le ClipsDescendants de la carte clippe en RECTANGLE (il ne suit PAS le
+	-- UICorner), donc sans ça le bandeau coloré déborde en coins carrés au-dessus du radius de la carte. Les
+	-- coins bas du header tombent sur le corps sombre de la carte -> invisibles.
+	local headerCorner = Instance.new("UICorner")
+	headerCorner.CornerRadius = CARD_RADIUS
+	headerCorner.Parent = header
 
 	local dot = Instance.new("Frame")
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -261,12 +270,15 @@ function PrepHud.init()
 	safePad.PaddingRight = UDim.new(0.04, 0)
 	safePad.Parent = safe
 
-	-- (1) Bouton « Invite » — thématisé (kit ItemShopUI) — invitation NATIVE (cross-platform).
+	-- (1) Boutons « Invite » + « Change role » — thématisés (kit ItemShopUI) — EN BAS-CENTRE, sur la MÊME
+	-- ligne (Invite à gauche du centre, Change role à droite), affichés UNIQUEMENT quand les cartes de rôle
+	-- sont repliées (cf. refreshCards). Invitation NATIVE (cross-platform).
 	invite = Theme.button("+ Invite", c3(UI.INVITE_BG))
 	invite.Name = "Invite"
-	invite.AnchorPoint = Vector2.new(0, 0.5)
-	invite.Position = UDim2.fromScale(0.02, 0.14) -- haut-gauche (au-dessus des cartes) : pas de collision
-	invite.Size = UDim2.fromScale(0.16, 0.08)
+	invite.AnchorPoint = Vector2.new(1, 1) -- ancré à droite -> se cale juste à gauche du centre
+	invite.Position = UDim2.fromScale(0.49, 0.9)
+	invite.Size = UDim2.fromScale(0.2, 0.08)
+	invite.Visible = false -- géré par refreshCards (menu de cartes replié)
 	invite.Selectable = true
 	invite.Parent = safe
 	invite.Activated:Connect(function()
@@ -276,12 +288,12 @@ function PrepHud.init()
 		end)
 	end)
 
-	-- (1bis) « Change role » — thématisé — apparaît SOUS Invite une fois un rôle choisi ; ré-affiche les cartes.
+	-- (1bis) « Change role » — thématisé — à DROITE du centre, sur la même ligne qu'Invite ; ré-affiche les cartes.
 	changeBtn = Theme.button("↻ Change role", c3(UI.CARD_BG))
 	changeBtn.Name = "ChangeRole"
-	changeBtn.AnchorPoint = Vector2.new(0, 0.5)
-	changeBtn.Position = UDim2.fromScale(0.02, 0.24) -- juste sous Invite
-	changeBtn.Size = UDim2.fromScale(0.16, 0.08)
+	changeBtn.AnchorPoint = Vector2.new(0, 1) -- ancré à gauche -> se cale juste à droite du centre
+	changeBtn.Position = UDim2.fromScale(0.51, 0.9)
+	changeBtn.Size = UDim2.fromScale(0.2, 0.08)
 	changeBtn.Selectable = true
 	changeBtn.Visible = false
 	changeBtn.Parent = safe
@@ -290,11 +302,11 @@ function PrepHud.init()
 		refreshCards()
 	end)
 
-	-- Navigation manette entre les deux boutons de gauche (DPad haut/bas).
-	invite.NextSelectionDown = changeBtn
-	changeBtn.NextSelectionUp = invite
+	-- Navigation manette entre les deux boutons du bas (DPad gauche/droite).
+	invite.NextSelectionRight = changeBtn
+	changeBtn.NextSelectionLeft = invite
 
-	-- Indice manette : comment accéder aux boutons de gauche (affiché seulement à la manette, en prépa).
+	-- Indice manette : comment accéder aux boutons du bas (affiché seulement à la manette, en prépa).
 	hint = Instance.new("TextLabel")
 	hint.Name = "GamepadHint"
 	hint.AnchorPoint = Vector2.new(0, 1)
@@ -372,7 +384,7 @@ function PrepHud.init()
 			refreshVisible()
 		end)
 
-	-- MANETTE — accès aux boutons de gauche (bonne pratique Roblox : une touche bascule le focus UI ;
+	-- MANETTE — accès aux boutons du bas (bonne pratique Roblox : une touche bascule le focus UI ;
 	-- hors focus, le stick déplace le perso). TRIANGLE (ButtonY) : entrer/sortir du menu. Une fois dans le
 	-- menu, DPad navigue (Invite <-> Change role) et Croix (A) valide. NB : Select/Options sont réservés par
 	-- Roblox (absorbés) -> on prend une touche de façade fiable.
@@ -385,11 +397,10 @@ function PrepHud.init()
 			GuiService.SelectedObject = nil -- sortir -> déplacement
 		elseif row.Visible then
 			GuiService.SelectedObject = cards[Role.ORDER[1]]
-		elseif changeBtn.Visible then
-			GuiService.SelectedObject = changeBtn
-		else
+		elseif invite.Visible then
 			GuiService.SelectedObject = invite
 		end
+		-- (sinon : ni cartes ni boutons affichés -> rien à focus, on laisse tel quel)
 	end)
 end
 
