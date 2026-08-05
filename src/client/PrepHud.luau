@@ -11,6 +11,7 @@ local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local SocialService = game:GetService("SocialService")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Role = require(ReplicatedStorage.Shared.Declarations.Role)
@@ -51,6 +52,9 @@ local wantInvitePrompt = false -- cliqué Invite en solo -> prompter dès qu'on 
 -- Invitation native, PARTY-AWARE : LaunchData = partyId (l'invité rejoint MON équipe). Une seule invite
 -- (celle-ci, accessible manette via Triangle) — ⛔ pas de bouton d'invite dupliqué ailleurs.
 local function promptInvite()
+	if RunService:IsStudio() then
+		return -- en Studio l'invite NATIVE échoue ; l'invitation « en serveur » (PartyInviteOffer) prend le relais
+	end
 	local options = Instance.new("ExperienceInviteOptions")
 	if partyId ~= "" then
 		options.LaunchData = partyId
@@ -296,12 +300,10 @@ function PrepHud.init()
 	invite.Selectable = true
 	invite.Parent = safe
 	invite.Activated:Connect(function()
-		if partyId == "" then
-			wantInvitePrompt = true
-			Net.event("ReqInvitePrep"):FireServer({}) -- crée mon équipe côté serveur -> renvoie PartyState
-		else
-			promptInvite()
-		end
+		wantInvitePrompt = true
+		-- crée mon équipe si besoin ; en LIVE -> renvoie PartyState puis invite native ; en LOCAL -> propose
+		-- l'équipe aux autres joueurs du serveur (invitation « en serveur », testable en Studio).
+		Net.event("ReqInvitePrep"):FireServer({})
 	end)
 
 	-- (1bis) « Change role » — thématisé — à DROITE du centre, sur la même ligne qu'Invite ; ré-affiche les cartes.

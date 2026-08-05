@@ -164,6 +164,56 @@ function PartyHud.init()
 		popup.Visible = true
 	end)
 
+	-- Invitation « en serveur » (mode LOCAL/Studio) : pastille « X t'invite -> Rejoindre » (l'invite native
+	-- ne marche pas en Studio ; ceci permet de former une équipe avec plusieurs instances pour tester).
+	local offer = Instance.new("Frame")
+	offer.Name = "InviteOffer"
+	offer.AnchorPoint = Vector2.new(0.5, 0)
+	offer.Position = UDim2.fromScale(0.5, 0.04)
+	offer.Size = UDim2.fromScale(0.34, 0.07)
+	offer.BackgroundColor3 = c3(UI.PANEL_BG)
+	offer.BackgroundTransparency = 0.1
+	offer.Visible = false
+	offer.ZIndex = 22
+	offer.Parent = gui
+	local oCorner = Instance.new("UICorner")
+	oCorner.CornerRadius = UDim.new(0, 10)
+	oCorner.Parent = offer
+	local offerText = Instance.new("TextLabel")
+	offerText.AnchorPoint = Vector2.new(0, 0.5)
+	offerText.Position = UDim2.fromScale(0.03, 0.5)
+	offerText.Size = UDim2.fromScale(0.55, 0.7)
+	offerText.BackgroundTransparency = 1
+	offerText.TextColor3 = c3(UI.TEXT)
+	offerText.TextScaled = true
+	offerText.TextXAlignment = Enum.TextXAlignment.Left
+	offerText.Font = Enum.Font.GothamBold
+	offerText.Text = ""
+	offerText.ZIndex = 23
+	offerText.Parent = offer
+	local oMax = Instance.new("UITextSizeConstraint")
+	oMax.MaxTextSize = 16
+	oMax.Parent = offerText
+	local joinBtn = Theme.button("Rejoindre", c3(UI.INVITE_BG))
+	joinBtn.AnchorPoint = Vector2.new(1, 0.5)
+	joinBtn.Position = UDim2.fromScale(0.98, 0.5)
+	joinBtn.Size = UDim2.fromScale(0.28, 0.7)
+	joinBtn.ZIndex = 23
+	joinBtn.Parent = offer
+	local offerPartyId = ""
+	Net.event("PartyInviteOffer").OnClientEvent
+		:Connect(function(p: { fromName: string, partyId: string })
+			offerPartyId = p.partyId
+			offerText.Text = p.fromName .. " t'invite"
+			offer.Visible = true
+		end)
+	joinBtn.Activated:Connect(function()
+		if offerPartyId ~= "" then
+			Net.event("ReqAcceptInvite"):FireServer({ partyId = offerPartyId })
+		end
+		offer.Visible = false
+	end)
+
 	Net.event("PartyState").OnClientEvent:Connect(function(p: {
 		partyId: string,
 		members: { number },
@@ -171,6 +221,9 @@ function PartyHud.init()
 	})
 		partyId = p.partyId
 		memberCount = #p.members
+		if memberCount > 1 then
+			offer.Visible = false -- on est dans une équipe -> plus d'offre en attente
+		end
 		applyState()
 	end)
 

@@ -31,6 +31,7 @@ local EVENT_NAMES: { string } = {
 	-- Équipe (brique 3) — serveur -> client
 	"PartyState", -- {partyId, members:{userId}, phase} : état de MON équipe (phase = ""|"PREPARATION"|"EXPEDITION")
 	"PartyPopup", -- {kind, dest} : popup de portail (kind = "JOIN_OR_LEAVE" | "LEAVE_OR_CANCEL")
+	"PartyInviteOffer", -- {fromName, partyId} : invitation EN SERVEUR (mode LOCAL/Studio, l'invite native ne marche pas)
 	-- Client -> serveur (requêtes ; l'autorité tranche). En v2.1 la prise/dépôt/extraction/réanimation
 	-- passent par des ProximityPrompt ; seuls le lâcher, le sprint et le choix de rôle restent des requêtes.
 	"ReqCarryDrop",
@@ -42,6 +43,7 @@ local EVENT_NAMES: { string } = {
 	"ReqLeaveParty", -- {} : quitter mon équipe
 	"ReqRejoinTeam", -- {} : « Rejoindre mon équipe » (le serveur me téléporte où elle est)
 	"ReqPortalChoice", -- {choice} : réponse au popup de portail ("JOIN" | "LEAVE" | "CANCEL")
+	"ReqAcceptInvite", -- {partyId} : accepter une invitation EN SERVEUR (mode LOCAL) -> rejoint l'équipe
 }
 
 local Net = {}

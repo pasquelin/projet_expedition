@@ -196,7 +196,25 @@ function HubGateway.start()
 			end
 		end
 		pushState(player.UserId)
+		-- LOCAL (Studio) : l'invite NATIVE ne marche pas -> on PROPOSE l'équipe aux autres joueurs du serveur
+		-- (invitation « en serveur ») pour pouvoir tester la mécanique d'équipe avec plusieurs instances.
+		if not Env.isLive() then
+			for _, other in ipairs(Players:GetPlayers()) do
+				if other ~= player and not Party.of(other.UserId) then
+					Net.event("PartyInviteOffer")
+						:FireClient(other, { fromName = player.DisplayName, partyId = rec.partyId })
+				end
+			end
+		end
 	end)
+	Net.event("ReqAcceptInvite").OnServerEvent
+		:Connect(function(player: Player, p: { partyId: string })
+			if Party.join(p.partyId, player.UserId) then
+				pushToParty(p.partyId)
+			else
+				noticeTo(player, "Impossible de rejoindre l'équipe (pleine ou introuvable).")
+			end
+		end)
 	Net.event("ReqLeaveParty").OnServerEvent:Connect(function(player: Player)
 		local rec = Party.of(player.UserId)
 		local pid = if rec then rec.partyId else nil
