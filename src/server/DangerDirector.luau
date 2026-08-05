@@ -3,7 +3,7 @@
 -- serveur : le palier (entier unique) est calculé serveur via DangerCore (monotone) et DIFFUSÉ. Timeline
 -- temporelle + impulsion à la prise d'une relique (R-GD-22) ; le dépôt n'ajoute rien (R-GD-21). Les
 -- EFFETS par palier (obscurcissement/brouillard qui se referme) rendent le passage 2->4 observable
--- (R-GD-75, Q3). Palier 5 -> COLLAPSE (via MatchController). N'avance qu'en phase EXPEDITION.
+-- (R-GD-75, Q3). Au palier max, le Danger RESTE au max (plus d'effondrement). N'avance qu'en EXPEDITION.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local ProximityPromptService = game:GetService("ProximityPromptService")

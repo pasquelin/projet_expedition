@@ -57,9 +57,7 @@ traité comme du **décor** (aucune couture).
 | `Loot_<id>` | Objet de butin à porter (`R-GD-82`) | `<id>` ∈ `coin`, `gem`, `vase`, `statue`, `relic` (définis dans `LootTable`). Le loader applique classe/poids/valeur + un `CarryPrompt`. `statue` = `HEAVY` (deux mains). Un `<id>` inconnu est **ignoré**. |
 | `Orb_<KIND>` | Consommable ramassé au contact (`R-GD-84`) | `<KIND>` ∈ `SPEED`, `ENDURANCE`. Reçoit le tag `ResourceOrb` + attributs. |
 | `DepositPad` | Zone de dépôt (`R-GD-85`) | Reçoit le tag `DepositVolume` : marcher dessus sécurise l'objet porté. |
-| `ExtractPad` | Zone d'extraction (`R-GD-45`) | Reçoit un `ExtractPrompt` (maintenir pour s'extraire). |
 | `ElevatorCar` | Cabine d'ascenseur (`T-03`) | Attributs `LowY` / `HighY` (bornes basse/haute) + un `ElevatorPrompt`. |
-| `StartPad` | Pad « Lancer l'expédition » (mode Jouer, `B-03`) | Reçoit un `StartPrompt` (maintenir pour lancer PREPARATION -> EXPEDITION). |
 | `SpawnCamp` | **Camp** d'un monde : arrivée en expédition + (à venir) respawn | `BasePart`/`SpawnLocation` du camp. Au lancement, `ExpeditionStart` y place l'équipe (caméra qui descend + 3-2-1) ; `SpectatorController` y cadre le spectateur. Repli sur `Arrivee`/`SpawnLocation`/pivot si absent. |
 | attr `Chrono` *(sur la carte)* | Durée de la partie en secondes (config par map, CORE §8) | Attribut posé sur le **Model de la carte** (`Workspace.Maps.<Map>`). Lu par `ExpeditionStart` au départ de l'expédition ; défaut `600` si absent. |
 | `ExitPortal` | **Portail de sortie** d'un monde (extraction d'équipe, CORE §1.4) | `BasePart` (zone). Quand **tous les vivants** de l'équipe y sont ensemble (aucun blessé), la partie se termine en **succès** (score = dépôt). Lu par `MatchResolver`. |

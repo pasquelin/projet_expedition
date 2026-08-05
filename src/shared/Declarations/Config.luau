@@ -98,7 +98,6 @@ Config.Carry = {
 Config.Danger = {
 	timeToMax = 600, -- s pour atteindre le palier max par le temps seul
 	relicImpulse = 2, -- montée instantanée à la prise d'une relique
-	collapseSeconds = 75, -- (hérité) durée avant fin ; à retirer avec la dette COLLAPSE
 }
 
 -- Santé & dégâts (CORE §2.2, R-GD-16/57). Source de dégâts V1 = la CHUTE (télégraphiée par la hauteur). [À CALIBRER].

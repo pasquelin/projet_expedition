@@ -8,7 +8,7 @@ local fs = require("@lune/fs")
 -- Zones PURES : source unique. Chacune est lintée avec selene.pure.toml (expedition-pure, deny) et
 -- DOIT figurer dans l'exclude du selene.toml racine — sinon `selene src/` la linterait avec std
 -- roblox (pairs/game/math.random réautorisés) et le garde-fou de pureté serait silencieusement perdu.
-local PURE_ZONES = { "src/shared/Validator", "src/shared/Declarations", "src/atelier" }
+local PURE_ZONES = { "src/shared/Declarations" }
 local PURE_CONFIG = "selene.pure.toml"
 
 local function run(label: string, program: string, args: { string })

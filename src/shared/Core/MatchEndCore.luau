@@ -39,7 +39,7 @@ function MatchEndCore.resolve(c: EndCounts): string?
 end
 
 -- true si le statut signifie que le joueur est « résolu » / sorti (ni ALIVE ni DOWNED) : donc
--- EXTRACTED/DEAD/SPECTATING. SOURCE UNIQUE de cette partition (⛔ zéro duplication) : lue par la fin de
+-- DEAD/SPECTATING. SOURCE UNIQUE de cette partition (⛔ zéro duplication) : lue par la fin de
 -- partie (allResolved) ET par la bascule spectateur côté client (SpectatorController). §3.2, R-GD-45/16.
 function MatchEndCore.isResolved(status: string): boolean
 	return status ~= "ALIVE" and status ~= "DOWNED"

@@ -146,7 +146,7 @@ local function grab(player: Player, part: BasePart)
 	end
 end
 
--- L'objet HEAVY courant porté par ce joueur (pour DepositService/ExtractionService/puits). nil sinon.
+-- L'objet HEAVY courant porté par ce joueur (pour DepositService). nil sinon.
 function CarryService.getCarriedPart(player: Player): BasePart?
 	local carry = carriesByPlayer[player]
 	return if carry then carry.part else nil

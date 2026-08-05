@@ -61,7 +61,7 @@ function PlayerStateService.allStatuses(): { string }
 	return out
 end
 
--- S'abonne aux changements d'état (appelé après chaque diffusion). Sert à PlayLoop (fin de partie).
+-- S'abonne aux changements d'état (appelé après chaque diffusion). Sert à MatchResolver (fin de partie).
 function PlayerStateService.onChanged(fn: () -> ())
 	table.insert(changedListeners, fn)
 end
@@ -99,7 +99,7 @@ end
 -- spectateur si épuisées (CORE §2.2). Le butin porté est TOUJOURS lâché au sol là où on meurt (récupérable).
 local function applyDeath(player: Player)
 	local rec = ensure(player)
-	if rec.status == "DEAD" or rec.status == "SPECTATING" or rec.status == "EXTRACTED" then
+	if rec.status == "DEAD" or rec.status == "SPECTATING" then
 		return
 	end
 	CarryService.drop(player) -- l'objet porté retombe au sol là où on meurt (R-GD-82 ; récupérable)
@@ -176,19 +176,6 @@ function PlayerStateService.revive(player: Player)
 		MovementAuthority.apply(char)
 	end
 	broadcast(player)
-end
-
--- Extraction volontaire (R-GD-45) : ALIVE -> EXTRACTED. NE PAS utiliser PlatformStand (ragdoll ->
--- le perso s'enfonce/se bloque). Le gel réel + vue spectateur du vrai jeu seront gérés par un
--- SpectatorController dédié. En bac à sable, l'extraction ne fige pas (ExtractionService ne l'appelle pas).
-function PlayerStateService.extract(player: Player): boolean
-	local rec = ensure(player)
-	if rec.status ~= "ALIVE" then
-		return false
-	end
-	records[player] = PlayerStateCore.transition(rec, "EXTRACT", 0)
-	broadcast(player)
-	return true
 end
 
 function PlayerStateService.start()

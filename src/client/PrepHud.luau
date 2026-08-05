@@ -48,8 +48,18 @@ local function refreshCards()
 	local canPick = phase == GamePhase.PREPARATION and present > 0 and not meReady
 	row.Visible = canPick and picking
 	changeBtn.Visible = canPick and myRole ~= nil and not picking
-	if row.Visible and UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = cards[Role.ORDER[1]]
+	-- Manette/TV : poser le focus SEULEMENT si la sélection n'est pas déjà sur une carte (sinon on la
+	-- ré-ancrerait sur Scout à CHAQUE PrepState -> impossible de naviguer).
+	if not UserInputService.GamepadEnabled then
+		return
+	end
+	local current = GuiService.SelectedObject
+	if row.Visible then
+		if not (current and current:IsDescendantOf(row)) then
+			GuiService.SelectedObject = cards[Role.ORDER[1]]
+		end
+	elseif changeBtn.Visible and (current == nil or current:IsDescendantOf(row)) then
+		GuiService.SelectedObject = changeBtn
 	end
 end
 
@@ -180,18 +190,14 @@ end
 local function refreshVisible()
 	local visible = phase == GamePhase.PREPARATION and present > 0
 	gui.Enabled = visible
-	if visible then
-		-- Manette/TV : donner le focus à la 1ʳᵉ carte (sauf si déjà sur une carte). Souris/tactile : ignoré.
-		if UserInputService.GamepadEnabled and not meReady then
-			local current = GuiService.SelectedObject
-			if not (current and current:IsDescendantOf(gui)) then
-				GuiService.SelectedObject = cards[Role.ORDER[1]]
-			end
-		end
-	elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
+	if
+		not visible
+		and GuiService.SelectedObject
+		and GuiService.SelectedObject:IsDescendantOf(gui)
+	then
 		GuiService.SelectedObject = nil
 	end
-	refreshCards() -- cartes vs « Change role » selon le rôle choisi / l'attente
+	refreshCards() -- visibilité cartes / « Change role » + focus manette (source unique du focus)
 end
 
 function PrepHud.init()

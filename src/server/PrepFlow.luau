@@ -20,6 +20,7 @@ local PortalService = require(script.Parent.PortalService)
 local StepTrigger = require(script.Parent.StepTrigger)
 local PortalScan = require(script.Parent.PortalScan)
 local MatchController = require(script.Parent.MatchController)
+local MatchSession = require(script.Parent.MatchSession)
 local ExpeditionStart = require(script.Parent.ExpeditionStart)
 
 local PrepFlow = {}
@@ -134,7 +135,9 @@ end
 function PrepFlow.enter(player: Player, dest: string)
 	present[player] = dest
 	ready[player] = nil
-	if MatchController.getPhase() ~= GamePhase.EXPEDITION then
+	-- Repasser en PREPARATION dès qu'AUCUNE partie n'est active (couvre tout état périmé : SCORING resté,
+	-- EXPEDITION fantôme…). On ne perturbe PAS un match réellement en cours (session active).
+	if not MatchSession.isActive() and MatchController.getPhase() ~= GamePhase.PREPARATION then
 		MatchController.setPhase(GamePhase.PREPARATION)
 	end
 	PortalService.teleport(player, Config.Prep.MAP)

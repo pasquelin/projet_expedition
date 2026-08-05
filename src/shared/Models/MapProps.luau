@@ -6,7 +6,7 @@
 -- jouable sans code (dupliquer un Loot_coin puis le renommer Loot_gem suffit). MapLoader ne fait que
 -- cloner la carte et router chaque instance nommée vers l'`apply*` correspondant. Lu par CarryService
 -- (CarryPrompt + LootClass/LootWeight), DepositService (tag DepositVolume + LootValue), StatsService (tag
--- ResourceOrb + ResourceType/Active), ExtractionService/ElevatorController (prompts). Runtime : require par instance.
+-- ResourceOrb + ResourceType/Active), ElevatorController (prompt). Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
@@ -46,23 +46,6 @@ end
 -- Zone de dépôt (R-GD-85) : le tag est lu par DepositService (GetTagged).
 function MapProps.applyDepositPad(part: BasePart)
 	CollectionService:AddTag(part, "DepositVolume")
-end
-
--- Zone d'extraction (R-GD-45) : prompt maintenu, lu par ExtractionService (PromptTriggered).
-function MapProps.applyExtractPad(part: BasePart)
-	Prompt.attach(
-		part,
-		{ name = "ExtractPrompt", actionText = "S'extraire (maintenir)", objectText = "Sortie" }
-	)
-end
-
--- Pad de lancement d'expédition (B-03) : prompt maintenu, lu par PlayLoop (PREPARATION -> EXPEDITION).
-function MapProps.applyStartPad(part: BasePart)
-	Prompt.attach(part, {
-		name = "StartPrompt",
-		actionText = "Lancer l'expédition (maintenir)",
-		objectText = "Départ",
-	})
 end
 
 -- Bloc portail du hall (navigation physique) : `Portal_<Map>`. Pose (1) un prompt « carré » (ButtonX

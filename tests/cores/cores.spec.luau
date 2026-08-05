@@ -73,12 +73,6 @@ return function()
 				"DEAD"
 			)
 		end)
-		test.case("extraction volontaire -> EXTRACTED", function()
-			check.equal(
-				PlayerStateCore.transition({ status = "ALIVE" }, "EXTRACT", 0).status,
-				"EXTRACTED"
-			)
-		end)
 	end)
 
 	test.suite("ReviveCore (§4.5)", function()

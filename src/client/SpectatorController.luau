@@ -1,6 +1,6 @@
 --!strict
 -- PROJET EXPEDITION — SpectatorController : spectateur MINIMAL du mode Jouer (R-GD-58, version pauvre —
--- l'enrichissement caméra-libre/boussole est la tranche 4). Quand le joueur local est EXTRACTED /
+-- l'enrichissement caméra-libre/boussole est la tranche 4). Quand le joueur local est SPECTATING /
 -- SPECTATING / DEAD (mode PLAY uniquement, appris via le remote Mode), bascule la caméra en vue
 -- d'ensemble fixe sur le camp. Le HUD (sécurisé/Danger) reste affiché par Hud. Lecture seule (le client
 -- ne fait pas autorité). Runtime : require par instance.

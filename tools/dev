@@ -6,6 +6,9 @@
 #   2. darklua process --watch -> reconvertit les requires @Shared en requires par instance
 #      (src/{shared,server,client} -> .build/processed/*), automatiquement à chaque changement.
 #   3. rojo serve build.project.json -> LIVE-SYNC (scripts convertis + cartes/UI depuis assets/).
+#   4. lune run tools/save-maps --watch -> SAUVEGARDE AUTO des cartes : surveille map.rbxl (ta place). À
+#      chaque Ctrl+S dans Studio, découpe Workspace.Maps et réécrit TOUTES les assets/maps/*.rbxm d'un coup
+#      (fini le « clic droit -> Save to File » carte par carte). Détails : en-tête de tools/save-maps.luau.
 #
 # UTILISATION :
 #   ./tools/dev            (ou : bash tools/dev)
@@ -28,6 +31,7 @@ SERVE="build.project.json"         # arbre servi : code (.build/processed/*) + c
                                    # cartes apparaissent toutes seules ; $ignoreUnknownInstances protège
                                    # tout ce que TU ajoutes (déco, blocs, Baseplate supprimé) — jamais écrasé.
 PROCESSED=".build/processed"
+PLACE="map.rbxl"                   # ta place Studio (Ctrl+S l'écrit) — surveillée par tools/save-maps.
 
 # darklua ne nettoie pas sa sortie : on repart propre (sinon un fichier renommé/supprimé reste en double).
 rm -rf "$PROCESSED"
@@ -50,5 +54,6 @@ darklua process --watch src/shared "$PROCESSED/shared" &
 darklua process --watch src/server "$PROCESSED/server" &
 darklua process --watch src/client "$PROCESSED/client" &
 rojo serve "$SERVE" &
+lune run tools/save-maps -- "$PLACE" --watch &
 
 wait

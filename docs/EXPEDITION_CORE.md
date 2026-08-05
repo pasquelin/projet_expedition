@@ -386,15 +386,15 @@ carte », à tenir à jour à chaque nouvel objet reconnu (`Loot_<id>`, `Deposit
 
 - [x] Hub + 12 mondes + Entraînement + Préparation montés (pack, `assets/maps/`)
 - [x] Portails du Hub (marche → téléport) + **sas de PRÉPARATION** (chrono / GO / Return)
-- [ ] **Portail de SORTIE** dans les mondes (couture `ExitPortal`)
+- [x] **Portail de SORTIE** dans les mondes (couture `ExitPortal`)
 - [ ] Boussole (joueurs + camp)
 
 ### Boucle de jeu (le gros chantier)
 
-- [ ] Brancher l'**EXPÉDITION à l'arrivée** sur un monde (chrono + Danger + vies)
-- [ ] **Fin de partie 3 issues** : extraction équipe / anéantissement / chrono → score
-- [ ] **Config par map** : chrono, vies, taille d'équipe (§8)
-- [ ] **Zone de score du Hub** + écran de fin
+- [x] Brancher l'**EXPÉDITION à l'arrivée** sur un monde (chrono + Danger + vies)
+- [x] **Fin de partie 3 issues** : extraction équipe / anéantissement / chrono → score
+- [x] **Config par map** : chrono, vies *(taille d'équipe = attribut, à faire respecter en brique 3)* (§8)
+- [ ] **Zone de score du Hub** (écran de fin ✓ ; panneau Hub à venir)
 
 ### Joueur & rôles
 
@@ -402,8 +402,8 @@ carte », à tenir à jour à chaque nouvel objet reconnu (`Loot_<id>`, `Deposit
 - [x] Consommables au contact / butin à l'action maintenue
 - [x] Dépôt par zone + sprint
 - [x] Chute → BLESSÉ → relève / kit → mort (bac à sable)
-- [ ] **Budget de vies** branché en partie réelle
-- [ ] **Les 4 rôles** (Scout / Carrier / Technician / Medic) : choix en préparation + effets
+- [x] **Budget de vies** branché en partie réelle (respawn camp / drop / spectateur)
+- [~] **Les 4 rôles** (Scout / Carrier / Technician / Medic) : **choix en préparation ✓** ; effets à venir (dépendent du contenu)
 - [ ] **Momentum (Élan)** : jauge de vitesse en course (gagnée au dépôt, reset à la déconnexion)
 
 ### Contenu des mondes
@@ -425,8 +425,8 @@ carte », à tenir à jour à chaque nouvel objet reconnu (`Loot_<id>`, `Deposit
 
 ### Dette / ménage
 
-- [ ] **Archiver** le code du validateur (hors build, non supprimé)
-- [ ] Mettre à jour l'enum `GamePhase` du code (retirer `COLLAPSE` / `EXTRACTED`)
+- [x] **Supprimer** le validateur + services orphelins (récupérable via git — voir Annexe C/D)
+- [x] Nettoyer les enums du code : `GamePhase` = PREPARATION/EXPEDITION/SCORING, `PlayerStatus` sans `EXTRACTED`
 
 ---
 
@@ -470,7 +470,7 @@ Ces enums sont **fermés**. Ajouter une valeur est un amendement de ce document.
 | Rôles asymétriques dans le périmètre, sous garde-fous | Apporte de la coop sans dépendance de composition |
 | Mondes multi-thèmes fabriqués main (pack) | Le procédural n'a plus lieu d'être |
 | Reliques rares tirées par probabilité, une par partie | Crée la rareté et donne un objectif à haut risque cohérent avec l'intention |
-| Suppression du modèle d'états + validateur runtime | Sans générateur, la preuve formelle d'accessibilité n'a plus d'objet (code **archivé**) |
+| Suppression du modèle d'états + validateur runtime | Sans générateur, la preuve formelle d'accessibilité n'a plus d'objet (code **supprimé**, récupérable via git) |
 | Progression méta cosmétique, centrée sur le musée | Transforme le butin en trace, sans toucher à l'équité |
 | Déposer du butin nourrit tout : score + Momentum (course) + XP (accès) | Récompense l'action-clé sans jamais buffer une capacité |
 | Aucune mort sans avertissement lisible | Une mort incomprise produit l'abandon |
@@ -481,7 +481,7 @@ Le jeu a **quitté sa vision d'origine** (monument unique généré procédurale
 hebdomadaire sur une bibliothèque de cartes). Retirés :
 
 - le **générateur / atelier procédural** ;
-- le **modèle d'états formel + validateur runtime** (code **archivé**, pas supprimé) ;
+- le **modèle d'états formel + validateur runtime** (code **supprimé**, récupérable via git) ;
 - les **ennemis / boss** ;
 - la phase **d'effondrement** ;
 - l'**extraction individuelle volontaire** (remplacée par le portail de sortie) ;

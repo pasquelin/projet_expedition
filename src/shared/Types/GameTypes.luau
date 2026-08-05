@@ -12,8 +12,8 @@ export type ChargeInfo = {
 	pickupAllowed: boolean,
 }
 
-export type PlayerStatus = "ALIVE" | "DOWNED" | "DEAD" | "SPECTATING" | "EXTRACTED"
-export type StateEvent = "HP_ZERO" | "DOWNED_TIMEOUT" | "REVIVED" | "DIED" | "EXTRACT" | "SPECTATE"
+export type PlayerStatus = "ALIVE" | "DOWNED" | "DEAD" | "SPECTATING"
+export type StateEvent = "HP_ZERO" | "DOWNED_TIMEOUT" | "REVIVED" | "DIED" | "SPECTATE"
 export type PlayerRecord = { status: PlayerStatus, downedUntil: number? }
 
 export type DangerState = { level: number, elapsed: number }

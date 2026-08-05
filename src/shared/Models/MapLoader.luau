@@ -4,7 +4,7 @@
 -- carte SUR PLACE : il route chaque instance nommée vers la couche de couture MapProps (R-RBX-15) — la
 -- LOGIQUE (tags, attributs, prompts) est posée par nom, sans jamais cloner ni déplacer la carte. Les
 -- autres cartes de Workspace.Maps ne sont pas touchées (décors inertes à côté). Conventions de nom :
--- Loot_<id>, Orb_<KIND>, DepositPad, ExtractPad, ElevatorCar, StartPad. Autorité serveur (R-GD-19). La
+-- Loot_<id>, Orb_<KIND>, DepositPad, ElevatorCar, Portal_<Map>. Autorité serveur (R-GD-19). La
 -- géométrie n'est pas la source de vérité (R-EN-09). Runtime : require par instance.
 local Workspace = game:GetService("Workspace")
 
@@ -25,12 +25,8 @@ local function applySeam(root: Instance)
 			MapProps.applyOrb(inst, string.sub(name, 5))
 		elseif name == "DepositPad" then
 			MapProps.applyDepositPad(inst)
-		elseif name == "ExtractPad" then
-			MapProps.applyExtractPad(inst)
 		elseif name == "ElevatorCar" then
 			MapProps.applyElevator(inst)
-		elseif name == "StartPad" then
-			MapProps.applyStartPad(inst)
 		elseif string.sub(name, 1, 7) == "Portal_" then
 			MapProps.applyPortal(inst, string.sub(name, 8))
 		end

@@ -5,8 +5,7 @@
 return {
 	LOBBY = "LOBBY", -- attente, composition d'équipe
 	LOADING = "LOADING", -- chargement de la carte (< 5 s)
-	PREPARATION = "PREPARATION", -- camp, équipement, briefing — phase de départ
-	EXPEDITION = "EXPEDITION", -- cœur de partie, Danger 0->4
-	COLLAPSE = "COLLAPSE", -- Danger 5, le monument se referme
+	PREPARATION = "PREPARATION", -- camp, choix de rôle, briefing — phase de départ
+	EXPEDITION = "EXPEDITION", -- cœur de partie (Danger croissant ; fin par les 3 issues, CORE §1.4)
 	SCORING = "SCORING", -- résultat, classement
 }

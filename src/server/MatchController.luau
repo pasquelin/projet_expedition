@@ -1,6 +1,6 @@
 --!strict
 -- PROJET EXPEDITION — MatchController : machine de phases d'UNE carte (doc §3.2). Scaffold : les
--- transitions finales (COLLAPSE -> SCORING) sont étendues par les Tasks 16/17. Autorité serveur
+-- fin de partie tranchée par MatchResolver (3 issues, CORE §1.4) -> setPhase(SCORING). Autorité serveur
 -- (R-GD-19) ; diffuse la phase courante aux clients via Net. Runtime : require par instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

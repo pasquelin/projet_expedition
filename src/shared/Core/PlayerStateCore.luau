@@ -1,7 +1,7 @@
 --!strict
 -- PROJET EXPEDITION — Machine d'états du joueur (doc §4.4). AUCUN respawn (R-GD-16). Pur, zéro Roblox.
 -- ALIVE -(HP=0)-> DOWNED -(timeout)-> DEAD -> SPECTATING ; DOWNED -(relève)-> ALIVE ;
--- ALIVE -(extraction)-> EXTRACTED. Transitions pures.
+-- Transitions pures (aucun respawn ici : le budget de vies est appliqué par PlayerStateService).
 local Types = require("@Shared/Types/GameTypes")
 local Config = require("@Shared/Declarations/Config")
 
@@ -18,8 +18,6 @@ function PlayerStateCore.transition(rec: PlayerRecord, event: StateEvent, now: n
 	if status == "ALIVE" then
 		if event == "HP_ZERO" then
 			return { status = "DOWNED", downedUntil = now + DOWNED_SECONDS }
-		elseif event == "EXTRACT" then
-			return { status = "EXTRACTED" } -- volontaire, irréversible (R-GD-45)
 		elseif event == "DIED" then
 			return { status = "DEAD" }
 		end
