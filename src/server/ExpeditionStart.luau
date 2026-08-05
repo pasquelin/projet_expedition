@@ -124,6 +124,7 @@ function ExpeditionStart.begin(team: { Member })
 		local cf = if #spawns > 0 then spawns[(i - 1) % #spawns + 1] else nil
 		placeAtCamp(member.player, cf, dest)
 		setFrozen(member.player, true)
+		member.player:SetAttribute(Config.Expedition.IN_EXPEDITION_ATTR, true) -- HUD/boussole = participation réelle
 		Net.event("ExpeditionIntro"):FireClient(member.player, {})
 	end
 

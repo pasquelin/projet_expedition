@@ -23,6 +23,7 @@ function MatchReturn.start()
 			MatchSession.disarm()
 			MatchController.setPhase(GamePhase.LOBBY) -- de retour au Hub (hors match)
 			for _, player in ipairs(participants) do
+				player:SetAttribute(Config.Expedition.IN_EXPEDITION_ATTR, false) -- de retour au Hub : plus en expédition
 				player:LoadCharacter() -- fresh ALIVE au Hub : dé-gèle + soigne + rend la caméra (onCharacter)
 			end
 		end)

@@ -213,13 +213,23 @@ function Compass.init()
 			roleColor[p.userId] = nil
 		end
 	end)
-	-- Visible en EXPÉDITION seulement ; oubli du camp à la sortie.
-	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
-		Compass.setVisible(p.phase == "EXPEDITION")
-		if p.phase ~= "EXPEDITION" then
+	-- Visible seulement si JE suis EN EXPÉDITION (participation réelle, attribut serveur) ET phase EXPEDITION —
+	-- PAS la phase globale partagée (sinon en LOCAL, un joueur du Hub verrait la boussole du match d'un autre).
+	local currentPhase = ""
+	local function refreshVisible()
+		local inExp = player:GetAttribute(Config.Expedition.IN_EXPEDITION_ATTR) == true
+		local show = inExp and currentPhase == "EXPEDITION"
+		Compass.setVisible(show)
+		if not show then
 			campPos = nil
 		end
+	end
+	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
+		currentPhase = p.phase
+		refreshVisible()
 	end)
+	player:GetAttributeChangedSignal(Config.Expedition.IN_EXPEDITION_ATTR):Connect(refreshVisible)
+	refreshVisible()
 	Players.PlayerRemoving:Connect(function(other: Player)
 		roleColor[other.UserId] = nil
 		removeMarker(tostring(other.UserId))

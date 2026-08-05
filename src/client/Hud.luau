@@ -375,8 +375,16 @@ function Hud.init()
 	Net.event("Notice").OnClientEvent:Connect(function(p: { text: string })
 		showToast(p.text)
 	end)
+	-- Visible seulement si JE suis participant (attribut serveur InExpedition) ET phase EXPEDITION/SCORING —
+	-- pas la phase globale partagée (sinon un joueur du Hub verrait le HUD du match d'un autre en LOCAL).
+	local currentPhase = ""
+	local function refreshHudVisible()
+		local inExp = player:GetAttribute(Config.Expedition.IN_EXPEDITION_ATTR) == true
+		Hud.setVisible(inExp and (currentPhase == "EXPEDITION" or currentPhase == "SCORING"))
+	end
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
-		Hud.setVisible(p.phase == "EXPEDITION" or p.phase == "SCORING")
+		currentPhase = p.phase
+		refreshHudVisible()
 		if p.phase ~= "SCORING" then
 			local old = gui:FindFirstChild("EndScreen")
 			if old then
@@ -384,6 +392,10 @@ function Hud.init()
 			end
 		end
 	end)
+	player
+		:GetAttributeChangedSignal(Config.Expedition.IN_EXPEDITION_ATTR)
+		:Connect(refreshHudVisible)
+	refreshHudVisible()
 	Net.event("Score").OnClientEvent:Connect(function(p: {
 		issue: string?,
 		securedValue: number,

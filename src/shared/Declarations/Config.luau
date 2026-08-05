@@ -20,6 +20,7 @@ Config.Expedition = {
 	COUNTDOWN_FROM = 3, -- décompte « 3 · 2 · 1 · GO » ; la caméra descend PENDANT ce décompte (= introSeconds)
 	CHRONO_ATTR = "Chrono", -- attribut (secondes) posé sur le Model de la carte (config par map)
 	CHRONO_DEFAULT = 600, -- [À CALIBRER] : 10 min si la carte ne porte pas l'attribut
+	IN_EXPEDITION_ATTR = "InExpedition", -- attribut PAR JOUEUR (serveur) : ce joueur est-il DANS l'expédition
 	CAMP_SEAM = "SpawnCamp", -- couture du camp : arrivée en expédition + respawn
 	EXIT_SEAM = "ExitPortal", -- couture du PORTAIL DE SORTIE : zone d'extraction d'équipe (CORE §1.4/§3)
 	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de résolution de fin (présence au portail + chrono)
