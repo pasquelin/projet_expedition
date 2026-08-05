@@ -1,64 +1,294 @@
 --!strict
--- PROJET EXPEDITION — PrepHud : affichage AUTONOME du sas de préparation (destination + compte à rebours),
--- construit ENTIÈREMENT en code (comme l'écran de fin) → indépendant de l'asset UI éditable, donc le chrono
--- s'affiche même si ReplicatedStorage.Assets.UI n'est pas monté. Écoute Net "PrepCountdown" (P-03). Le client
--- ne fait jamais autorité : lecture seule. Require instance.
+-- PROJET EXPEDITION — PrepHud : UI de la SALLE DE PRÉPARATION (CORE §1.3/§2.3), construite EN CODE (autonome,
+-- indépendante de l'asset UI). Trois zones : (1) bouton « Invite » à gauche (invitation NATIVE Roblox,
+-- cross-platform) ; (2) 4 CARTES DE RÔLE au centre (clic -> ReqSelectRole ; hover/sélection qui soulève la
+-- carte) ; (3) bandeau d'attente (comptes + chrono, via PrepState). CROSS-PLATFORM (mobile/PC/console/TV) :
+-- tailles en Scale, zone sûre (GuiService inset), navigation manette/TV (Selectable + SelectedObject). TOUS
+-- les réglages (couleurs, timings) viennent de Config (⛔ zéro littéral). Le client ne fait jamais autorité.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local SocialService = game:GetService("SocialService")
+local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local MapCatalog = require(ReplicatedStorage.Shared.Declarations.MapCatalog)
+local Role = require(ReplicatedStorage.Shared.Declarations.Role)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
+local UiTemplate = require(script.Parent.UiTemplate)
 
 local PrepHud = {}
 
--- Nom interne (Map08) -> thème lisible (Samurai Land), via la source unique MapCatalog.
-local function themeOf(internal: string): string
-	local e = MapCatalog.byInternal(internal)
-	return (e and e.theme) or internal
+local UI = Config.Ui
+local c3 = UiTemplate.color3
+local WHITE = Color3.fromRGB(255, 255, 255)
+
+-- Palette d'accent par rôle, dérivée de Config.Roles.RGB (source unique).
+local ACCENT: { [string]: Color3 } = {}
+for role, rgb in Config.Roles.RGB do
+	ACCENT[role] = c3(rgb)
+end
+
+-- État courant (piloté par les remotes ; le serveur tranche).
+local phase = GamePhase.LOBBY
+local present = 0
+local meReady = false
+local myRole: string? = nil
+local cards: { [string]: TextButton } = {}
+local gui: ScreenGui
+local banner: TextLabel
+
+local function fmtTime(seconds: number): string
+	local s = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+-- Applique l'aspect « soulevé » (hover PC / sélection manette) ou repos à une carte.
+local function setLifted(card: TextButton, lifted: boolean)
+	local base = card:GetAttribute("BaseY") :: number
+	local goalY = if lifted then UDim.new(base, UI.CARD_LIFT) else UDim.new(base, 0)
+	TweenService:Create(card, TweenInfo.new(UI.CARD_TWEEN, Enum.EasingStyle.Quad), {
+		Position = UDim2.new(card.Position.X, goalY),
+	}):Play()
+end
+
+-- Reflète le rôle sélectionné (bordure accentuée sur MA carte choisie).
+local function refreshSelection()
+	for role, card in cards do
+		local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
+		local selected = role == myRole
+		stroke.Color = if selected then ACCENT[role] else c3(UI.CARD_STROKE)
+		stroke.Thickness = if selected then 3 else 1
+		card.BackgroundColor3 = if selected
+			then ACCENT[role]:Lerp(c3(UI.CARD_BG), 0.72)
+			else c3(UI.CARD_BG)
+	end
+end
+
+-- Construit une carte de rôle (bouton), cross-platform (Selectable manette/TV, hit-target large).
+local function buildCard(container: Frame, role: string, index: number, total: number)
+	local card = Instance.new("TextButton")
+	card.Name = "Card_" .. role
+	card.AutoButtonColor = false
+	card.BackgroundColor3 = c3(UI.CARD_BG)
+	card.BorderSizePixel = 0
+	card.Text = ""
+	card.Selectable = true -- navigation manette / TV
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	local baseY = 0.5
+	card:SetAttribute("BaseY", baseY)
+	card.Position = UDim2.fromScale((index - 0.5) / total, baseY)
+	card.Size = UDim2.fromScale(0.94 / total, 0.86)
+	card.Parent = container
+
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.AspectRatio = 0.72 -- cartes verticales, cohérentes de la montre au 4K
+	ratio.Parent = card
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = card
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = c3(UI.CARD_STROKE)
+	stroke.Thickness = 1
+	stroke.Parent = card
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.08, 0)
+	pad.PaddingBottom = UDim.new(0.08, 0)
+	pad.PaddingLeft = UDim.new(0.08, 0)
+	pad.PaddingRight = UDim.new(0.08, 0)
+	pad.Parent = card
+
+	-- Pastille de couleur (identité du rôle, à animer plus tard).
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.fromScale(0.34, 0.34)
+	dot.Position = UDim2.fromScale(0.5, 0.02)
+	dot.AnchorPoint = Vector2.new(0.5, 0)
+	dot.BackgroundColor3 = ACCENT[role]
+	dot.BorderSizePixel = 0
+	local dotRatio = Instance.new("UIAspectRatioConstraint")
+	dotRatio.AspectRatio = 1
+	dotRatio.Parent = dot
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = dot
+	dot.Parent = card
+
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, 0.56)
+	title.Size = UDim2.fromScale(1, 0.16)
+	title.Text = Config.Roles.LABEL[role]
+	title.TextColor3 = c3(UI.TEXT)
+	title.TextScaled = true
+	title.Font = Enum.Font.GothamBold
+	title.Parent = card
+
+	local tag = Instance.new("TextLabel")
+	tag.BackgroundTransparency = 1
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Position = UDim2.fromScale(0.5, 0.8)
+	tag.Size = UDim2.fromScale(1, 0.22)
+	tag.Text = Config.Roles.TAGLINE[role]
+	tag.TextColor3 = c3(UI.TEXT_DIM)
+	tag.TextScaled = true
+	tag.TextWrapped = true
+	tag.Font = Enum.Font.Gotham
+	tag.Parent = card
+	local tagSize = Instance.new("UITextSizeConstraint")
+	tagSize.MaxTextSize = 20
+	tagSize.Parent = tag
+
+	-- Choix du rôle : clic (tactile/souris) ET validation manette (Activated couvre les deux).
+	card.Activated:Connect(function()
+		if meReady then
+			return -- déjà prêt (spectateur) : rôle figé
+		end
+		Net.event("ReqSelectRole"):FireServer({ role = role })
+		myRole = role
+		refreshSelection()
+	end)
+	-- « Soulever » au survol (PC) et à la sélection (manette/TV) — même feel sur tous les supports.
+	card.MouseEnter:Connect(function()
+		setLifted(card, true)
+	end)
+	card.MouseLeave:Connect(function()
+		setLifted(card, false)
+	end)
+	card.SelectionGained:Connect(function()
+		setLifted(card, true)
+	end)
+	card.SelectionLost:Connect(function()
+		setLifted(card, false)
+	end)
+
+	cards[role] = card
+end
+
+local function refreshVisible()
+	local visible = phase == GamePhase.PREPARATION and present > 0
+	gui.Enabled = visible
+	if visible then
+		-- Manette/TV : donner le focus à la 1ʳᵉ carte (sauf si déjà sur une carte). Souris/tactile : ignoré.
+		if UserInputService.GamepadEnabled and not meReady then
+			local current = GuiService.SelectedObject
+			if not (current and current:IsDescendantOf(gui)) then
+				GuiService.SelectedObject = cards[Role.ORDER[1]]
+			end
+		end
+	elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
+	end
 end
 
 function PrepHud.init()
 	local player = Players.LocalPlayer
-	local gui = Instance.new("ScreenGui")
+	gui = Instance.new("ScreenGui")
 	gui.Name = "PrepHud"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
-	gui.DisplayOrder = 5
+	gui.IgnoreGuiInset = false -- respecte la barre système -> zone sûre (encoches, top bar)
+	gui.DisplayOrder = 6
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Countdown"
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.fromScale(0.5, 0.05)
-	label.Size = UDim2.fromScale(0.7, 0.08)
-	label.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
-	label.BackgroundTransparency = 0.3
-	label.TextColor3 = Color3.fromRGB(255, 235, 150)
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.Text = ""
-	label.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = label
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 14)
-	pad.PaddingRight = UDim.new(0, 14)
-	pad.Parent = label
+	-- Marge de sécurité supplémentaire (overscan TV, coins arrondis mobiles) sur tout le contenu.
+	local safe = Instance.new("Frame")
+	safe.Name = "Safe"
+	safe.BackgroundTransparency = 1
+	safe.Size = UDim2.fromScale(1, 1)
+	safe.Parent = gui
+	local safePad = Instance.new("UIPadding")
+	safePad.PaddingTop = UDim.new(0.04, 0)
+	safePad.PaddingBottom = UDim.new(0.04, 0)
+	safePad.PaddingLeft = UDim.new(0.04, 0)
+	safePad.PaddingRight = UDim.new(0.04, 0)
+	safePad.Parent = safe
 
-	Net.event("PrepCountdown").OnClientEvent:Connect(function(p: { dest: string, seconds: number })
-		if p.seconds and p.seconds > 0 then
-			label.Text = "Destination : "
-				.. themeOf(p.dest)
-				.. "   —   départ dans "
-				.. p.seconds
-				.. " s    (entre dans le portail pour partir maintenant)"
-			gui.Enabled = true
-		else
-			gui.Enabled = false
-		end
+	-- (1) Bouton « Invite » à gauche — invitation NATIVE (liste d'amis, cross-platform).
+	local invite = Instance.new("TextButton")
+	invite.Name = "Invite"
+	invite.AnchorPoint = Vector2.new(0, 0.5)
+	invite.Position = UDim2.fromScale(0, 0.5)
+	invite.Size = UDim2.fromScale(0.16, 0.09)
+	invite.BackgroundColor3 = c3(UI.INVITE_BG)
+	invite.Text = "+ Invite"
+	invite.TextColor3 = WHITE
+	invite.TextScaled = true
+	invite.Font = Enum.Font.GothamBold
+	invite.AutoButtonColor = true
+	invite.Selectable = true
+	invite.Parent = safe
+	local invCorner = Instance.new("UICorner")
+	invCorner.CornerRadius = UDim.new(0, 10)
+	invCorner.Parent = invite
+	local invPad = Instance.new("UIPadding")
+	invPad.PaddingLeft = UDim.new(0, 10)
+	invPad.PaddingRight = UDim.new(0, 10)
+	invPad.Parent = invite
+	local invMax = Instance.new("UITextSizeConstraint")
+	invMax.MaxTextSize = 22
+	invMax.Parent = invite
+	invite.Activated:Connect(function()
+		-- Invitation native (peut ne pas être dispo selon la plateforme) : on protège l'appel.
+		pcall(function()
+			SocialService:PromptGameInvite(player)
+		end)
 	end)
+
+	-- (2) Rangée de 4 cartes de rôle, centrée.
+	local row = Instance.new("Frame")
+	row.Name = "Roles"
+	row.BackgroundTransparency = 1
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.Position = UDim2.fromScale(0.5, 0.52)
+	row.Size = UDim2.fromScale(0.7, 0.5)
+	row.Parent = safe
+	local total = #Role.ORDER
+	for i, role in ipairs(Role.ORDER) do
+		buildCard(row, role, i, total)
+	end
+	refreshSelection()
+
+	-- (3) Bandeau d'attente (comptes + chrono).
+	banner = Instance.new("TextLabel")
+	banner.Name = "Banner"
+	banner.AnchorPoint = Vector2.new(0.5, 1)
+	banner.Position = UDim2.fromScale(0.5, 1)
+	banner.Size = UDim2.fromScale(0.6, 0.08)
+	banner.BackgroundColor3 = c3(UI.PANEL_BG)
+	banner.BackgroundTransparency = 0.25
+	banner.TextColor3 = c3(UI.HIGHLIGHT)
+	banner.TextScaled = true
+	banner.Font = Enum.Font.GothamBold
+	banner.Text = ""
+	banner.Parent = safe
+	local bCorner = Instance.new("UICorner")
+	bCorner.CornerRadius = UDim.new(0, 12)
+	bCorner.Parent = banner
+	local bMax = Instance.new("UITextSizeConstraint")
+	bMax.MaxTextSize = 26
+	bMax.Parent = banner
+
+	-- Remotes : le serveur pilote tout.
+	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
+		phase = p.phase
+		refreshVisible()
+	end)
+	Net.event("PrepState").OnClientEvent
+		:Connect(function(p: { present: number, ready: number, seconds: number, meReady: boolean })
+			present = p.present
+			meReady = p.meReady == true
+			local verb = if meReady then "Waiting for the team" else "Pick your role"
+			banner.Text = verb
+				.. " — "
+				.. p.ready
+				.. "/"
+				.. p.present
+				.. " ready · "
+				.. fmtTime(p.seconds)
+			refreshVisible()
+		end)
 end
 
 return PrepHud

@@ -26,4 +26,10 @@ function UiTemplate.find(container: Instance, name: string): Instance
 	)
 end
 
+-- Convertit un TRIPLET RGB de Config (nombres purs, zone pure) en Color3. SOURCE UNIQUE de cette conversion
+-- (⛔ zéro duplication de `Color3.fromRGB(rgb[1], rgb[2], rgb[3])` dans chaque écran).
+function UiTemplate.color3(rgb: { number }): Color3
+	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+end
+
 return UiTemplate

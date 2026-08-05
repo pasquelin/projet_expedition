@@ -26,6 +26,7 @@ local ScoreService = require(script.Parent.ScoreService)
 local SprintService = require(script.Parent.SprintService)
 local ElevatorController = require(script.Parent.ElevatorController)
 local StatsService = require(script.Parent.StatsService)
+local RoleService = require(script.Parent.RoleService)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -57,6 +58,7 @@ ScoreService.start()
 SprintService.start()
 StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes
 ElevatorController.start() -- ascenseur (T-03)
+RoleService.start() -- choix de rôle en Préparation (CORE §2.3) — autorité serveur
 
 -- 4. Navigation : sas de préparation (PrepFlow) + portails du Hub. Marcher sur un portail du Hub → effet →
 -- entrée dans le sas `Preparation` (P-01) ; là, timer 60 s OU marcher dans le Portal de la prép → téléport

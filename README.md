@@ -60,7 +60,8 @@ traité comme du **décor** (aucune couture).
 | `ExtractPad` | Zone d'extraction (`R-GD-45`) | Reçoit un `ExtractPrompt` (maintenir pour s'extraire). |
 | `ElevatorCar` | Cabine d'ascenseur (`T-03`) | Attributs `LowY` / `HighY` (bornes basse/haute) + un `ElevatorPrompt`. |
 | `StartPad` | Pad « Lancer l'expédition » (mode Jouer, `B-03`) | Reçoit un `StartPrompt` (maintenir pour lancer PREPARATION -> EXPEDITION). |
-| `SpawnCamp` | Point d'apparition au camp (mode Jouer) | `SpawnLocation` du camp. |
+| `SpawnCamp` | **Camp** d'un monde : arrivée en expédition + (à venir) respawn | `BasePart`/`SpawnLocation` du camp. Au lancement, `ExpeditionStart` y place l'équipe (caméra qui descend + 3-2-1) ; `SpectatorController` y cadre le spectateur. Repli sur `Arrivee`/`SpawnLocation`/pivot si absent. |
+| attr `Chrono` *(sur la carte)* | Durée de la partie en secondes (config par map, CORE §8) | Attribut posé sur le **Model de la carte** (`Workspace.Maps.<Map>`). Lu par `ExpeditionStart` au départ de l'expédition ; défaut `600` si absent. |
 | `Portal_<Map>` | **Bloc portail** du hall (navigation physique) | Reçoit un **prompt « PortalPrompt »** (action **carré** manette / **E** clavier, pression) + un **label flottant** (= le nom de la map). Le presser téléporte vers `Workspace.Maps.<Map>`. Ex. `Portal_Entrainement`, `Portal_Jouer`, `Portal_Score`, `Portal_Launch`. `<Map>` = **nom exact** d'une carte. Lu par `PortalService`. |
 | `Arrivee` | Point d'arrivée d'une carte (facultatif) | Où l'on atterrit en arrivant par un portail. Sinon : le `SpawnLocation` de la carte, sinon son pivot. |
 | *(tout autre nom)* | Décor / structure | Sol, murs, plateformes, rampes, panneaux… **nommage libre**, aucune couture. |

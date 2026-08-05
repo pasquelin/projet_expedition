@@ -1,0 +1,154 @@
+--!strict
+-- PROJET EXPEDITION — ExpeditionIntro (client) : possède la CAMÉRA pour deux moments autour du lancement.
+--   (1) SPECTATEUR-ATTENTE : quand je suis PRÊT en Préparation (PrepState.meReady), la caméra survole
+--       lentement la salle pendant que j'attends l'équipe / le chrono.
+--   (2) INTRO D'EXPÉDITION : sur Net "ExpeditionIntro", caméra HAUTE au-dessus de la map -> DESCENTE vers le
+--       camp (où le serveur m'a placé) pendant l'overlay 3-2-1, puis la main revient au joueur.
+-- Durées = Config.Expedition (source unique, synchro avec le gel serveur). Lecture seule. Require instance.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+
+local ExpeditionIntro = {}
+
+local player = Players.LocalPlayer
+local overviewConn: RBXScriptConnection? = nil
+local waiting = false
+local introRunning = false
+local overlay: ScreenGui
+local countLabel: TextLabel
+
+local function camera(): Camera?
+	return Workspace.CurrentCamera
+end
+
+-- Rend la caméra au joueur (vue Roblox native centrée sur son Humanoid).
+local function restoreCamera()
+	local cam = camera()
+	if not cam then
+		return
+	end
+	cam.CameraType = Enum.CameraType.Custom
+	local char = player.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		cam.CameraSubject = humanoid
+	end
+end
+
+local function stopOverview()
+	if overviewConn then
+		overviewConn:Disconnect()
+		overviewConn = nil
+	end
+	waiting = false
+end
+
+-- Survol lent de la salle de préparation (orbite douce autour de son centre).
+local function startOverview()
+	if waiting or introRunning then
+		return
+	end
+	local cam = camera()
+	if not cam then
+		return
+	end
+	local maps = Workspace:FindFirstChild("Maps")
+	local prep = maps and maps:FindFirstChild(Config.Prep.MAP)
+	local center = if prep and prep:IsA("Model") then prep:GetPivot().Position else Vector3.zero
+	waiting = true
+	cam.CameraType = Enum.CameraType.Scriptable
+	local angle = 0
+	overviewConn = RunService.RenderStepped:Connect(function(dt: number)
+		angle += dt * 0.15
+		local pos = center + Vector3.new(math.cos(angle) * 70, 45, math.sin(angle) * 70)
+		cam.CFrame = CFrame.lookAt(pos, center)
+	end)
+end
+
+-- Cinématique d'entrée : haute sur la map -> descente vers le camp + décompte 3-2-1, puis rend la main.
+local function runIntro()
+	if introRunning then
+		return
+	end
+	introRunning = true
+	stopOverview()
+	local cam = camera()
+	if not cam then
+		introRunning = false
+		return
+	end
+	local char = player.Character or player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart", 5)
+	local target = if root and root:IsA("BasePart") then root.Position else Vector3.zero
+
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, 130, 0.1), target) -- vue plongeante sur la map
+	TweenService:Create(
+		cam,
+		TweenInfo.new(
+			Config.Expedition.CAMERA_DESCENT,
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.InOut
+		),
+		{ CFrame = CFrame.lookAt(target + Vector3.new(0, 9, 20), target) } -- proche du camp, léger angle
+	):Play()
+
+	overlay.Enabled = true
+	countLabel.Text = ""
+	task.wait(Config.Expedition.CAMERA_DESCENT)
+	for n = Config.Expedition.COUNTDOWN_FROM, 1, -1 do
+		countLabel.Text = tostring(n)
+		task.wait(1)
+	end
+	countLabel.Text = "GO"
+	restoreCamera() -- le serveur dégèle au même instant (introSeconds)
+	task.wait(0.4)
+	overlay.Enabled = false
+	introRunning = false
+end
+
+function ExpeditionIntro.init()
+	overlay = Instance.new("ScreenGui")
+	overlay.Name = "ExpeditionIntro"
+	overlay.ResetOnSpawn = false
+	overlay.IgnoreGuiInset = true
+	overlay.DisplayOrder = 20
+	overlay.Enabled = false
+	overlay.Parent = player:WaitForChild("PlayerGui")
+
+	countLabel = Instance.new("TextLabel")
+	countLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	countLabel.Position = UDim2.fromScale(0.5, 0.42)
+	countLabel.Size = UDim2.fromScale(0.4, 0.4)
+	countLabel.BackgroundTransparency = 1
+	countLabel.Text = ""
+	countLabel.TextColor3 = Color3.fromRGB(255, 240, 180)
+	countLabel.TextScaled = true
+	countLabel.Font = Enum.Font.GothamBlack
+	countLabel.TextStrokeTransparency = 0.3
+	countLabel.Parent = overlay
+	local maxSize = Instance.new("UITextSizeConstraint")
+	maxSize.MaxTextSize = 200
+	maxSize.Parent = countLabel
+
+	Net.event("ExpeditionIntro").OnClientEvent:Connect(function()
+		task.spawn(runIntro)
+	end)
+
+	Net.event("PrepState").OnClientEvent:Connect(function(p: { meReady: boolean })
+		if p.meReady == true then
+			startOverview()
+		elseif waiting then
+			stopOverview()
+			restoreCamera()
+		end
+	end)
+end
+
+return ExpeditionIntro

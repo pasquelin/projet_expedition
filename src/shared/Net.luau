@@ -12,7 +12,10 @@ local FOLDER_NAME = "ExpeditionNet"
 local EVENT_NAMES: { string } = {
 	-- Serveur -> client (diffusions HUD/état)
 	"MatchPhase", -- {phase}
-	"PrepCountdown", -- {dest, seconds} : sas de prép (P-03) — destination + décompte du joueur local ; 0 = départ
+	"PrepState", -- {present, ready, seconds, meReady} : salle de préparation (CORE §1.3) — comptes + chrono partagé
+	"PlayerRole", -- {userId, role} : rôle choisi par un joueur (role="" = aucun) ; affiché au-dessus des AUTRES
+	"ExpeditionIntro", -- {} : déclenche la cinématique d'entrée (caméra haute -> camp + décompte 3-2-1)
+	"Chrono", -- {seconds} : chrono de l'expédition (config par map, CORE §8) ; 0 = écoulé
 	"Mode", -- {mode} : mode de session verrouillé (B-01), diffusé au verrouillage et à la connexion
 	"PlayerState", -- {userId, status}
 	"Charge", -- {tier, ratio, walkMul} (joueur local)
@@ -25,9 +28,10 @@ local EVENT_NAMES: { string } = {
 	"Notice", -- {text}
 	"Score", -- ScoreBreakdown (écran de fin)
 	-- Client -> serveur (requêtes ; l'autorité tranche). En v2.1 la prise/dépôt/extraction/réanimation
-	-- passent par des ProximityPrompt ; seuls le lâcher et le sprint restent des requêtes explicites.
+	-- passent par des ProximityPrompt ; seuls le lâcher, le sprint et le choix de rôle restent des requêtes.
 	"ReqCarryDrop",
 	"ReqSprint", -- {active}
+	"ReqSelectRole", -- {role} : requête client de choix de rôle en Préparation ; le serveur valide/stocke (§2.3)
 	"SelectMode", -- {mode} : requête client de choix de mode ; le serveur verrouille (R-GD-19)
 }
 

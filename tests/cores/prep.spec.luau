@@ -1,0 +1,46 @@
+--!strict
+-- Tests du cœur de préparation (CORE §1.3) et de l'enum Role (§2.3). frktest sous Lune.
+local frktest = require("@frktest/frktest")
+local test = frktest.test
+local check = frktest.assert.check
+
+local PrepCore = require("@Shared/Core/PrepCore")
+local Role = require("@Shared/Declarations/Role")
+
+return function()
+	test.suite("PrepCore.shouldLaunch (§1.3)", function()
+		test.case("aucun joueur -> ne lance jamais (rien à lancer)", function()
+			check.is_false(PrepCore.shouldLaunch(0, 0, 0))
+			check.is_false(PrepCore.shouldLaunch(0, 0, 60))
+		end)
+		test.case("tous prêts -> lance (même avec du chrono restant)", function()
+			check.is_true(PrepCore.shouldLaunch(3, 3, 42))
+			check.is_true(PrepCore.shouldLaunch(1, 1, 60))
+		end)
+		test.case("pas tous prêts + chrono restant -> attend", function()
+			check.is_false(PrepCore.shouldLaunch(3, 2, 10))
+			check.is_false(PrepCore.shouldLaunch(2, 0, 1))
+		end)
+		test.case("chrono à zéro -> lance avec ceux qui sont là", function()
+			check.is_true(PrepCore.shouldLaunch(3, 0, 0))
+			check.is_true(PrepCore.shouldLaunch(2, 1, -1))
+		end)
+	end)
+
+	test.suite("Role (§2.3, enum fermé)", function()
+		test.case("les 4 rôles sont valides", function()
+			check.is_true(Role.isValid(Role.SCOUT))
+			check.is_true(Role.isValid(Role.CARRIER))
+			check.is_true(Role.isValid(Role.TECHNICIAN))
+			check.is_true(Role.isValid(Role.MEDIC))
+		end)
+		test.case("une valeur inconnue est rejetée (garde d'autorité)", function()
+			check.is_false(Role.isValid("HEALER"))
+			check.is_false(Role.isValid(""))
+			check.is_false(Role.isValid(42))
+		end)
+		test.case("ORDER contient exactement les 4 rôles", function()
+			check.equal(#Role.ORDER, 4)
+		end)
+	end)
+end
