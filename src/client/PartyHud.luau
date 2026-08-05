@@ -143,10 +143,10 @@ local function refreshButtons()
 	local expedition = phase == GamePhase.EXPEDITION
 	inviteBtn.Visible = (n < 4) and not expedition
 	teamBtn.Visible = (n >= 2) and not expedition -- ⛔ pas de bouton Équipe en solo
-	inviteBtn.Position = UDim2.new(0.99, 0, 0, 8)
+	inviteBtn.Position = UDim2.new(0.99, 0, 0, 16)
 	teamBtn.Position = if inviteBtn.Visible
-		then UDim2.new(0.99, 0, 0, 8 + Theme.BUTTON_HEIGHT + 6)
-		else UDim2.new(0.99, 0, 0, 8)
+		then UDim2.new(0.99, 0, 0, 16 + Theme.BUTTON_HEIGHT + 6)
+		else UDim2.new(0.99, 0, 0, 16)
 	if expedition and rosterOpen() then
 		closeRoster()
 	end
