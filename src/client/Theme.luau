@@ -97,12 +97,18 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 		local label = panel:FindFirstChild("ShopLabel", true)
 		if label and label:IsA("TextLabel") then
 			label.Text = titleText
-			-- Style TITRE : le libellé du kit est trop petit par défaut -> il remplit le Header (lisible mobile).
+			-- Style TITRE : le libellé du kit est trop petit et décalé à gauche par défaut. On le CENTRE dans le
+			-- Header (entre la pastille de gauche et le bouton X) et on l'agrandit -> lisible sur mobile.
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, 0.5)
+			label.Size = UDim2.fromScale(0.68, 0.7)
+			label.TextXAlignment = Enum.TextXAlignment.Center
+			label.TextYAlignment = Enum.TextYAlignment.Center
 			label.TextScaled = true
 			label.TextWrapped = false
 			local titleMax = label:FindFirstChildOfClass("UITextSizeConstraint")
 				or Instance.new("UITextSizeConstraint")
-			titleMax.MaxTextSize = 30
+			titleMax.MaxTextSize = 34
 			titleMax.Parent = label
 		end
 		-- Masque le contenu boutique (TabButtons + items) ; on garde le Header (titre + Close).

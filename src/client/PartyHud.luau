@@ -35,7 +35,8 @@ local UI = Config.Ui
 
 local leaderId = 0
 local members: { Member } = {}
-local phase = GamePhase.LOBBY
+local teamPhase = "" -- phase de la partie en cours de l'ÉQUIPE (PartyState) : gate « Rejoindre »
+local phase = GamePhase.LOBBY -- MA phase (MatchPhase) : réduit le panneau en expédition
 local minimized = false
 local prepActive = false -- true en prépa : PrepHud pilote le focus manette
 local onChangeRoleFn: (() -> ())? = nil
@@ -44,10 +45,12 @@ local gui: ScreenGui
 local panel: GuiObject
 local titleLabel: TextLabel?
 local rosterScroll: ScrollingFrame
-local inviteBtn: TextButton
+local soloInvite: TextButton -- bouton « + Invite » AUTONOME quand solo (pas de panneau vide)
+local inviteBtn: TextButton -- « + Invite » DANS le panneau (en équipe)
 local changeRoleBtn: TextButton
 local leaveBtn: TextButton
 local rejoinBtn: TextButton
+local leaveRow: Frame -- rangée horizontale Quitter | Rejoindre
 local chip: TextButton -- pastille « Équipe (n) » quand réduit
 
 local function memberCount(): number
@@ -140,27 +143,16 @@ local function rebuildRoster()
 	end
 end
 
-local function applyState()
+-- Affiche le panneau (en équipe) OU le bouton Invite autonome (solo) OU la pastille (réduit/expédition).
+local function refreshVisibility()
 	local n = memberCount()
-	local inTeam = n >= 2 -- une party de 1 = solo
-	if titleLabel then
-		titleLabel.Text = if n > 0 then "Équipe " .. n .. "/4" else "Équipe"
-	end
-	rebuildRoster()
-	inviteBtn.Visible = n < 4 -- caché à 4/4
-	leaveBtn.Visible = inTeam
-	rejoinBtn.Visible = inTeam
-	Theme.setText(chip, "👥 Équipe" .. (if n > 0 then " " .. n else ""))
-end
-
--- Réduit/agrandit le panneau (pastille quand réduit). En EXPÉDITION on force la réduction (place à l'HUD).
-local function setMinimized(v: boolean)
-	minimized = v
-	local forced = phase == GamePhase.EXPEDITION
-	panel.Visible = not (v or forced)
-	chip.Visible = v or forced
+	local forced = phase == GamePhase.EXPEDITION -- en expédition : place à l'HUD -> réduit
+	local hasTeam = n >= 2 -- une party de 1 = solo (pas de panneau vide)
+	panel.Visible = hasTeam and not minimized and not forced
+	chip.Visible = hasTeam and (minimized or forced)
+	soloInvite.Visible = (not hasTeam) and not forced -- solo : juste « + Invite », aligné, pas de panneau
 	if
-		(v or forced)
+		not panel.Visible
 		and GuiService.SelectedObject
 		and GuiService.SelectedObject:IsDescendantOf(panel)
 	then
@@ -168,8 +160,42 @@ local function setMinimized(v: boolean)
 	end
 end
 
+local function applyState()
+	local n = memberCount()
+	local inTeam = n >= 2 -- une party de 1 = solo
+	if titleLabel then
+		titleLabel.Text = if inTeam then "Équipe " .. n .. "/4" else "Équipe"
+	end
+	rebuildRoster()
+	inviteBtn.Visible = n < 4 -- caché à 4/4 (dans le panneau, en équipe)
+	-- Quitter | Rejoindre sur la MÊME ligne. « Rejoindre » n'a de sens que si l'équipe est AILLEURS
+	-- (préparation / expédition en cours) ; sinon (tous au Hub) on ne l'affiche pas.
+	local showRejoin = inTeam
+		and (teamPhase == GamePhase.PREPARATION or teamPhase == GamePhase.EXPEDITION)
+	leaveBtn.Visible = inTeam
+	rejoinBtn.Visible = showRejoin
+	leaveRow.Visible = inTeam
+	if showRejoin then
+		leaveBtn.Size = UDim2.fromScale(0.48, 1)
+		rejoinBtn.Size = UDim2.fromScale(0.48, 1)
+	else
+		leaveBtn.Size = UDim2.fromScale(1, 1) -- seul -> pleine largeur
+	end
+	Theme.setText(chip, "👥 Équipe" .. (if inTeam then " " .. n else ""))
+	refreshVisibility()
+end
+
+-- Réduit/agrandit le panneau (pastille quand réduit).
+local function setMinimized(v: boolean)
+	minimized = v
+	refreshVisibility()
+end
+
 -- ===== Focus manette (Triangle entre/sort ; DPad par géométrie ; A valide) =====
 local function firstFocusable(): TextButton?
+	if soloInvite.Visible then
+		return soloInvite
+	end
 	if chip.Visible then
 		return chip
 	end
@@ -261,7 +287,7 @@ function PartyHud.init()
 	rList.SortOrder = Enum.SortOrder.LayoutOrder
 	rList.Parent = rosterScroll
 
-	-- Actions empilées en bas du corps.
+	-- Actions empilées en bas du corps : [Changer de rôle] · [Quitter | Rejoindre] · [+ Invite] (dessous).
 	local actions = Instance.new("Frame")
 	actions.Name = "Actions"
 	actions.AnchorPoint = Vector2.new(0.5, 1)
@@ -277,40 +303,68 @@ function PartyHud.init()
 	aList.SortOrder = Enum.SortOrder.LayoutOrder
 	aList.Parent = actions
 
-	local function makeAction(text: string, accent: Color3, order: number): TextButton
-		local b = Theme.button(text, accent)
-		b.Size = UDim2.fromScale(0.94, 0.22)
-		b.LayoutOrder = order
-		b.Selectable = true
-		b.Parent = actions
-		return b
-	end
-
-	inviteBtn = makeAction("+ Invite", c3(UI.INVITE_BG), 1)
-	inviteBtn.Activated:Connect(PartyClient.invite)
-	changeRoleBtn = makeAction("Changer de rôle", c3(UI.CARD_BG), 2)
+	changeRoleBtn = Theme.button("Changer de rôle", c3(UI.CARD_BG))
+	changeRoleBtn.Size = UDim2.fromScale(0.96, 0.24)
+	changeRoleBtn.LayoutOrder = 1
+	changeRoleBtn.Selectable = true
 	changeRoleBtn.Visible = false
+	changeRoleBtn.Parent = actions
 	changeRoleBtn.Activated:Connect(function()
 		if onChangeRoleFn then
 			onChangeRoleFn()
 		end
 	end)
-	leaveBtn = makeAction("Quitter l'équipe", c3(UI.DANGER_BG), 3)
-	leaveBtn.Visible = false
+
+	-- Rangée Quitter | Rejoindre (même ligne).
+	leaveRow = Instance.new("Frame")
+	leaveRow.Name = "LeaveRejoin"
+	leaveRow.Size = UDim2.fromScale(0.96, 0.24)
+	leaveRow.BackgroundTransparency = 1
+	leaveRow.LayoutOrder = 2
+	leaveRow.Visible = false
+	leaveRow.Parent = actions
+	leaveBtn = Theme.button("Quitter", c3(UI.DANGER_BG))
+	leaveBtn.AnchorPoint = Vector2.new(0, 0.5)
+	leaveBtn.Position = UDim2.fromScale(0, 0.5)
+	leaveBtn.Size = UDim2.fromScale(0.48, 1)
+	leaveBtn.Selectable = true
+	leaveBtn.Parent = leaveRow
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
 	end)
-	rejoinBtn = makeAction("Rejoindre mon équipe", c3(UI.CARD_BG), 4)
+	rejoinBtn = Theme.button("Rejoindre", c3(UI.INVITE_BG))
+	rejoinBtn.AnchorPoint = Vector2.new(1, 0.5)
+	rejoinBtn.Position = UDim2.fromScale(1, 0.5)
+	rejoinBtn.Size = UDim2.fromScale(0.48, 1)
+	rejoinBtn.Selectable = true
 	rejoinBtn.Visible = false
+	rejoinBtn.Parent = leaveRow
 	rejoinBtn.Activated:Connect(function()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
 
+	inviteBtn = Theme.button("+ Invite", c3(UI.INVITE_BG))
+	inviteBtn.Size = UDim2.fromScale(0.96, 0.24)
+	inviteBtn.LayoutOrder = 3
+	inviteBtn.Selectable = true
+	inviteBtn.Parent = actions
+	inviteBtn.Activated:Connect(PartyClient.invite)
+
+	-- Bouton « + Invite » AUTONOME (solo) : aligné en haut-droite, pas de panneau vide (⛔ « équipe vide »).
+	soloInvite = Theme.button("+ Invite", c3(UI.INVITE_BG))
+	soloInvite.AnchorPoint = Vector2.new(1, 0)
+	soloInvite.Position = UDim2.fromScale(0.99, 0.08)
+	soloInvite.Size = UDim2.fromScale(0.18, 0.07)
+	soloInvite.Selectable = true
+	soloInvite.Visible = false
+	soloInvite.Parent = gui
+	soloInvite.Activated:Connect(PartyClient.invite)
+
 	-- Pastille « réduit » (kit) : cliquer pour agrandir.
 	chip = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Position = UDim2.fromScale(0.99, 0.06)
-	chip.Size = UDim2.fromScale(0.16, 0.06)
+	chip.Position = UDim2.fromScale(0.99, 0.08)
+	chip.Size = UDim2.fromScale(0.18, 0.07)
 	chip.Selectable = true
 	chip.Visible = false
 	chip.Parent = gui
@@ -398,13 +452,14 @@ function PartyHud.init()
 	})
 		leaderId = p.leaderId or 0
 		members = p.members or {}
+		teamPhase = p.phase or "" -- phase de la partie en cours de l'équipe (gate « Rejoindre »)
 		applyState()
 	end)
 
-	-- La phase pilote la réduction d'office en EXPÉDITION (place à l'HUD) et l'agrandissement au retour.
+	-- Ma phase pilote la réduction d'office en EXPÉDITION (place à l'HUD) et l'agrandissement au retour.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phase = p.phase
-		setMinimized(minimized) -- ré-applique (forced dépend de la phase)
+		refreshVisibility()
 	end)
 
 	applyState()
