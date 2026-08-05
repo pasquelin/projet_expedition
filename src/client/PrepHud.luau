@@ -77,20 +77,31 @@ local function setLifted(card: TextButton, lifted: boolean)
 	}):Play()
 end
 
--- Reflète le rôle sélectionné : liseré de sélection du kit (SelectedStroke) sur MA carte choisie.
+-- Reflète le rôle sélectionné : liseré accentué + fond teinté sur MA carte choisie.
 local function refreshSelection()
 	for role, card in cards do
-		Theme.setSelected(card, role == myRole)
+		local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
+		local selected = role == myRole
+		stroke.Color = if selected then ACCENT[role] else c3(UI.CARD_STROKE)
+		stroke.Thickness = if selected then 3 else 1
+		card.BackgroundColor3 = if selected
+			then ACCENT[role]:Lerp(c3(UI.CARD_BG), 0.78)
+			else c3(UI.CARD_BG)
 	end
 end
 
 -- Construit une carte de rôle (bouton), cross-platform (Selectable manette/TV, hit-target large).
 local function buildCard(container: Frame, role: string, index: number, total: number)
-	-- Carte = bouton thématisé du kit (ItemShopUI), coloré par rôle. Le contour/relief/brillance viennent du thème.
-	local card = Theme.button("", ACCENT[role])
+	-- Carte propre : fond sombre + bandeau d'accent (couleur du rôle) + titre + tagline. Épuré (pas de texture).
+	local card = Instance.new("TextButton")
 	card.Name = "Card_" .. role
+	card.AutoButtonColor = false
+	card.BackgroundColor3 = c3(UI.CARD_BG)
+	card.BorderSizePixel = 0
+	card.Text = ""
 	card.Selectable = true -- navigation manette / TV
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.ClipsDescendants = true
 	local baseY = 0.5
 	card:SetAttribute("BaseY", baseY)
 	card.Position = UDim2.fromScale((index - 0.5) / total, baseY)
@@ -100,30 +111,60 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = 0.72 -- cartes verticales, cohérentes de la montre au 4K
 	ratio.Parent = card
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = card
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = c3(UI.CARD_STROKE)
+	stroke.Thickness = 1
+	stroke.Parent = card
 
-	-- Titre = le TextLabel interne du bouton (il porte déjà le contour du thème), repositionné au centre.
-	local title = card:FindFirstChild("TextLabel")
-	if title and title:IsA("TextLabel") then
-		title.Text = Config.Roles.LABEL[role]
-		title.AnchorPoint = Vector2.new(0.5, 0.5)
-		title.Position = UDim2.fromScale(0.5, 0.48)
-		title.Size = UDim2.fromScale(0.9, 0.22)
-		title.ZIndex = 6
-	end
+	-- Bandeau d'accent en haut (identité du rôle), avec la pastille dessus.
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.BackgroundColor3 = ACCENT[role]
+	header.BorderSizePixel = 0
+	header.AnchorPoint = Vector2.new(0.5, 0)
+	header.Position = UDim2.fromScale(0.5, 0)
+	header.Size = UDim2.fromScale(1, 0.42)
+	header.Parent = card
 
-	-- Tagline sous le titre (au-dessus de la texture du thème via ZIndex).
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromScale(0.5, 0.5)
+	dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	dot.BackgroundTransparency = 0.15
+	dot.BorderSizePixel = 0
+	local dotRatio = Instance.new("UIAspectRatioConstraint")
+	dotRatio.AspectRatio = 1
+	dotRatio.Parent = dot
+	local dotCorner = Instance.new("UICorner")
+	dotCorner.CornerRadius = UDim.new(1, 0)
+	dotCorner.Parent = dot
+	dot.Parent = header
+
+	local title = Instance.new("TextLabel")
+	title.BackgroundTransparency = 1
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, 0.6)
+	title.Size = UDim2.fromScale(0.92, 0.16)
+	title.Text = Config.Roles.LABEL[role]
+	title.TextColor3 = c3(UI.TEXT)
+	title.TextScaled = true
+	title.Font = Enum.Font.GothamBold
+	title.Parent = card
+
 	local tag = Instance.new("TextLabel")
 	tag.BackgroundTransparency = 1
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.Position = UDim2.fromScale(0.5, 0.8)
+	tag.Position = UDim2.fromScale(0.5, 0.82)
 	tag.Size = UDim2.fromScale(0.92, 0.2)
 	tag.Text = Config.Roles.TAGLINE[role]
-	tag.TextColor3 = c3(UI.TEXT)
-	tag.TextStrokeTransparency = 0.4
+	tag.TextColor3 = c3(UI.TEXT_DIM)
 	tag.TextScaled = true
 	tag.TextWrapped = true
-	tag.Font = Enum.Font.GothamMedium
-	tag.ZIndex = 6
+	tag.Font = Enum.Font.Gotham
 	tag.Parent = card
 	local tagSize = Instance.new("UITextSizeConstraint")
 	tagSize.MaxTextSize = 16

@@ -6,6 +6,7 @@
 -- Config.Ui. Require instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
@@ -68,6 +69,7 @@ local function buildBar(
 	barBg.Size = UDim2.fromScale(0.58, 0.5)
 	barBg.BackgroundColor3 = c3(UI.BAR_BG)
 	barBg.BorderSizePixel = 0
+	barBg.ClipsDescendants = true -- le remplissage arrondi est découpé proprement dans la barre (Goals Slider)
 	barBg.Parent = row
 	local bgCorner = Instance.new("UICorner")
 	bgCorner.CornerRadius = UDim.new(1, 0)
@@ -84,6 +86,14 @@ local function buildBar(
 	local fillCorner = Instance.new("UICorner")
 	fillCorner.CornerRadius = UDim.new(1, 0)
 	fillCorner.Parent = fill
+	-- Léger dégradé vertical (glossy) : haut plus clair, bas plus foncé (multiplie la couleur du fill).
+	local gloss = Instance.new("UIGradient")
+	gloss.Rotation = 90
+	gloss.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.new(0.78, 0.78, 0.78)),
+	})
+	gloss.Parent = fill
 
 	fills[name] = fill
 	return fill
@@ -109,10 +119,15 @@ local function buildLine(parent: Instance, name: string, initial: string, order:
 	return lbl
 end
 
+-- Remplit la barre en ANIMANT la largeur (comme Goals Slider) au lieu d'un saut instantané.
 local function setBar(name: string, ratio: number)
 	local fill = fills[name]
 	if fill then
-		fill.Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1)
+		TweenService:Create(
+			fill,
+			TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromScale(math.clamp(ratio, 0, 1), 1) }
+		):Play()
 	end
 end
 
