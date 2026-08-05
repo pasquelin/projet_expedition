@@ -1,15 +1,15 @@
 --!strict
 -- PROJET EXPEDITION — RoleService : SOURCE UNIQUE de l'attribution des rôles (CORE §2.3, autorité serveur
 -- R-GD-19). Le client DEMANDE (Net "ReqSelectRole") ; le serveur valide (Role.isValid), stocke et DIFFUSE
--- (Net "PlayerRole") à tous. Le choix n'est accepté qu'en PREPARATION (figé au GO, jamais changé en course).
--- Doublons autorisés. Un rôle sans sélection = aucun (role="") = aucun avantage. Runtime : require instance.
+-- (Net "PlayerRole"). Le choix n'est accepté QUE HORS game (au Hub / en préparation) : dès qu'on est DANS une
+-- game (expédition en cours), le rôle est FIGÉ. La ré-initialisation se fait explicitement (départ de prépa :
+-- PrepFlow ; fin de game : MatchReturn). Doublons autorisés. Runtime : require par instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Role = require(ReplicatedStorage.Shared.Declarations.Role)
-local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
-local MatchController = require(script.Parent.MatchController)
+local Games = require(script.Parent.Games)
 
 local RoleService = {}
 
@@ -24,7 +24,7 @@ function RoleService.get(player: Player): string
 	return roleOf[player] or ""
 end
 
--- Oublie le rôle d'un joueur (quitte la prépa) et prévient les clients (retire l'étiquette).
+-- Oublie le rôle d'un joueur (quitte la prépa / fin de game) et prévient les clients (retire l'étiquette).
 function RoleService.clear(player: Player)
 	if roleOf[player] then
 		roleOf[player] = nil
@@ -32,25 +32,10 @@ function RoleService.clear(player: Player)
 	end
 end
 
--- Oublie TOUS les rôles (retour Hub / nouvelle partie) : chaque rôle est ré-initialisé.
-function RoleService.clearAll()
-	for player in roleOf do
-		broadcast(player, "")
-	end
-	roleOf = {}
-end
-
 function RoleService.start()
-	-- Retour au Hub (LOBBY) = nouvelle partie : on ré-initialise tous les rôles.
-	MatchController.onPhase(function(phase: string)
-		if phase == GamePhase.LOBBY then
-			RoleService.clearAll()
-		end
-	end)
-
 	Net.event("ReqSelectRole").OnServerEvent:Connect(function(player: Player, payload: unknown)
-		-- Choix figé au GO : on n'accepte un changement qu'en Préparation.
-		if MatchController.getPhase() ~= GamePhase.PREPARATION then
+		-- Choix figé au GO : on n'accepte un changement QUE hors game (au Hub / en préparation).
+		if Games.ofPlayer(player) then
 			return
 		end
 		local role = typeof(payload) == "table" and (payload :: any).role or nil
@@ -70,10 +55,7 @@ function RoleService.start()
 
 	-- Départ : oublier le rôle et prévenir les clients de retirer l'étiquette de tête (role="").
 	Players.PlayerRemoving:Connect(function(player: Player)
-		if roleOf[player] then
-			roleOf[player] = nil
-			broadcast(player, "")
-		end
+		RoleService.clear(player)
 	end)
 end
 

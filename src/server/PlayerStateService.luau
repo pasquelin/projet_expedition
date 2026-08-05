@@ -1,7 +1,7 @@
 --!strict
 -- PROJET EXPEDITION — PlayerStateService : machine d'états joueur (CORE §2.2) via PlayerStateCore (pur).
 -- Autorité serveur. BUDGET DE VIES (CORE §2.2) : en EXPÉDITION, une mort réelle consomme une vie ->
--- respawn au CAMP (MatchSession) tant qu'il en reste, sinon SPECTATEUR figé. Le butin porté est toujours
+-- respawn au CAMP (Games, par-game) tant qu'il en reste, sinon SPECTATEUR figé. Le butin porté est toujours
 -- lâché AU SOL là où on meurt (récupérable). Chemin BLESSÉ : ALIVE -(HP=0)-> DOWNED -(timeout)-> mort ;
 -- DOWNED -(relève)-> ALIVE (la relève ne coûte pas de vie). Runtime : require par instance.
 local Players = game:GetService("Players")
@@ -12,8 +12,7 @@ local PlayerStateCore = require(ReplicatedStorage.Shared.Core.PlayerStateCore)
 local LivesCore = require(ReplicatedStorage.Shared.Core.LivesCore)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
-local MatchController = require(script.Parent.MatchController)
-local MatchSession = require(script.Parent.MatchSession)
+local Games = require(script.Parent.Games)
 local CarryService = require(script.Parent.CarryService)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
@@ -24,7 +23,6 @@ type PlayerRecord = { status: string, downedUntil: number? }
 
 local records: { [Player]: PlayerRecord } = {}
 local downedToken: { [Player]: number } = {} -- annule le timer BLESSÉ->MORT si relevé
-local deaths = 0
 local changedListeners: { () -> () } = {}
 
 local function ensure(player: Player): PlayerRecord
@@ -46,10 +44,6 @@ end
 
 function PlayerStateService.getStatus(player: Player): string
 	return ensure(player).status
-end
-
-function PlayerStateService.deaths(): number
-	return deaths
 end
 
 -- Statuts de tous les joueurs présents (ordre indifférent : allResolved est ordre-indépendant).
@@ -76,14 +70,13 @@ local function freeze(player: Player)
 end
 
 -- Réapparition au CAMP (CORE §2.2) : LoadCharacter (les hooks onCharacter remettent ALIVE + Vie pleine),
--- puis téléport au camp de la session. Uniforme et robuste (pas de require croisé DamageService).
-local function respawnAtCamp(player: Player)
+-- puis téléport au camp de la game. Uniforme et robuste (pas de require croisé DamageService).
+local function respawnAtCamp(player: Player, campCFrame: CFrame?)
 	player:LoadCharacter()
-	local cf = MatchSession.getCampCFrame()
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if cf and root and root:IsA("BasePart") then
-		root.CFrame = cf
+	if campCFrame and root and root:IsA("BasePart") then
+		root.CFrame = campCFrame
 	end
 end
 
@@ -103,21 +96,24 @@ local function applyDeath(player: Player)
 		return
 	end
 	CarryService.drop(player) -- l'objet porté retombe au sol là où on meurt (R-GD-82 ; récupérable)
-	deaths += 1
 
-	local inExpedition = MatchController.getPhase() == GamePhase.EXPEDITION
-		and MatchSession.isActive()
-		and MatchSession.isParticipant(player)
+	local g = Games.ofPlayer(player)
+	local inExpedition = g ~= nil
+		and g.phase == GamePhase.EXPEDITION
+		and g.active
+		and g.participants[player] == true
 
 	if inExpedition then
-		local res = LivesCore.onDeath(MatchSession.livesOf(player))
-		MatchSession.setLives(player, res.livesLeft)
+		local game = g :: Games.Game
+		game.deaths += 1 -- morts comptées PAR GAME (pour le score)
+		local res = LivesCore.onDeath(game.lives[player] or 0)
+		game.lives[player] = res.livesLeft
 		if res.respawn then
 			Net.event("Notice"):FireClient(
 				player,
 				{ text = "Tu es tombé — respawn au camp (" .. res.livesLeft .. " vies)" }
 			)
-			respawnAtCamp(player) -- onCharacter remet ALIVE + Vie pleine ; puis téléport au camp
+			respawnAtCamp(player, game.campCFrame) -- onCharacter remet ALIVE + Vie pleine ; puis téléport au camp
 			return
 		end
 		toSpectator(player, rec)

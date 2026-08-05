@@ -11,7 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
-local MatchController = require(script.Parent.MatchController)
+local Games = require(script.Parent.Games)
 local HubPortals = require(script.Parent.HubPortals)
 local PrepFlow = require(script.Parent.PrepFlow)
 local CarryService = require(script.Parent.CarryService)
@@ -25,7 +25,6 @@ local SprintService = require(script.Parent.SprintService)
 local ElevatorController = require(script.Parent.ElevatorController)
 local StatsService = require(script.Parent.StatsService)
 local RoleService = require(script.Parent.RoleService)
-local MatchSession = require(script.Parent.MatchSession)
 local MatchResolver = require(script.Parent.MatchResolver)
 local MatchReturn = require(script.Parent.MatchReturn)
 local Env = require(script.Parent.Env)
@@ -36,7 +35,8 @@ local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
-MatchController.start() -- machine de phases prête (les services s'y abonnent) ; reste dormante pour l'instant.
+Games.start() -- registre des parties PAR-GAME (remplace MatchController/MatchSession) : PlayerAdded -> LOBBY,
+-- PlayerRemoving -> nettoyage. Les services s'abonnent à Games.onPhase dans leur .start() (section 3).
 
 -- Personne ne spawne tant que le point d'apparition (le hall) n'est pas fixé (sinon spawn ALÉATOIRE au
 -- démarrage, avant que le code n'ait choisi). Réactivé en section 5.
@@ -52,7 +52,6 @@ for _, map in ipairs(maps:GetChildren()) do
 end
 
 -- 3. Démarrer tous les services de gameplay (ils lisent les tags posés ci-dessus).
-MatchSession.start() -- état de la partie en cours (vies/camp/chrono/issue) — prêt avant les états joueur
 CarryService.start() -- portage universel (R-GD-82)
 DepositService.start() -- dépôt par zone (R-GD-85)
 DangerDirector.start() -- Danger (dormant tant qu'aucune expédition ne tourne)
@@ -91,7 +90,7 @@ if Env.isMatchServer() then
 	for _, player in ipairs(Players:GetPlayers()) do
 		onMatchArrival(player)
 	end
-	MatchController.onPhase(function(phase: string)
+	Games.onPhase(function(_g: Games.Game, phase: string)
 		if not matchPartyId then
 			return
 		end

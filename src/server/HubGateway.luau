@@ -13,12 +13,11 @@ local Party = require(script.Parent.Party)
 local Transport = require(script.Parent.Transport)
 local Env = require(script.Parent.Env)
 local PrepFlow = require(script.Parent.PrepFlow)
-local MatchController = require(script.Parent.MatchController)
+local Games = require(script.Parent.Games)
 
 local HubGateway = {}
 
 local pendingPortal: { [number]: string } = {} -- userId -> map visée (résolution de popup)
-local localActiveParty: string? = nil -- LOCAL : la party dont la partie tourne dans CE serveur (1 match à la fois)
 local playerDest: { [number]: string } = {} -- LOCAL : map où chaque joueur se trouve (patch invite-depuis-prépa)
 
 local function noticeTo(player: Player, text: string)
@@ -103,7 +102,6 @@ local function goToPrep(players: { Player }, dest: string, rec: Party.Record?)
 				dest = dest,
 				phase = GamePhase.PREPARATION,
 			})
-			localActiveParty = rec.partyId
 			pushToParty(rec.partyId)
 		end
 		for _, p in ipairs(players) do
@@ -229,7 +227,6 @@ function HubGateway.start()
 				dest = playerDest[player.UserId],
 				phase = GamePhase.PREPARATION,
 			})
-			localActiveParty = rec.partyId
 		end
 		pushState(player.UserId)
 		-- LOCAL (Studio) : l'invite NATIVE ne marche pas -> on PROPOSE l'équipe aux autres joueurs du serveur
@@ -270,21 +267,25 @@ function HubGateway.start()
 		onArrival(p)
 	end
 
-	-- Suivi de phase (LOCAL, 1 match à la fois) : flip EXPEDITION à l'entrée en expédition, efface à la fin
-	-- (SCORING). On IGNORE PREPARATION/LOBBY (sinon on effacerait la partie qu'on vient d'ouvrir).
-	MatchController.onPhase(function(phase: string)
-		local pid = localActiveParty
-		if not pid then
+	-- Suivi de phase PAR-GAME : reflète la phase de la game dans le carnet d'équipe de SES membres (pour les
+	-- popups de portail). EXPEDITION à l'entrée en expédition ; efface la partie en cours à la fin (SCORING).
+	Games.onPhase(function(g: Games.Game, phase: string)
+		if phase ~= GamePhase.EXPEDITION and phase ~= GamePhase.SCORING then
 			return
 		end
-		if phase == GamePhase.EXPEDITION then
-			Party.setPhase(pid, GamePhase.EXPEDITION)
-			pushToParty(pid)
-		elseif phase == GamePhase.SCORING then
-			Party.clearCurrentGame(pid)
-			localActiveParty = nil
-			table.clear(playerDest) -- fin de match (LOCAL, 1 match) -> plus personne « en cours »
-			pushToParty(pid)
+		local seen: { [string]: boolean } = {}
+		for _, member in ipairs(Games.connectedParticipants(g)) do
+			local rec = Party.of(member.UserId)
+			if rec and not seen[rec.partyId] then
+				seen[rec.partyId] = true
+				if phase == GamePhase.EXPEDITION then
+					Party.setPhase(rec.partyId, GamePhase.EXPEDITION)
+				else
+					Party.clearCurrentGame(rec.partyId)
+					playerDest[member.UserId] = nil
+				end
+				pushToParty(rec.partyId)
+			end
 		end
 	end)
 end

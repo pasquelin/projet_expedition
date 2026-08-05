@@ -1,10 +1,10 @@
 --!strict
 -- PROJET EXPEDITION — ReviveService : kits de réanimation (R-GD-17) + relève d'un BLESSÉ (R-GD-48/74).
 -- Quand un joueur passe BLESSÉ (attribut Downed), pose sur lui DEUX prompts : auto-relève (SELF, longue,
--- R-GD-48) et relève par un allié (ALLY, courte). À l'issue du maintien : consomme un kit d'ÉQUIPE et
--- relève (PlayerStateService.revive + DamageService.reset restaure la Vie). Compteur de kits diffusé
--- (remote Kits). BANC DE TEST : les kits se rechargent au respawn (le vrai mode « Jouer » : 2 par
--- expédition, non rechargeables). Autorité serveur (R-GD-19). Runtime : require par instance.
+-- R-GD-48) et relève par un allié (ALLY, courte). À l'issue du maintien : consomme un kit d'ÉQUIPE (budget
+-- PAR GAME) et relève (PlayerStateService.revive + DamageService.reset restaure la Vie). Compteur de kits
+-- diffusé aux MEMBRES de la game (remote Kits). BANC DE TEST : les kits se rechargent au respawn (le vrai
+-- mode « Jouer » : 2 par expédition, non rechargeables). Autorité serveur (R-GD-19). Runtime : require instance.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,16 +16,16 @@ local Prompt = require(ReplicatedStorage.Shared.Models.Prompt)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local DamageService = require(script.Parent.DamageService)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
+local Games = require(script.Parent.Games)
 
 local ReviveService = {}
 
 local SELF_PROMPT = "ReviveSelfPrompt"
 local ALLY_PROMPT = "ReviveAllyPrompt"
 
-local kits = ReviveCore.KIT_COUNT
-
-local function broadcastKits()
-	Net.event("Kits"):FireAllClients({ count = kits })
+-- Les kits sont un budget d'ÉQUIPE PAR GAME (g.kits), fixé à l'armement (Games.arm). Diffusion ciblée.
+local function broadcastKits(g: Games.Game)
+	Games.fireToGame(g, "Kits", { count = g.kits })
 end
 
 local function removePrompts(char: Instance)
@@ -93,27 +93,31 @@ function ReviveService.start()
 		if isAlly and (player == target or PlayerStateService.getStatus(player) ~= "ALIVE") then
 			return
 		end
-		local ok = ReviveCore.beginRevive(kits, if isSelf then "SELF" else "ALLY")
+		local g = Games.ofPlayer(target) -- kits = budget de la GAME du BLESSÉ
+		if not g then
+			return
+		end
+		local ok = ReviveCore.beginRevive(g.kits, if isSelf then "SELF" else "ALLY")
 		if not ok then
 			Net.event("Notice"):FireClient(player, { text = "Aucun kit de réanimation." })
 			return
 		end
-		kits = ReviveCore.consumeKit(kits)
-		broadcastKits()
+		g.kits = ReviveCore.consumeKit(g.kits)
+		broadcastKits(g)
 		PlayerStateService.revive(target)
 		DamageService.reset(target) -- Vie restaurée
 		Net.event("Notice"):FireClient(target, { text = "Relevé !" })
 	end)
 
-	PlayerLifecycle.onCharacter(function(_player: Player, char: Model)
-		-- Banc de test : recharge les kits au (re)spawn — seulement si le compte a bougé.
-		if kits ~= ReviveCore.KIT_COUNT then
-			kits = ReviveCore.KIT_COUNT
-			broadcastKits()
+	PlayerLifecycle.onCharacter(function(player: Player, char: Model)
+		-- Banc de test : recharge les kits de la game au (re)spawn — seulement si le compte a bougé.
+		local g = Games.ofPlayer(player)
+		if g and g.kits ~= ReviveCore.KIT_COUNT then
+			g.kits = ReviveCore.KIT_COUNT
+			broadcastKits(g)
 		end
 		bindChar(char)
 	end)
-	broadcastKits()
 end
 
 return ReviveService

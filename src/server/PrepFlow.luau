@@ -1,13 +1,16 @@
 --!strict
--- PROJET EXPEDITION — PrepFlow : SALLE D'ÉQUIPE de la Préparation (CORE §1.3, décisions du 2026-08-05).
--- Passer un portail du Hub appelle `enter(player, dest)` : le joueur rejoint la salle `Preparation`, on
--- retient sa destination (monde choisi) et on démarre un CHRONO PARTAGÉ. Dans la salle, marcher dans le
--- portail vers la game (couture `Portal` Destination=CHOSEN) = « je suis PRÊT » (le joueur passe en
--- spectateur-attente, il ne part PAS seul) ; un autre portail (ex. `Hub`) = retour direct.
+-- PROJET EXPEDITION — PrepFlow : SALLE D'ÉQUIPE de la Préparation (CORE §1.3). Passer un portail du Hub
+-- appelle `enter(player, dest)` : le joueur rejoint la salle `Preparation`, on retient sa destination (monde
+-- choisi) et on démarre un chrono. Dans la salle, marcher dans le portail vers la game (couture `Portal`
+-- Destination=CHOSEN) = « je suis PRÊT » ; un autre portail (ex. `Hub`) = retour direct.
 --
--- LANCEMENT (PrepCore, source unique) : dès que TOUS les présents sont prêts, OU quand le chrono tombe à
--- zéro. Au lancement : snapshot de l'équipe, phase -> EXPEDITION, remise de chaque joueur à ExpeditionStart.
--- Autorité serveur (R-GD-19). Runtime : require instance.
+-- ⚠️ REGROUPEMENT PAR MAP (refonte par-game) : les présents sont regroupés PAR DESTINATION. Chaque groupe
+-- (une map) se lance dans SA PROPRE game (id unique, Games.create) -> deux équipes qui préparent des maps
+-- différentes en même temps ne se marchent plus dessus (chrono/score/roster indépendants). La phase est
+-- PAR-JOUEUR : PREPARATION à l'entrée, LOBBY à la sortie.
+--
+-- LANCEMENT (PrepCore, source unique) : dès que TOUT le groupe est prêt, OU quand le chrono tombe à zéro.
+-- Autorité serveur (R-GD-19). Runtime : require par instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -19,10 +22,9 @@ local PrepCore = require(ReplicatedStorage.Shared.Core.PrepCore)
 local PortalService = require(script.Parent.PortalService)
 local StepTrigger = require(script.Parent.StepTrigger)
 local PortalScan = require(script.Parent.PortalScan)
-local MatchController = require(script.Parent.MatchController)
-local MatchSession = require(script.Parent.MatchSession)
 local RoleService = require(script.Parent.RoleService)
 local ExpeditionStart = require(script.Parent.ExpeditionStart)
+local Games = require(script.Parent.Games)
 
 local PrepFlow = {}
 
@@ -31,28 +33,24 @@ local ready: { [Player]: boolean } = {} -- présents entrés dans le portail ver
 local chronoRunning = false
 local secondsLeft = 0
 
--- Comptes (runtime : itération généralisée autorisée hors zone pure).
-local function presentCount(): number
-	local n = 0
-	for _ in present do
-		n += 1
-	end
-	return n
-end
-local function readyCount(): number
-	local n = 0
-	for player in ready do
-		if present[player] then
-			n += 1
+-- Comptes d'un GROUPE (même destination) : le lancement se décide PAR MAP (games concurrentes).
+local function groupCounts(dest: string): (number, number)
+	local nP, nR = 0, 0
+	for player, d in present do
+		if d == dest then
+			nP += 1
+			if ready[player] then
+				nR += 1
+			end
 		end
 	end
-	return n
+	return nP, nR
 end
 
--- Diffuse l'état de la salle à CHAQUE présent (meReady est propre au joueur -> FireClient, pas FireAllClients).
+-- Diffuse l'état de la salle à CHAQUE présent (comptes de SON groupe ; meReady propre au joueur -> FireClient).
 local function broadcast()
-	local nP, nR = presentCount(), readyCount()
-	for player in present do
+	for player, dest in present do
+		local nP, nR = groupCounts(dest)
 		Net.event("PrepState"):FireClient(player, {
 			present = nP,
 			ready = nR,
@@ -68,29 +66,53 @@ local function clearFor(player: Player)
 		:FireClient(player, { present = 0, ready = 0, seconds = 0, meReady = false })
 end
 
-local function launch()
-	chronoRunning = false
-	-- Snapshot de l'équipe AVANT de vider l'état (déterministe : on part avec la photo, pas l'état vivant).
+-- Lance le GROUPE `dest` (tous ses présents) : crée une game (id unique), y ajoute les joueurs, phase
+-- EXPEDITION (ciblée), puis ExpeditionStart.begin. Déterministe : on part avec la photo, pas l'état vivant.
+local function launchGroup(dest: string)
 	local team: { { player: Player, dest: string } } = {}
-	for player, dest in present do
-		table.insert(team, { player = player, dest = dest })
+	for player, d in present do
+		if d == dest then
+			table.insert(team, { player = player, dest = dest })
+		end
 	end
-	present = {}
-	ready = {}
-	MatchController.setPhase(GamePhase.EXPEDITION)
-	ExpeditionStart.begin(team) -- une seule séquence de match (intro + chrono partagés)
+	if #team == 0 then
+		return
+	end
+	for _, member in ipairs(team) do
+		present[member.player] = nil
+		ready[member.player] = nil
+	end
+	local g = Games.create(dest)
+	for _, member in ipairs(team) do
+		Games.addPlayer(g, member.player)
+	end
+	Games.setPhase(g, GamePhase.EXPEDITION)
+	ExpeditionStart.begin(g, team)
 end
 
--- Évalue la règle de lancement (PrepCore) ; lance si vrai. true si on a lancé.
-local function evaluate(): boolean
-	if PrepCore.shouldLaunch(presentCount(), readyCount(), secondsLeft) then
-		launch()
+-- Évalue le lancement PAR GROUPE (dest) ; lance chaque groupe prêt (tous prêts, ou chrono écoulé).
+local function evaluate()
+	local dests: { [string]: boolean } = {}
+	for _, dest in present do
+		dests[dest] = true
+	end
+	for dest in dests do
+		local nP, nR = groupCounts(dest)
+		if PrepCore.shouldLaunch(nP, nR, secondsLeft) then
+			launchGroup(dest)
+		end
+	end
+end
+
+local function anyPresent(): boolean
+	for _ in present do
 		return true
 	end
 	return false
 end
 
--- Une seule boucle de chrono partagé (démarrée au 1ᵉʳ entrant, arrêtée au lancement ou salle vide).
+-- Une seule boucle de chrono partagée (démarrée au 1ᵉʳ entrant, arrêtée quand la salle est vide). Le
+-- LANCEMENT, lui, est par groupe (map).
 local function startChrono()
 	if chronoRunning then
 		return
@@ -100,10 +122,8 @@ local function startChrono()
 	task.spawn(function()
 		while chronoRunning do
 			broadcast()
-			if evaluate() then
-				return -- lancé (tous prêts, ou chrono écoulé)
-			end
-			if presentCount() == 0 then
+			evaluate()
+			if not anyPresent() then
 				chronoRunning = false -- salle vide : on éteint le chrono (il repartira au prochain entrant)
 				return
 			end
@@ -120,7 +140,7 @@ local function setReady(player: Player)
 	end
 	ready[player] = true
 	broadcast()
-	evaluate() -- dernier prêt -> lancement immédiat (sans attendre le tick)
+	evaluate() -- dernier prêt du groupe -> lancement immédiat (sans attendre le tick)
 end
 
 -- Quitter la salle vers une autre destination (ex. retour Hub) : on sort de l'équipe et on téléporte.
@@ -129,6 +149,7 @@ local function departTo(player: Player, dest: string)
 	ready[player] = nil
 	RoleService.clear(player) -- quitter la prépa = oublier son rôle (ré-init)
 	clearFor(player)
+	Games.sendPhaseTo(player, GamePhase.LOBBY) -- de retour au Hub (hors game)
 	broadcast()
 	PortalService.teleport(player, dest)
 end
@@ -137,11 +158,7 @@ end
 function PrepFlow.enter(player: Player, dest: string)
 	present[player] = dest
 	ready[player] = nil
-	-- Repasser en PREPARATION dès qu'AUCUNE partie n'est active (couvre tout état périmé : SCORING resté,
-	-- EXPEDITION fantôme…). On ne perturbe PAS un match réellement en cours (session active).
-	if not MatchSession.isActive() and MatchController.getPhase() ~= GamePhase.PREPARATION then
-		MatchController.setPhase(GamePhase.PREPARATION)
-	end
+	Games.sendPhaseTo(player, GamePhase.PREPARATION) -- phase PAR-JOUEUR : entre en préparation
 	PortalService.teleport(player, Config.Prep.MAP)
 	startChrono()
 	broadcast()

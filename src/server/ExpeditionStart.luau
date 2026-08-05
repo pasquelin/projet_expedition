@@ -1,8 +1,8 @@
 --!strict
 -- PROJET EXPEDITION — ExpeditionStart : ENTRÉE EN EXPÉDITION (CORE §1.3, autorité serveur R-GD-19). Reçoit
--- l'équipe au lancement (PrepFlow) et : (1) ARME la session (MatchSession : camp, portail de sortie, budget
--- de vies, dest) ; place chaque joueur au CAMP + le GÈLE + déclenche la cinématique d'intro ; (2) après
--- l'intro (Config.Expedition.introSeconds), DÉGÈLE et DÉMARRE le chrono de la carte (via MatchSession).
+-- l'équipe au lancement (PrepFlow) et : (1) ARME la game (Games : camp, portail de sortie, budget de vies,
+-- kits, chrono) ; place chaque joueur au CAMP + le GÈLE + déclenche la cinématique d'intro ; (2) après
+-- l'intro (Config.Expedition.introSeconds), DÉGÈLE et DÉMARRE le chrono de la game (via Games).
 -- La résolution de fin (3 issues) est portée par MatchResolver. Runtime : require par instance.
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,9 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local ReviveCore = require(ReplicatedStorage.Shared.Core.ReviveCore)
 local PortalService = require(script.Parent.PortalService)
 local MovementAuthority = require(script.Parent.MovementAuthority)
-local MatchSession = require(script.Parent.MatchSession)
+local Games = require(script.Parent.Games)
 
 type Member = { player: Player, dest: string }
 
@@ -95,24 +96,25 @@ local function setFrozen(player: Player, frozen: boolean)
 	MovementAuthority.apply(char)
 end
 
--- Lance l'expédition pour l'équipe (photo prise par PrepFlow ; la phase est déjà EXPEDITION).
-function ExpeditionStart.begin(team: { Member })
+-- Lance l'expédition pour la game `g` (photo `team` prise par PrepFlow ; membres déjà ajoutés à g ; phase
+-- déjà EXPEDITION). Tout l'état (camp, chrono, vies, kits) est porté PAR LA GAME (Games), jamais global.
+function ExpeditionStart.begin(g: Games.Game, team: { Member })
 	if #team == 0 then
 		return
 	end
-	local dest = team[1].dest
+	local dest = g.dest
 	local map = destMap(dest) -- résolu UNE fois, partagé par tous les lecteurs de la carte
 	local spawns = campSpawns(map)
 	local campCFrame = spawns[1] -- point primaire (respawn au camp)
 
-	-- (0) Armer la session : camp, portail de sortie, budget de vies, CHRONO (fixé tout de suite) — AVANT
+	-- (0) Armer la game : camp, portail de sortie, budget de vies, kits, CHRONO (fixé tout de suite) — AVANT
 	-- tout respawn/résolution.
-	MatchSession.arm({
-		team = team,
+	Games.arm(g, {
 		campCFrame = campCFrame,
 		exitPortal = exitPortalOf(map),
 		lives = livesOf(map),
 		chrono = chronoOf(map),
+		kits = ReviveCore.KIT_COUNT,
 	})
 
 	-- (1) Placer (réparti sur les spawns) + geler + déclencher l'intro client, pour chacun.
@@ -124,13 +126,13 @@ function ExpeditionStart.begin(team: { Member })
 		Net.event("ExpeditionIntro"):FireClient(member.player, {})
 	end
 
-	-- (2) Séquence de match UNIQUE : attendre la fin de l'intro, dégeler, démarrer le chrono (session).
+	-- (2) Séquence de match : attendre la fin de l'intro, dégeler, démarrer le chrono de CETTE game.
 	task.spawn(function()
 		task.wait(Config.Expedition.introSeconds())
 		for _, member in ipairs(team) do
 			setFrozen(member.player, false)
 		end
-		MatchSession.startChrono() -- démarre le décompte (chronoLeft déjà fixé par arm)
+		Games.startChrono(g) -- démarre le décompte (chronoLeft déjà fixé par arm)
 	end)
 end
 

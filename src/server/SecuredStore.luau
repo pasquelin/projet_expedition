@@ -1,29 +1,27 @@
 --!strict
--- PROJET EXPEDITION — SecuredStore : source UNIQUE du butin SÉCURISÉ de l'équipe (autorité serveur,
--- R-GD-07/08). Total cumulatif, IRRÉVERSIBLE (R-GD-40), via DepositCore (pur). Le dépôt n'affecte
--- JAMAIS le Danger (R-GD-21). Survit à la défaite (R-GD-46). Diffuse le total au HUD. Runtime : instance.
+-- PROJET EXPEDITION — SecuredStore : butin SÉCURISÉ d'équipe (autorité serveur, R-GD-07/08), PAR GAME.
+-- Total cumulatif, IRRÉVERSIBLE (R-GD-40), via DepositCore (pur). Le dépôt n'affecte JAMAIS le Danger
+-- (R-GD-21). Survit à la défaite (R-GD-46). Diffuse le total aux MEMBRES de la game. Runtime : instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Net = require(ReplicatedStorage.Shared.Net)
 local DepositCore = require(ReplicatedStorage.Shared.Core.DepositCore)
-local Types = require(ReplicatedStorage.Shared.Types.GameTypes)
+local Games = require(script.Parent.Games)
 
 local SecuredStore = {}
 
-local secured: Types.SecuredLoot = { total = 0 }
-
--- Ajoute une valeur au sécurisé (dépôt/extraction). Retourne le nouveau total.
-function SecuredStore.add(value: number): number
+-- Ajoute une valeur au sécurisé de la game (dépôt/extraction). Retourne le nouveau total.
+function SecuredStore.add(g: Games.Game, value: number): number
 	if value <= 0 then
-		return secured.total
+		return g.secured
 	end
-	secured = DepositCore.deposit(secured, value)
-	Net.event("Secured"):FireAllClients({ total = secured.total })
-	return secured.total
+	local res = DepositCore.deposit({ total = g.secured }, value)
+	g.secured = res.total
+	Games.fireToGame(g, "Secured", { total = g.secured })
+	return g.secured
 end
 
-function SecuredStore.get(): number
-	return secured.total
+function SecuredStore.get(g: Games.Game): number
+	return g.secured
 end
 
 return SecuredStore

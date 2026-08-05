@@ -1,16 +1,15 @@
 --!strict
 -- PROJET EXPEDITION — MatchResolver : décide la FIN de partie (CORE §1.4) pendant l'EXPÉDITION. À chaque
 -- changement d'état joueur ET à cadence fixe (présence au PORTAIL DE SORTIE + chrono), compte alive/downed/
--- aliveAtExit, lit le chrono de MatchSession, puis MatchEndCore.resolve (pur) tranche l'issue. Dès qu'une
--- issue tombe : MatchSession.setIssue + phase -> SCORING (ScoreService calcule). Autorité serveur. Require instance.
+-- aliveAtExit, lit le chrono de la game (Games), puis MatchEndCore.resolve (pur) tranche l'issue. Dès qu'une
+-- issue tombe : g.issue + phase -> SCORING (ScoreService calcule). Boucle sur CHAQUE game active. Autorité serveur.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local MatchEndCore = require(ReplicatedStorage.Shared.Core.MatchEndCore)
-local MatchController = require(script.Parent.MatchController)
-local MatchSession = require(script.Parent.MatchSession)
+local Games = require(script.Parent.Games)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 
 local MatchResolver = {}
@@ -28,13 +27,13 @@ local function hrpPosition(player: Player): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
--- Compte l'instant + tranche. Ne fait rien hors EXPÉDITION (idempotent après résolution).
-local function resolveNow()
-	if not MatchSession.isActive() or MatchController.getPhase() ~= GamePhase.EXPEDITION then
+-- Tranche l'issue d'UNE game (idempotent hors EXPÉDITION / après résolution).
+local function resolveGame(g: Games.Game)
+	if not g.active or g.phase ~= GamePhase.EXPEDITION then
 		return
 	end
-	local exit = MatchSession.getExitPortal()
-	local participants = MatchSession.connectedParticipants()
+	local exit = g.exitPortal
+	local participants = Games.connectedParticipants(g)
 	local alive, downed, aliveAtExit = 0, 0, 0
 	for _, player in ipairs(participants) do
 		local status = PlayerStateService.getStatus(player)
@@ -56,11 +55,18 @@ local function resolveNow()
 		alive = alive,
 		downed = downed,
 		aliveAtExit = aliveAtExit,
-		chronoLeft = MatchSession.getChronoLeft(),
+		chronoLeft = g.chronoLeft,
 	})
 	if issue then
-		MatchSession.setIssue(issue)
-		MatchController.setPhase(GamePhase.SCORING)
+		g.issue = issue
+		Games.setPhase(g, GamePhase.SCORING)
+	end
+end
+
+-- Compte l'instant + tranche pour CHAQUE game active (concurrentes indépendantes).
+local function resolveNow()
+	for _, g in ipairs(Games.all()) do
+		resolveGame(g)
 	end
 end
 

@@ -1,31 +1,33 @@
 --!strict
--- PROJET EXPEDITION — MatchReturn : RETOUR AU HUB après la fin de partie (CORE §1.3, « retour HUB »). Dès
--- SCORING, laisse l'écran de fin s'afficher (Config.Expedition.SCORE_SECONDS), puis ferme la session et
--- REMET chaque participant au Hub (LoadCharacter -> respawn ALIVE au RespawnLocation posé par Main : dé-gèle,
--- Vie pleine, caméra rendue). Sans ça, une partie finie laisse les joueurs bloqués dans le monde. Phase ->
--- LOBBY (hors match). Autorité serveur. Runtime : require par instance.
+-- PROJET EXPEDITION — MatchReturn : RETOUR AU HUB après la fin d'UNE game (CORE §1.3). Dès SCORING d'une
+-- game, laisse l'écran de fin s'afficher (Config.Expedition.SCORE_SECONDS), puis ferme la game et REMET SES
+-- participants au Hub (LoadCharacter -> respawn ALIVE au RespawnLocation ; dé-gèle, Vie pleine, caméra). La
+-- fin d'UNE game ne touche PAS les autres games en cours (par-game). Phase -> LOBBY (par-joueur). Détruit la
+-- game. Autorité serveur. Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
-local MatchController = require(script.Parent.MatchController)
-local MatchSession = require(script.Parent.MatchSession)
+local Games = require(script.Parent.Games)
+local RoleService = require(script.Parent.RoleService)
 
 local MatchReturn = {}
 
 function MatchReturn.start()
-	MatchController.onPhase(function(phase: string)
+	Games.onPhase(function(g: Games.Game, phase: string)
 		if phase ~= GamePhase.SCORING then
 			return
 		end
-		local participants = MatchSession.connectedParticipants() -- photo avant de fermer la session
+		local participants = Games.connectedParticipants(g) -- photo avant de fermer la game
 		task.delay(Config.Expedition.SCORE_SECONDS, function()
-			MatchSession.disarm()
-			MatchController.setPhase(GamePhase.LOBBY) -- de retour au Hub (hors match)
+			Games.disarm(g)
 			for _, player in ipairs(participants) do
-				player:SetAttribute(Config.Expedition.IN_EXPEDITION_ATTR, false) -- de retour au Hub : plus en expédition
+				player:SetAttribute(Config.Expedition.IN_EXPEDITION_ATTR, false) -- de retour au Hub
+				RoleService.clear(player) -- fin de game = ré-init du rôle
+				Games.sendPhaseTo(player, GamePhase.LOBBY) -- hors game
 				player:LoadCharacter() -- fresh ALIVE au Hub : dé-gèle + soigne + rend la caméra (onCharacter)
 			end
+			Games.destroy(g)
 		end)
 	end)
 end

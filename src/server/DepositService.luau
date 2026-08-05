@@ -10,11 +10,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local SecuredStore = require(script.Parent.SecuredStore)
 local CarryService = require(script.Parent.CarryService)
+local Games = require(script.Parent.Games)
 
 local DepositService = {}
 
 -- Sécurise l'objet porté (statue ou léger). Réutilisé par l'extraction (R-GD-06). true si sécurisé.
+-- Le sécurisé va à la GAME du joueur (par-game) : hors game (pas d'expédition), pas de dépôt.
 function DepositService.secure(player: Player): boolean
+	local g = Games.ofPlayer(player)
+	if not g then
+		return false
+	end
 	local carried = CarryService.getCarriedPart(player)
 	if not carried then
 		return false
@@ -24,7 +30,7 @@ function DepositService.secure(player: Player): boolean
 	if part then
 		part:Destroy()
 	end
-	SecuredStore.add(value)
+	SecuredStore.add(g, value)
 	Net.event("Notice"):FireClient(player, { text = "Sécurisé ! (+" .. value .. ")" })
 	return true
 end
