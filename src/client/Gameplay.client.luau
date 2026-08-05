@@ -1,6 +1,9 @@
 --!strict
 -- PROJET EXPEDITION — Point d'entrée client UNIQUE. Modèle HALL + PORTAILS : plus de menu 2D, on spawne
 -- sur le hall et le HUD est visible d'emblée. Caméra Roblox par défaut. Le client ne fait jamais autorité.
+-- ⚠️ RÉSILIENCE : chaque module s'initialise dans son PROPRE pcall (`safe`). Une erreur d'UN module ne doit
+-- JAMAIS annuler les autres (sinon une seule faute -> plus de prep, plus de HUD, plus de menu). L'erreur est
+-- loggée (warn) pour diagnostic, mais le reste du jeu se charge.
 local LoadingScreen = require(script.Parent.LoadingScreen)
 local Hud = require(script.Parent.Hud)
 local CarryHud = require(script.Parent.CarryHud)
@@ -14,35 +17,31 @@ local DangerVisual = require(script.Parent.DangerVisual)
 local PartyHud = require(script.Parent.PartyHud)
 local PartyClient = require(script.Parent.PartyClient)
 local Popup = require(script.Parent.Popup)
--- MapVisibility DÉSACTIVÉ : le monde acheté est un espace COHÉRENT (zones réparties, StreamingEnabled gère
--- la distance). Le masquage par carte (conçu pour des maps séparées) cacherait le monde. À réactiver si on
--- veut isoler visuellement chaque zone au téléport.
--- local MapVisibility = require(script.Parent.MapVisibility)
+
+-- Exécute `fn` en isolant ses erreurs : un module fautif ne casse pas les suivants (résilience UI).
+local function safe(name: string, fn: () -> ())
+	local ok, err = pcall(fn)
+	if not ok then
+		warn("[client] init « " .. name .. " » a échoué : " .. tostring(err))
+	end
+end
 
 LoadingScreen.init() -- voile plein écran d'emblée -> évite l'attente « dans le ciel », retiré quand tout est prêt
 
-Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
-SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)
-Popup.start() -- composant modal réutilisable (kit) : construit une fois, réutilisé partout
-PartyClient.start() -- logique d'invite UNIQUE (partagée Hub + prépa)
-PartyHud.init() -- barre d'équipe (brique 3) : Invite + Change role + roster + Quitter/Rejoindre + popups ;
--- ⚠️ AVANT PrepHud : PrepHud pilote le bouton « Change role » qui vit dans PartyHud
-PrepHud.init() -- salle de préparation : 4 cartes de rôle + bandeau (CORE §1.3/§2.3), cross-platform
-OverheadTags.init() -- rôle + vie au-dessus des AUTRES joueurs (event-driven)
-ExpeditionIntro.init() -- caméra : spectateur-attente (prêt) + intro d'expédition (descente camp + 3-2-1)
+safe("Inputs", Inputs.init) -- sprint (Maj/L3) + lâcher statue (G/X)
+safe("SpectatorController", SpectatorController.init) -- spectateur minimal
+safe("Popup", Popup.start) -- composant modal réutilisable (kit)
+safe("PartyClient", PartyClient.start) -- logique d'invite UNIQUE (Hub + prépa)
+safe("PartyHud", PartyHud.init) -- barre d'équipe (roster + invite + popups)
+safe("PrepHud", PrepHud.init) -- salle de préparation : 4 cartes de rôle + bandeau
+safe("OverheadTags", OverheadTags.init) -- rôle + vie au-dessus des AUTRES joueurs
+safe("ExpeditionIntro", ExpeditionIntro.init) -- caméra : spectateur-attente + intro (camp + 3-2-1)
+safe("Hud", Hud.init) -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase
+safe("Compass", Compass.init) -- boussole (camp + coéquipiers), visible en EXPÉDITION
+safe("DangerVisual", DangerVisual.init) -- ambiance Danger PAR-GAME (Lighting client selon le palier)
 
-Hud.init() -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase (masqué au Hub / en prépa)
-Compass.init() -- boussole (camp + coéquipiers), visible en EXPÉDITION (CORE §7)
-DangerVisual.init() -- ambiance Danger PAR-GAME (Lighting appliqué côté client selon le palier de SA game)
-
--- CarryHud dépend encore de l'asset UI éditable : si absent, on ne bloque PAS le reste (portails, déplacement).
-local ok, err = pcall(function()
+-- CarryHud dépend encore de l'asset UI éditable : si absent, on ne bloque PAS le reste.
+safe("CarryHud", function()
 	CarryHud.init()
 	CarryHud.setVisible(true)
 end)
-if not ok then
-	warn(
-		"[CarryHud] asset UI non chargé — importe ReplicatedStorage.Assets.UI dans ta place. Détail : "
-			.. tostring(err)
-	)
-end

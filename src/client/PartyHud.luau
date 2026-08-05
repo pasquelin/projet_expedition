@@ -133,12 +133,13 @@ end
 -- Affiche le panneau (en équipe) OU le bouton Invite autonome (solo) OU la pastille (réduit/expédition).
 local function refreshVisibility()
 	local n = memberCount()
-	-- Réduit d'office en EXPÉDITION (place à l'HUD) ET en PRÉPARATION (place aux cartes de rôle).
+	-- Le PANNEAU roster est réduit d'office en EXPÉDITION (place à l'HUD) ET en PRÉPARATION (cartes de rôle).
 	local forced = phase == GamePhase.EXPEDITION or phase == GamePhase.PREPARATION
 	local hasTeam = n >= 2 -- une party de 1 = solo (pas de panneau vide)
 	panel.Visible = hasTeam and not minimized and not forced
 	chip.Visible = hasTeam and (minimized or forced)
-	soloInvite.Visible = (not hasTeam) and not forced -- solo : juste « + Invite », aligné, pas de panneau
+	-- Le bouton « + Invite » solo reste dispo au Hub ET en prépa (uniquement caché en EXPÉDITION).
+	soloInvite.Visible = (not hasTeam) and phase ~= GamePhase.EXPEDITION
 	if
 		not panel.Visible
 		and GuiService.SelectedObject
