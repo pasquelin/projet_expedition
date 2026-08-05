@@ -111,10 +111,11 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 		local panel = template:Clone() :: Frame
 		panel.Name = "Dialog"
 		-- ⛔ Le cadre du kit porte une UIAspectRatioConstraint (~1:1) qui le force CARRÉ -> panneaux vides et
-		-- responsive affreux. On la désactive : la taille est pilotée par l'appelant (contenu, pas carré).
+		-- responsive affreux. On la SUPPRIME (⚠️ une UIAspectRatioConstraint n'a PAS de propriété `Enabled` —
+		-- on la détruit sur le clone) : la taille est alors pilotée par l'appelant (contenu, pas carré).
 		local ratio = panel:FindFirstChildOfClass("UIAspectRatioConstraint")
 		if ratio then
-			ratio.Enabled = false
+			ratio:Destroy()
 		end
 		local label = panel:FindFirstChild("ShopLabel", true)
 		if label and label:IsA("TextLabel") then
