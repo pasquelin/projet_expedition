@@ -66,6 +66,78 @@ function Theme.button(text: string, accent: Color3): TextButton
 	return btn
 end
 
+-- Panneau à cloner (le cadre `ItemShop` du kit : coins, strokes, stud texture, Header titre + Close).
+local function panelTemplate(): Frame?
+	local s = shop()
+	local f = s and s:FindFirstChild("ItemShop")
+	return if f and f:IsA("Frame") then f else nil
+end
+
+-- Crée un DIALOGUE modal thématisé (cloné du kit) : titre dans le Header + bouton Close (X) câblable ; le
+-- contenu boutique (TabButtons + items) est retiré et on renvoie une ZONE `body` (le CanvasGroup `Items`
+-- vidé) où poser message + boutons (Theme.button). SOURCE UNIQUE du style des popups. Repli code-only si le
+-- kit manque. Renvoie { panel, body, close } (close = nil en repli).
+function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, close: TextButton? }
+	local template = panelTemplate()
+	if template then
+		local panel = template:Clone() :: Frame
+		panel.Name = "Dialog"
+		local label = panel:FindFirstChild("ShopLabel", true)
+		if label and label:IsA("TextLabel") then
+			label.Text = titleText
+		end
+		-- Masque le contenu boutique (TabButtons + items) ; on garde le Header (titre + Close).
+		for _, name in { "TabButtons", "Items" } do
+			local c = panel:FindFirstChild(name)
+			if c and c:IsA("GuiObject") then
+				c.Visible = false
+			end
+		end
+		-- Zone de contenu fraîche, sous le Header (le Header occupe ~13 % du haut).
+		local body = Instance.new("Frame")
+		body.Name = "DialogBody"
+		body.BackgroundTransparency = 1
+		body.AnchorPoint = Vector2.new(0.5, 1)
+		body.Position = UDim2.fromScale(0.5, 0.95)
+		body.Size = UDim2.fromScale(0.88, 0.74)
+		body.ZIndex = 5
+		body.Parent = panel
+		local close = panel:FindFirstChild("Close", true)
+		return {
+			panel = panel,
+			body = body,
+			close = if close and close:IsA("TextButton") then close else nil,
+		}
+	end
+	-- Repli code-only (kit absent) : panneau sombre + titre.
+	local panel = Instance.new("Frame")
+	panel.Name = "Dialog"
+	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+	panel.Size = UDim2.fromScale(0.4, 0.28)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = panel
+	local title = Instance.new("TextLabel")
+	title.Name = "ShopLabel"
+	title.AnchorPoint = Vector2.new(0.5, 0)
+	title.Position = UDim2.fromScale(0.5, 0.04)
+	title.Size = UDim2.fromScale(0.9, 0.2)
+	title.BackgroundTransparency = 1
+	title.TextColor3 = Color3.fromRGB(245, 245, 250)
+	title.TextScaled = true
+	title.Font = Enum.Font.GothamBold
+	title.Text = titleText
+	title.Parent = panel
+	local body = Instance.new("Frame")
+	body.Name = "Items"
+	body.AnchorPoint = Vector2.new(0.5, 1)
+	body.Position = UDim2.fromScale(0.5, 0.97)
+	body.Size = UDim2.fromScale(0.92, 0.68)
+	body.BackgroundTransparency = 1
+	body.Parent = panel
+	return { panel = panel, body = body, close = nil }
+end
+
 -- Affiche/masque le liseré de sélection (SelectedStroke vert du kit) sur un bouton thématisé.
 function Theme.setSelected(btn: Instance, selected: boolean)
 	local sel = btn:FindFirstChild("SelectedStroke")

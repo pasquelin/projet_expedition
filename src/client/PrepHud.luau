@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Theme = require(script.Parent.Theme)
+local Keys = require(script.Parent.Keys)
 
 local PrepHud = {}
 
@@ -417,7 +418,7 @@ function PrepHud.init()
 	-- menu, DPad navigue (Invite <-> Change role) et Croix (A) valide. NB : Select/Options sont réservés par
 	-- Roblox (absorbés) -> on prend une touche de façade fiable.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not gui.Enabled or input.KeyCode ~= Enum.KeyCode.ButtonY then
+		if processed or not gui.Enabled or input.KeyCode ~= Keys.INTERACT then
 			return
 		end
 		local cur = GuiService.SelectedObject

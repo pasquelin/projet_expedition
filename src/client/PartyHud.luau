@@ -1,16 +1,20 @@
 --!strict
--- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. ROSTER + Quitter l'équipe + Rejoindre
--- mon équipe + POPUP de portail (Rejoindre/Quitter ou Quitter/Annuler). ⛔ PAS d'invite ici : l'invitation
--- (party-aware, accessible manette Triangle) est UNIQUE, dans PrepHud. MASQUÉ en EXPÉDITION (team-UI hors jeu).
--- Le client n'émet que des REQUÊTES ; le serveur (HubGateway) tranche. Le POPUP est critique (sinon blocage).
+-- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. Roster + Quitter + Rejoindre (haut-droite,
+-- masqués en EXPÉDITION), et les MODALES (popup de portail + offre d'invitation en LOCAL) via le KIT thématisé
+-- (Theme.dialog = panneau ItemShop). Les modales vivent dans un ScreenGui DÉDIÉ à DisplayOrder élevé -> plus
+-- aucun ZIndex manuel (⛔ c'est ce qui masquait le texte des boutons du kit). Accès manette = TRIANGLE
+-- (Keys.INTERACT). ⛔ PAS d'invite ici (elle est UNIQUE dans PrepHud, Triangle). Le serveur (HubGateway) tranche.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Theme = require(script.Parent.Theme)
+local Keys = require(script.Parent.Keys)
 
 local PartyHud = {}
 
@@ -25,12 +29,16 @@ local gui: ScreenGui
 local rosterLabel: TextLabel
 local leaveBtn: TextButton
 local rejoinBtn: TextButton
-local popup: Frame
-local popupText: TextLabel
-local popupLeft: TextButton
-local popupRight: TextButton
 
--- Reflète l'état d'équipe : roster/boutons visibles SEULEMENT quand on est réellement en équipe.
+-- Modale (une seule, réutilisée). Actions courantes stockées -> pas d'empilement de connexions.
+local modalGui: ScreenGui
+local msgLabel: TextLabel
+local primaryBtn: TextButton
+local secondaryBtn: TextButton
+local titleLabel: TextLabel?
+local curPrimary: (() -> ())? = nil
+local curSecondary: (() -> ())? = nil
+
 local function applyState()
 	local inParty = partyId ~= "" and memberCount > 0
 	rosterLabel.Visible = inParty
@@ -39,7 +47,7 @@ local function applyState()
 	rejoinBtn.Visible = inParty
 end
 
-local function makeButton(text: string, accent: Color3, posY: number): TextButton
+local function makeSideButton(text: string, accent: Color3, posY: number): TextButton
 	local b = Theme.button(text, accent)
 	b.AnchorPoint = Vector2.new(1, 0.5)
 	b.Position = UDim2.fromScale(0.98, posY)
@@ -48,6 +56,38 @@ local function makeButton(text: string, accent: Color3, posY: number): TextButto
 	b.Selectable = true
 	b.Parent = gui
 	return b
+end
+
+local function hideModal()
+	modalGui.Enabled = false
+	curPrimary = nil
+	curSecondary = nil
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(modalGui) then
+		GuiService.SelectedObject = nil
+	end
+end
+
+-- Affiche la modale thématisée : titre + message + 2 boutons (primaire = action « interaction »/Triangle).
+local function showModal(
+	title: string,
+	message: string,
+	primaryText: string,
+	primaryFn: () -> (),
+	secondaryText: string,
+	secondaryFn: () -> ()
+)
+	if titleLabel then
+		titleLabel.Text = title
+	end
+	msgLabel.Text = message
+	Theme.setText(primaryBtn, primaryText)
+	Theme.setText(secondaryBtn, secondaryText)
+	curPrimary = primaryFn
+	curSecondary = secondaryFn
+	modalGui.Enabled = true
+	if UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = primaryBtn -- manette : focus sur l'action primaire (Croix pour valider)
+	end
 end
 
 function PartyHud.init()
@@ -78,141 +118,143 @@ function PartyHud.init()
 	rMax.MaxTextSize = 18
 	rMax.Parent = rosterLabel
 
-	leaveBtn = makeButton("Quitter l'équipe", c3(UI.CARD_BG), 0.24)
+	leaveBtn = makeSideButton("Quitter l'équipe", c3(UI.CARD_BG), 0.24)
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
 	end)
-
-	rejoinBtn = makeButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.32)
+	rejoinBtn = makeSideButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.32)
 	rejoinBtn.Activated:Connect(function()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
 
-	-- Popup de portail (modal).
-	popup = Instance.new("Frame")
-	popup.Name = "Popup"
-	popup.AnchorPoint = Vector2.new(0.5, 0.5)
-	popup.Position = UDim2.fromScale(0.5, 0.5)
-	popup.Size = UDim2.fromScale(0.4, 0.22)
-	popup.BackgroundColor3 = c3(UI.PANEL_BG)
-	popup.BackgroundTransparency = 0.05
-	popup.Visible = false
-	popup.ZIndex = 20
-	popup.Parent = gui
-	local pCorner = Instance.new("UICorner")
-	pCorner.CornerRadius = UDim.new(0, 14)
-	pCorner.Parent = popup
+	-- ===== Modale (ScreenGui dédié, au-dessus de tout : plus de ZIndex manuel) =====
+	modalGui = Instance.new("ScreenGui")
+	modalGui.Name = "PartyModal"
+	modalGui.ResetOnSpawn = false
+	modalGui.IgnoreGuiInset = true
+	modalGui.DisplayOrder = 30
+	modalGui.Enabled = false
+	modalGui.Parent = player:WaitForChild("PlayerGui")
 
-	popupText = Instance.new("TextLabel")
-	popupText.AnchorPoint = Vector2.new(0.5, 0)
-	popupText.Position = UDim2.fromScale(0.5, 0.1)
-	popupText.Size = UDim2.fromScale(0.9, 0.4)
-	popupText.BackgroundTransparency = 1
-	popupText.TextColor3 = c3(UI.TEXT)
-	popupText.TextScaled = true
-	popupText.TextWrapped = true
-	popupText.Font = Enum.Font.GothamBold
-	popupText.ZIndex = 21
-	popupText.Parent = popup
-	local ptMax = Instance.new("UITextSizeConstraint")
-	ptMax.MaxTextSize = 22
-	ptMax.Parent = popupText
+	-- Voile assombrissant (focalise + capte les clics hors dialogue).
+	local dim = Instance.new("Frame")
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 0.45
+	dim.BorderSizePixel = 0
+	dim.Parent = modalGui
 
-	popupLeft = Theme.button("", c3(UI.INVITE_BG))
-	popupLeft.AnchorPoint = Vector2.new(0, 1)
-	popupLeft.Position = UDim2.fromScale(0.05, 0.9)
-	popupLeft.Size = UDim2.fromScale(0.42, 0.3)
-	popupLeft.ZIndex = 21
-	popupLeft.Parent = popup
+	local dialog = Theme.dialog("Équipe")
+	dialog.panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	dialog.panel.Position = UDim2.fromScale(0.5, 0.5)
+	dialog.panel.Size = UDim2.fromScale(0.34, 0.42)
+	dialog.panel.Parent = modalGui
+	titleLabel = dialog.panel:FindFirstChild("ShopLabel", true) :: TextLabel?
 
-	popupRight = Theme.button("", c3(UI.CARD_BG))
-	popupRight.AnchorPoint = Vector2.new(1, 1)
-	popupRight.Position = UDim2.fromScale(0.95, 0.9)
-	popupRight.Size = UDim2.fromScale(0.42, 0.3)
-	popupRight.ZIndex = 21
-	popupRight.Parent = popup
+	msgLabel = Instance.new("TextLabel")
+	msgLabel.AnchorPoint = Vector2.new(0.5, 0)
+	msgLabel.Position = UDim2.fromScale(0.5, 0.03)
+	msgLabel.Size = UDim2.fromScale(0.94, 0.5)
+	msgLabel.BackgroundTransparency = 1
+	msgLabel.TextColor3 = c3(UI.TEXT)
+	msgLabel.TextScaled = true
+	msgLabel.TextWrapped = true
+	msgLabel.Font = Enum.Font.GothamBold
+	msgLabel.Text = ""
+	msgLabel.Parent = dialog.body
+	local mMax = Instance.new("UITextSizeConstraint")
+	mMax.MaxTextSize = 20
+	mMax.Parent = msgLabel
 
-	local function choose(choice: string)
-		popup.Visible = false
-		Net.event("ReqPortalChoice"):FireServer({ choice = choice })
+	primaryBtn = Theme.button("", c3(UI.INVITE_BG))
+	primaryBtn.AnchorPoint = Vector2.new(0.5, 1)
+	primaryBtn.Position = UDim2.fromScale(0.5, 0.74)
+	primaryBtn.Size = UDim2.fromScale(0.86, 0.18)
+	primaryBtn.Selectable = true
+	primaryBtn.Parent = dialog.body
+	secondaryBtn = Theme.button("", c3(UI.CARD_BG))
+	secondaryBtn.AnchorPoint = Vector2.new(0.5, 1)
+	secondaryBtn.Position = UDim2.fromScale(0.5, 0.98)
+	secondaryBtn.Size = UDim2.fromScale(0.86, 0.18)
+	secondaryBtn.Selectable = true
+	secondaryBtn.Parent = dialog.body
+	primaryBtn.NextSelectionDown = secondaryBtn
+	secondaryBtn.NextSelectionUp = primaryBtn
+
+	primaryBtn.Activated:Connect(function()
+		local f = curPrimary
+		hideModal()
+		if f then
+			f()
+		end
+	end)
+	secondaryBtn.Activated:Connect(function()
+		local f = curSecondary
+		hideModal()
+		if f then
+			f()
+		end
+	end)
+	if dialog.close then
+		dialog.close.Activated:Connect(hideModal) -- X = fermer sans agir
 	end
 
-	Net.event("PartyPopup").OnClientEvent:Connect(function(p: { kind: string, dest: string })
-		if p.kind == "JOIN_OR_LEAVE" then
-			popupText.Text =
-				"Ton équipe joue ailleurs. Rejoindre l'équipe, ou quitter l'équipe pour aller sur cette map ?"
-			Theme.setText(popupLeft, "Rejoindre l'équipe")
-			Theme.setText(popupRight, "Quitter l'équipe")
-			popupLeft.Activated:Once(function()
-				choose("JOIN")
-			end)
-			popupRight.Activated:Once(function()
-				choose("LEAVE")
-			end)
-		else -- LEAVE_OR_CANCEL
-			popupText.Text =
-				"Ton équipe est déjà en expédition — impossible de la rejoindre. Quitter l'équipe pour partir, ou annuler ?"
-			Theme.setText(popupLeft, "Quitter et partir")
-			Theme.setText(popupRight, "Annuler")
-			popupLeft.Activated:Once(function()
-				choose("LEAVE")
-			end)
-			popupRight.Activated:Once(function()
-				choose("CANCEL")
-			end)
+	-- TRIANGLE (Keys.INTERACT) = interaction : valide l'action PRIMAIRE de la modale.
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or not modalGui.Enabled or input.KeyCode ~= Keys.INTERACT then
+			return
 		end
-		popup.Visible = true
+		local f = curPrimary
+		hideModal()
+		if f then
+			f()
+		end
 	end)
 
-	-- Invitation « en serveur » (mode LOCAL/Studio) : pastille « X t'invite -> Rejoindre » (l'invite native
-	-- ne marche pas en Studio ; ceci permet de former une équipe avec plusieurs instances pour tester).
-	local offer = Instance.new("Frame")
-	offer.Name = "InviteOffer"
-	offer.AnchorPoint = Vector2.new(0.5, 0)
-	offer.Position = UDim2.fromScale(0.5, 0.04)
-	offer.Size = UDim2.fromScale(0.34, 0.07)
-	offer.BackgroundColor3 = c3(UI.PANEL_BG)
-	offer.BackgroundTransparency = 0.1
-	offer.Visible = false
-	offer.ZIndex = 22
-	offer.Parent = gui
-	local oCorner = Instance.new("UICorner")
-	oCorner.CornerRadius = UDim.new(0, 10)
-	oCorner.Parent = offer
-	local offerText = Instance.new("TextLabel")
-	offerText.AnchorPoint = Vector2.new(0, 0.5)
-	offerText.Position = UDim2.fromScale(0.03, 0.5)
-	offerText.Size = UDim2.fromScale(0.55, 0.7)
-	offerText.BackgroundTransparency = 1
-	offerText.TextColor3 = c3(UI.TEXT)
-	offerText.TextScaled = true
-	offerText.TextXAlignment = Enum.TextXAlignment.Left
-	offerText.Font = Enum.Font.GothamBold
-	offerText.Text = ""
-	offerText.ZIndex = 23
-	offerText.Parent = offer
-	local oMax = Instance.new("UITextSizeConstraint")
-	oMax.MaxTextSize = 16
-	oMax.Parent = offerText
-	local joinBtn = Theme.button("Rejoindre", c3(UI.INVITE_BG))
-	joinBtn.AnchorPoint = Vector2.new(1, 0.5)
-	joinBtn.Position = UDim2.fromScale(0.98, 0.5)
-	joinBtn.Size = UDim2.fromScale(0.28, 0.7)
-	joinBtn.ZIndex = 23
-	joinBtn.Parent = offer
-	local offerPartyId = ""
+	-- ===== Remotes =====
+	Net.event("PartyPopup").OnClientEvent:Connect(function(p: { kind: string, dest: string })
+		if p.kind == "JOIN_OR_LEAVE" then
+			showModal(
+				"Équipe",
+				"Ton équipe joue ailleurs. Rejoindre l'équipe, ou la quitter pour aller sur cette map ?",
+				"Rejoindre l'équipe",
+				function()
+					Net.event("ReqPortalChoice"):FireServer({ choice = "JOIN" })
+				end,
+				"Quitter l'équipe",
+				function()
+					Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
+				end
+			)
+		else -- LEAVE_OR_CANCEL
+			showModal(
+				"Équipe en expédition",
+				"Impossible de rejoindre ton équipe maintenant. Quitter l'équipe pour partir sur cette map, ou annuler ?",
+				"Quitter et partir",
+				function()
+					Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
+				end,
+				"Annuler",
+				function()
+					Net.event("ReqPortalChoice"):FireServer({ choice = "CANCEL" })
+				end
+			)
+		end
+	end)
+
 	Net.event("PartyInviteOffer").OnClientEvent
 		:Connect(function(p: { fromName: string, partyId: string })
-			offerPartyId = p.partyId
-			offerText.Text = p.fromName .. " t'invite"
-			offer.Visible = true
+			showModal(
+				"Invitation",
+				p.fromName .. " t'invite dans son équipe.",
+				"Rejoindre",
+				function()
+					Net.event("ReqAcceptInvite"):FireServer({ partyId = p.partyId })
+				end,
+				"Ignorer",
+				function() end
+			)
 		end)
-	joinBtn.Activated:Connect(function()
-		if offerPartyId ~= "" then
-			Net.event("ReqAcceptInvite"):FireServer({ partyId = offerPartyId })
-		end
-		offer.Visible = false
-	end)
 
 	Net.event("PartyState").OnClientEvent:Connect(function(p: {
 		partyId: string,
@@ -221,13 +263,10 @@ function PartyHud.init()
 	})
 		partyId = p.partyId
 		memberCount = #p.members
-		if memberCount > 1 then
-			offer.Visible = false -- on est dans une équipe -> plus d'offre en attente
-		end
 		applyState()
 	end)
 
-	-- Team-UI HORS jeu : masqué pendant l'EXPÉDITION (on gère son équipe au Hub / en prépa, pas en jeu).
+	-- Team-UI (roster/boutons) masqué en EXPÉDITION (on gère son équipe au Hub / en prépa).
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		gui.Enabled = p.phase ~= GamePhase.EXPEDITION
 	end)
