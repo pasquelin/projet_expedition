@@ -1,9 +1,8 @@
 --!strict
--- PROJET EXPEDITION — Hud : HUD de jeu construit ENTIÈREMENT EN CODE (responsive : tout en Scale, zone sûre,
--- panneau qui contient toujours son contenu). Lecture seule (le client ne fait jamais autorité) : le serveur
--- diffuse, on affiche. Panneau haut-gauche : 3 barres (Endurance/Vie/Vitesse) + Danger/Kits/Sécurisé. Toast
--- pour les notices/états. Écran de fin (SCORING) construit ici. Masqué hors EXPEDITION/SCORING. Couleurs =
--- Config.Ui. Require instance.
+-- PROJET EXPEDITION — Hud : HUD de jeu façon jeu vidéo, EN CODE, responsive (tout en Scale). Style « top
+-- centre » : 3 barres en ligne (Endurance/Vie/Vitesse) avec une PASTILLE D'ICÔNE teintée à la couleur de la
+-- barre ; CHRONO juste dessous ; puces Danger/Kits/Sécurisé avec icône. Les icônes viennent de Config.Icons
+-- (rbxassetid, teintées) — repli pastille de couleur si vide. Lecture seule. Masqué hors EXPEDITION/SCORING.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -17,10 +16,12 @@ local Hud = {}
 local UI = Config.Ui
 local c3 = UiTemplate.color3
 local player = Players.LocalPlayer
+local WHITE = Color3.fromRGB(255, 255, 255)
 
 local screenGui: ScreenGui? = nil
 local fills: { [string]: Frame } = {} -- barre -> Fill
-local lines: { [string]: TextLabel } = {} -- ligne d'info -> TextLabel
+local values: { [string]: TextLabel } = {} -- puce -> valeur
+local chronoLabel: TextLabel
 local toast: TextLabel
 
 local ISSUE_TITLE: { [string]: string } = {
@@ -35,42 +36,60 @@ function Hud.setVisible(visible: boolean)
 	end
 end
 
--- Une barre étiquetée (label à gauche, jauge à droite) dans le panneau. Renvoie le Fill (piloté par remote).
-local function buildBar(
+-- Pastille ronde avec l'icône (blanche) teintée. Si `iconId` est vide -> pastille de couleur seule (repli).
+local function buildBadge(parent: Instance, iconId: string, badgeColor: Color3): Frame
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.BackgroundColor3 = badgeColor
+	badge.BorderSizePixel = 0
+	badge.ZIndex = 3
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = badge
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(15, 16, 22)
+	stroke.Thickness = 2
+	stroke.Parent = badge
+	if iconId ~= "" then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(0.62, 0.62)
+		img.Image = iconId
+		img.ImageColor3 = WHITE
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = 4
+		img.Parent = badge
+	end
+	badge.Parent = parent
+	return badge
+end
+
+-- Une barre (Endurance/Vie/Vitesse) : pastille d'icône à gauche + jauge animée à droite (même couleur).
+local function buildStatBar(
 	parent: Instance,
-	name: string,
-	labelText: string,
+	statKey: string,
+	iconId: string,
 	colorRGB: { number },
 	order: number
 )
-	local row = Instance.new("Frame")
-	row.Name = name .. "Row"
-	row.LayoutOrder = order
-	row.BackgroundTransparency = 1
-	row.Size = UDim2.fromScale(1, 0.14)
-	row.Parent = parent
-
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(0.4, 1)
-	label.Text = labelText
-	label.TextColor3 = c3(UI.TEXT)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamMedium
-	label.Parent = row
-	local lMax = Instance.new("UITextSizeConstraint")
-	lMax.MaxTextSize = 16
-	lMax.Parent = label
+	local col = c3(colorRGB)
+	local unit = Instance.new("Frame")
+	unit.Name = statKey
+	unit.LayoutOrder = order
+	unit.BackgroundTransparency = 1
+	unit.Size = UDim2.fromScale(0.31, 1)
+	unit.Parent = parent
 
 	local barBg = Instance.new("Frame")
-	barBg.AnchorPoint = Vector2.new(0, 0.5)
-	barBg.Position = UDim2.fromScale(0.42, 0.5)
-	barBg.Size = UDim2.fromScale(0.58, 0.5)
+	barBg.AnchorPoint = Vector2.new(1, 0.5)
+	barBg.Position = UDim2.fromScale(1, 0.5)
+	barBg.Size = UDim2.fromScale(0.72, 0.44)
 	barBg.BackgroundColor3 = c3(UI.BAR_BG)
 	barBg.BorderSizePixel = 0
-	barBg.ClipsDescendants = true -- le remplissage arrondi est découpé proprement dans la barre (Goals Slider)
-	barBg.Parent = row
+	barBg.ClipsDescendants = true
+	barBg.Parent = unit
 	local bgCorner = Instance.new("UICorner")
 	bgCorner.CornerRadius = UDim.new(1, 0)
 	bgCorner.Parent = barBg
@@ -80,13 +99,12 @@ local function buildBar(
 	fill.AnchorPoint = Vector2.new(0, 0.5)
 	fill.Position = UDim2.fromScale(0, 0.5)
 	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = c3(colorRGB)
+	fill.BackgroundColor3 = col
 	fill.BorderSizePixel = 0
 	fill.Parent = barBg
 	local fillCorner = Instance.new("UICorner")
 	fillCorner.CornerRadius = UDim.new(1, 0)
 	fillCorner.Parent = fill
-	-- Léger dégradé vertical (glossy) : haut plus clair, bas plus foncé (multiplie la couleur du fill).
 	local gloss = Instance.new("UIGradient")
 	gloss.Rotation = 90
 	gloss.Color = ColorSequence.new({
@@ -94,32 +112,66 @@ local function buildBar(
 		ColorSequenceKeypoint.new(1, Color3.new(0.78, 0.78, 0.78)),
 	})
 	gloss.Parent = fill
+	fills[statKey] = fill
 
-	fills[name] = fill
-	return fill
+	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur).
+	local badge = buildBadge(unit, iconId, col)
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.Position = UDim2.fromScale(0, 0.5)
+	badge.Size = UDim2.fromScale(1, 1)
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 1
+	aspect.DominantAxis = Enum.DominantAxis.Height
+	aspect.Parent = badge
 end
 
--- Une ligne d'info (Danger/Kits/Sécurisé). Renvoie le TextLabel (piloté par remote).
-local function buildLine(parent: Instance, name: string, initial: string, order: number)
-	local lbl = Instance.new("TextLabel")
-	lbl.Name = name
-	lbl.LayoutOrder = order
-	lbl.BackgroundTransparency = 1
-	lbl.Size = UDim2.fromScale(1, 0.1)
-	lbl.Text = initial
-	lbl.TextColor3 = c3(UI.TEXT)
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.TextScaled = true
-	lbl.Font = Enum.Font.GothamMedium
-	lbl.Parent = parent
+-- Une puce (Danger/Kits/Sécurisé) : pastille d'icône + valeur, sur un fond arrondi sombre.
+local function buildChip(
+	parent: Instance,
+	statKey: string,
+	iconId: string,
+	badgeColor: Color3,
+	order: number
+)
+	local chip = Instance.new("Frame")
+	chip.Name = statKey
+	chip.LayoutOrder = order
+	chip.BackgroundColor3 = c3(UI.PANEL_BG)
+	chip.BackgroundTransparency = 0.3
+	chip.BorderSizePixel = 0
+	chip.Size = UDim2.fromScale(0.31, 1)
+	chip.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = chip
+
+	local badge = buildBadge(chip, iconId, badgeColor)
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.Position = UDim2.fromScale(0.04, 0.5)
+	badge.Size = UDim2.fromScale(0.8, 0.8)
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 1
+	aspect.DominantAxis = Enum.DominantAxis.Height
+	aspect.Parent = badge
+
+	local val = Instance.new("TextLabel")
+	val.Name = "Value"
+	val.BackgroundTransparency = 1
+	val.AnchorPoint = Vector2.new(1, 0.5)
+	val.Position = UDim2.fromScale(0.94, 0.5)
+	val.Size = UDim2.fromScale(0.6, 0.6)
+	val.Text = "0"
+	val.TextColor3 = c3(UI.TEXT)
+	val.TextXAlignment = Enum.TextXAlignment.Right
+	val.TextScaled = true
+	val.Font = Enum.Font.GothamBold
+	val.Parent = chip
 	local m = Instance.new("UITextSizeConstraint")
-	m.MaxTextSize = 16
-	m.Parent = lbl
-	lines[name] = lbl
-	return lbl
+	m.MaxTextSize = 18
+	m.Parent = val
+	values[statKey] = val
 end
 
--- Remplit la barre en ANIMANT la largeur (comme Goals Slider) au lieu d'un saut instantané.
 local function setBar(name: string, ratio: number)
 	local fill = fills[name]
 	if fill then
@@ -144,7 +196,6 @@ local function showToast(text: string)
 	end)
 end
 
--- Écran de fin (SCORING) : construit ICI, responsive (Scale). Issue + butin en grand + morts + score.
 local function showEndScreen(
 	gui: ScreenGui,
 	p: {
@@ -173,14 +224,14 @@ local function showEndScreen(
 
 	local function bigLine(
 		text: string,
-		heightScale: number,
+		h: number,
 		maxSize: number,
 		colorRGB: { number },
 		order: number
 	)
 		local l = Instance.new("TextLabel")
 		l.LayoutOrder = order
-		l.Size = UDim2.fromScale(0.8, heightScale)
+		l.Size = UDim2.fromScale(0.8, h)
 		l.BackgroundTransparency = 1
 		l.TextColor3 = c3(colorRGB)
 		l.TextScaled = true
@@ -204,59 +255,102 @@ function Hud.init()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false -- respecte la barre système (zone sûre)
+	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 4
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 	screenGui = gui
 
-	local safe = Instance.new("Frame")
-	safe.BackgroundTransparency = 1
-	safe.Size = UDim2.fromScale(1, 1)
-	safe.Parent = gui
-	local safePad = Instance.new("UIPadding")
-	safePad.PaddingTop = UDim.new(0.02, 0)
-	safePad.PaddingLeft = UDim.new(0.02, 0)
-	safePad.PaddingRight = UDim.new(0.02, 0)
-	safePad.PaddingBottom = UDim.new(0.02, 0)
-	safePad.Parent = safe
+	-- Conteneur TOP-CENTRE (zone sûre : un peu sous la barre système).
+	local top = Instance.new("Frame")
+	top.Name = "Top"
+	top.AnchorPoint = Vector2.new(0.5, 0)
+	top.Position = UDim2.fromScale(0.5, 0.03)
+	top.Size = UDim2.fromScale(0.5, 0.2)
+	top.BackgroundTransparency = 1
+	top.Parent = gui
+	local topList = Instance.new("UIListLayout")
+	topList.FillDirection = Enum.FillDirection.Vertical
+	topList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	topList.SortOrder = Enum.SortOrder.LayoutOrder
+	topList.Padding = UDim.new(0.06, 0)
+	topList.Parent = top
+	local topMin = Instance.new("UISizeConstraint")
+	topMin.MinSize = Vector2.new(320, 90)
+	topMin.Parent = top
 
-	-- Panneau haut-gauche : taille en Scale, contient TOUJOURS son contenu (rangées = fractions du panneau).
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(0, 0)
-	panel.Position = UDim2.fromScale(0, 0)
-	panel.Size = UDim2.fromScale(0.24, 0.38)
-	panel.BackgroundColor3 = c3(UI.PANEL_BG)
-	panel.BackgroundTransparency = 0.3
-	panel.BorderSizePixel = 0
-	panel.Parent = safe
-	local pCorner = Instance.new("UICorner")
-	pCorner.CornerRadius = UDim.new(0, 10)
-	pCorner.Parent = panel
-	local pPad = Instance.new("UIPadding")
-	pPad.PaddingTop = UDim.new(0.04, 0)
-	pPad.PaddingBottom = UDim.new(0.04, 0)
-	pPad.PaddingLeft = UDim.new(0.06, 0)
-	pPad.PaddingRight = UDim.new(0.06, 0)
-	pPad.Parent = panel
-	local pList = Instance.new("UIListLayout")
-	pList.FillDirection = Enum.FillDirection.Vertical
-	pList.SortOrder = Enum.SortOrder.LayoutOrder
-	pList.Padding = UDim.new(0.02, 0)
-	pList.Parent = panel
-	local pRatio = Instance.new("UISizeConstraint")
-	pRatio.MinSize = Vector2.new(180, 150) -- plancher lisible sur petit écran
-	pRatio.Parent = panel
+	-- (1) Les 3 barres, en ligne.
+	local barsRow = Instance.new("Frame")
+	barsRow.Name = "Bars"
+	barsRow.LayoutOrder = 0
+	barsRow.BackgroundTransparency = 1
+	barsRow.Size = UDim2.fromScale(1, 0.34)
+	barsRow.Parent = top
+	local barsList = Instance.new("UIListLayout")
+	barsList.FillDirection = Enum.FillDirection.Horizontal
+	barsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	barsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	barsList.SortOrder = Enum.SortOrder.LayoutOrder
+	barsList.Padding = UDim.new(0.02, 0)
+	barsList.Parent = barsRow
+	buildStatBar(barsRow, "BarEndurance", Config.Icons.ENDURANCE, UI.BAR_ENDURANCE, 0)
+	buildStatBar(barsRow, "BarVie", Config.Icons.VIE, UI.BAR_VIE, 1)
+	buildStatBar(barsRow, "BarVitesse", Config.Icons.VITESSE, UI.BAR_VITESSE, 2)
 
-	buildBar(panel, "BarEndurance", "Endurance", UI.BAR_ENDURANCE, 0)
-	buildBar(panel, "BarVie", "Vie", UI.BAR_VIE, 1)
-	buildBar(panel, "BarVitesse", "Vitesse", UI.BAR_VITESSE, 2)
-	buildLine(panel, "DangerLine", "Danger : 0 / 5", 3)
-	buildLine(panel, "KitsLine", "Kits : 0", 4)
-	buildLine(panel, "SecuredLine", "Sécurisé : 0", 5)
+	-- (2) Chrono, juste sous les barres.
+	local chronoPill = Instance.new("Frame")
+	chronoPill.Name = "Chrono"
+	chronoPill.LayoutOrder = 1
+	chronoPill.BackgroundColor3 = c3(UI.PANEL_BG)
+	chronoPill.BackgroundTransparency = 0.25
+	chronoPill.BorderSizePixel = 0
+	chronoPill.Size = UDim2.fromScale(0.34, 0.24)
+	chronoPill.Parent = top
+	local chCorner = Instance.new("UICorner")
+	chCorner.CornerRadius = UDim.new(1, 0)
+	chCorner.Parent = chronoPill
+	local chBadge = buildBadge(chronoPill, Config.Icons.CHRONO, c3(UI.HIGHLIGHT))
+	chBadge.AnchorPoint = Vector2.new(0, 0.5)
+	chBadge.Position = UDim2.fromScale(0.03, 0.5)
+	chBadge.Size = UDim2.fromScale(0.82, 0.82)
+	local chAspect = Instance.new("UIAspectRatioConstraint")
+	chAspect.AspectRatio = 1
+	chAspect.DominantAxis = Enum.DominantAxis.Height
+	chAspect.Parent = chBadge
+	chronoLabel = Instance.new("TextLabel")
+	chronoLabel.AnchorPoint = Vector2.new(1, 0.5)
+	chronoLabel.Position = UDim2.fromScale(0.94, 0.5)
+	chronoLabel.Size = UDim2.fromScale(0.66, 0.66)
+	chronoLabel.BackgroundTransparency = 1
+	chronoLabel.Text = "--:--"
+	chronoLabel.TextColor3 = c3(UI.HIGHLIGHT)
+	chronoLabel.TextXAlignment = Enum.TextXAlignment.Right
+	chronoLabel.TextScaled = true
+	chronoLabel.Font = Enum.Font.GothamBold
+	chronoLabel.Parent = chronoPill
+	local chMax = Instance.new("UITextSizeConstraint")
+	chMax.MaxTextSize = 26
+	chMax.Parent = chronoLabel
 
-	-- Toast (notices / états), bas-centre, responsive.
+	-- (3) Puces Danger / Kits / Sécurisé.
+	local chipsRow = Instance.new("Frame")
+	chipsRow.Name = "Chips"
+	chipsRow.LayoutOrder = 2
+	chipsRow.BackgroundTransparency = 1
+	chipsRow.Size = UDim2.fromScale(1, 0.24)
+	chipsRow.Parent = top
+	local chipsList = Instance.new("UIListLayout")
+	chipsList.FillDirection = Enum.FillDirection.Horizontal
+	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
+	chipsList.Padding = UDim.new(0.02, 0)
+	chipsList.Parent = chipsRow
+	buildChip(chipsRow, "Danger", Config.Icons.DANGER, Color3.fromRGB(235, 110, 60), 0)
+	buildChip(chipsRow, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
+	buildChip(chipsRow, "Secured", Config.Icons.SECURED, c3(UI.HIGHLIGHT), 2)
+
+	-- Toast (notices / états), bas-centre.
 	toast = Instance.new("TextLabel")
 	toast.Name = "Toast"
 	toast.AnchorPoint = Vector2.new(0.5, 1)
@@ -269,7 +363,7 @@ function Hud.init()
 	toast.Font = Enum.Font.GothamBold
 	toast.Text = ""
 	toast.Visible = false
-	toast.Parent = safe
+	toast.Parent = gui
 	local tCorner = Instance.new("UICorner")
 	tCorner.CornerRadius = UDim.new(0, 10)
 	tCorner.Parent = toast
@@ -277,7 +371,7 @@ function Hud.init()
 	tMax.MaxTextSize = 22
 	tMax.Parent = toast
 
-	-- Remotes (le serveur pilote tout ; le client filtre ce qui est à lui).
+	-- Remotes.
 	Net.event("Health").OnClientEvent:Connect(function(p: { userId: number, hp: number })
 		if p.userId == player.UserId then
 			setBar("BarVie", p.hp / Config.Health.maxHealth)
@@ -288,13 +382,16 @@ function Hud.init()
 		setBar("BarEndurance", p.endurance / Config.Stats.maxEndurance)
 	end)
 	Net.event("Secured").OnClientEvent:Connect(function(p: { total: number })
-		lines.SecuredLine.Text = "Sécurisé : " .. p.total
+		values.Secured.Text = tostring(p.total)
 	end)
 	Net.event("Danger").OnClientEvent:Connect(function(p: { level: number })
-		lines.DangerLine.Text = "Danger : " .. p.level .. " / 5"
+		values.Danger.Text = p.level .. "/5"
 	end)
 	Net.event("Kits").OnClientEvent:Connect(function(p: { count: number })
-		lines.KitsLine.Text = "Kits : " .. p.count
+		values.Kits.Text = tostring(p.count)
+	end)
+	Net.event("Chrono").OnClientEvent:Connect(function(p: { seconds: number })
+		chronoLabel.Text = UiTemplate.mmss(p.seconds)
 	end)
 	Net.event("PlayerState").OnClientEvent:Connect(function(p: { userId: number, status: string })
 		if p.userId ~= player.UserId then
@@ -310,7 +407,6 @@ function Hud.init()
 		showToast(p.text)
 	end)
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
-		-- HUD de jeu visible seulement en EXPEDITION (+ SCORING pour l'écran de fin) : rien au Hub / en prépa.
 		Hud.setVisible(p.phase == "EXPEDITION" or p.phase == "SCORING")
 		if p.phase ~= "SCORING" then
 			local old = gui:FindFirstChild("EndScreen")

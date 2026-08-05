@@ -9,7 +9,6 @@ local SpectatorController = require(script.Parent.SpectatorController)
 local PrepHud = require(script.Parent.PrepHud)
 local OverheadTags = require(script.Parent.OverheadTags)
 local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
-local ChronoHud = require(script.Parent.ChronoHud)
 -- MapVisibility DÉSACTIVÉ : le monde acheté est un espace COHÉRENT (zones réparties, StreamingEnabled gère
 -- la distance). Le masquage par carte (conçu pour des maps séparées) cacherait le monde. À réactiver si on
 -- veut isoler visuellement chaque zone au téléport.
@@ -22,7 +21,6 @@ SpectatorController.init() -- spectateur minimal (si une carte l'active plus tar
 PrepHud.init() -- salle de préparation : 4 cartes de rôle + invite + bandeau (CORE §1.3/§2.3), cross-platform
 OverheadTags.init() -- rôle + vie au-dessus des AUTRES joueurs (event-driven)
 ExpeditionIntro.init() -- caméra : spectateur-attente (prêt) + intro d'expédition (descente camp + 3-2-1)
-ChronoHud.init() -- chrono d'expédition (haut-centre, phase EXPEDITION)
 
 Hud.init() -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase (masqué au Hub / en prépa)
 

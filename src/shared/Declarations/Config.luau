@@ -82,6 +82,19 @@ Config.Ui = {
 	CARD_TWEEN = 0.12, -- s : durée du tween de « soulèvement »
 }
 
+-- Icônes du HUD : rbxassetid de la variante BLANCHE (teintée en jeu à la couleur de la barre). À REMPLIR
+-- après import dans Studio (source : assets/icons/, prendre les PNG « White »). Tant que vide (""), l'UI
+-- affiche une pastille de couleur en repli (rien ne casse). Format : "rbxassetid://<id>".
+Config.Icons = {
+	VIE = "", -- Main/Heart White
+	ENDURANCE = "", -- Player/Arm White (force / portage)
+	VITESSE = "", -- Main/Lighting White (éclair)
+	DANGER = "", -- Player/Skull White
+	KITS = "", -- Item/Potion White
+	SECURED = "", -- Item/Chest White (butin)
+	CHRONO = "", -- Item/Clock White
+}
+
 -- Portage HEAVY/DOWNED (CORE §2.1, R-GD-13/14/15/73/74). Offsets en composantes brutes (Vector3/CFrame
 -- construits au runtime : ici, zone pure = pas de types Roblox). [À CALIBRER].
 Config.Carry = {
