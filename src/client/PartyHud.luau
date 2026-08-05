@@ -236,7 +236,7 @@ function PartyHud.init()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "PartyHud"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false
+	gui.IgnoreGuiInset = true -- aligné TOUT EN HAUT (comme les boutons système), pas sous la barre d'inset
 	gui.DisplayOrder = 5
 	gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -244,7 +244,7 @@ function PartyHud.init()
 	local dialog = Theme.dialog("Équipe")
 	panel = dialog.panel
 	panel.AnchorPoint = Vector2.new(1, 0) -- ancré en HAUT-droite (aligné avec les boutons système)
-	panel.Position = UDim2.fromScale(0.99, 0.04)
+	panel.Position = UDim2.new(0.99, 0, 0, 8)
 	panel.Size = UDim2.fromScale(0.24, 0.6)
 	panel.Parent = gui
 	local pSize = Instance.new("UISizeConstraint")
@@ -342,7 +342,7 @@ function PartyHud.init()
 	-- Bouton « + Invite » AUTONOME (solo) : aligné en HAUT-droite (avec les boutons système), pas de panneau vide.
 	soloInvite = Theme.button("+ Invite", c3(UI.INVITE_BG))
 	soloInvite.AnchorPoint = Vector2.new(1, 0)
-	soloInvite.Position = UDim2.fromScale(0.99, 0.04)
+	soloInvite.Position = UDim2.new(0.99, 0, 0, 8)
 	soloInvite.Size = UDim2.new(0.18, 0, 0, Theme.BUTTON_HEIGHT)
 	soloInvite.Selectable = true
 	soloInvite.Visible = false
@@ -352,7 +352,7 @@ function PartyHud.init()
 	-- Pastille « réduit » (kit) : cliquer pour agrandir.
 	chip = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Position = UDim2.fromScale(0.99, 0.04)
+	chip.Position = UDim2.new(0.99, 0, 0, 8)
 	chip.Size = UDim2.new(0.18, 0, 0, Theme.BUTTON_HEIGHT)
 	chip.Selectable = true
 	chip.Visible = false
