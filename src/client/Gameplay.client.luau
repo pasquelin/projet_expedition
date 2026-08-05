@@ -24,17 +24,16 @@ OverheadTags.init() -- rôle + vie au-dessus des AUTRES joueurs (event-driven)
 ExpeditionIntro.init() -- caméra : spectateur-attente (prêt) + intro d'expédition (descente camp + 3-2-1)
 ChronoHud.init() -- chrono d'expédition (haut-centre, phase EXPEDITION)
 
--- Le HUD dépend des assets UI (ReplicatedStorage.Assets.UI). En code-only, si l'UI n'est pas encore dans
--- ta place, on ne bloque PAS le reste (déplacement, portails) — on prévient juste dans l'Output.
+Hud.init() -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase (masqué au Hub / en prépa)
+
+-- CarryHud dépend encore de l'asset UI éditable : si absent, on ne bloque PAS le reste (portails, déplacement).
 local ok, err = pcall(function()
-	Hud.init()
 	CarryHud.init()
-	Hud.setVisible(true)
 	CarryHud.setVisible(true)
 end)
 if not ok then
 	warn(
-		"[HUD] UI non chargée — importe ReplicatedStorage.Assets.UI dans ta place. Détail : "
+		"[CarryHud] asset UI non chargé — importe ReplicatedStorage.Assets.UI dans ta place. Détail : "
 			.. tostring(err)
 	)
 end

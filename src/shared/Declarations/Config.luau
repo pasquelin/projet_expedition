@@ -75,6 +75,9 @@ Config.Ui = {
 	INVITE_BG = { 70, 120, 210 }, -- bouton Invite
 	HEALTH_HIGH = { 120, 220, 130 }, -- barre de vie pleine
 	HEALTH_LOW = { 230, 70, 60 }, -- barre de vie vide
+	BAR_VIE = { 230, 90, 90 }, -- barre Vie (HUD)
+	BAR_VITESSE = { 110, 180, 255 }, -- barre Vitesse (HUD)
+	BAR_ENDURANCE = { 120, 220, 130 }, -- barre Endurance (HUD)
 	CARD_LIFT = -14, -- décalage vertical (offset px) d'une carte survolée/sélectionnée
 	CARD_TWEEN = 0.12, -- s : durée du tween de « soulèvement »
 }
