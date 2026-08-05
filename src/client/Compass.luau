@@ -1,0 +1,190 @@
+--!strict
+-- PROJET EXPEDITION — Compass : boussole (CORE §7). Bandeau bas-centre ; affiche UNIQUEMENT la direction du
+-- camp et des coéquipiers (pas de N/E/S/O, pas de distance, pas de butin). Trigo déléguée au cœur pur
+-- CompassCore ; ici on lit caméra/joueurs/camp et on positionne des marqueurs chaque frame. Visible en
+-- EXPÉDITION seulement. Lecture seule (le client ne fait jamais autorité). Runtime : require par instance.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local CompassCore = require(ReplicatedStorage.Shared.Core.CompassCore)
+local UiTemplate = require(script.Parent.UiTemplate)
+
+local Compass = {}
+
+local CFG = Config.Compass
+local c3 = UiTemplate.color3
+local player = Players.LocalPlayer
+
+local band: Frame? = nil
+local markers: { [string]: Frame } = {} -- clé "camp" | tostring(userId) -> marqueur
+local roleColor: { [number]: Color3 } = {} -- userId -> couleur de rôle (coéquipiers)
+local campPos: Vector3? = nil
+local active = false
+
+-- Cap (radians) d'une direction projetée sur le plan XZ. Repère absolu indifférent : seul l'écart compte.
+local function bearingXZ(dx: number, dz: number): number
+	return math.atan2(dx, dz)
+end
+
+local function markerKeyOfPlayer(other: Player): string
+	return tostring(other.UserId)
+end
+
+-- Crée (ou récupère) un marqueur nommé `key`, teinté `color`, avec l'icône `iconId` (repli pastille).
+local function ensureMarker(key: string, iconId: string, color: Color3): Frame
+	local existing = markers[key]
+	if existing then
+		return existing
+	end
+	local m = UiTemplate.badge(band :: Instance, iconId, color)
+	m.Name = "Marker_" .. key
+	m.AnchorPoint = Vector2.new(0.5, 0.5)
+	m.Size = UDim2.fromScale(0.1, CFG.markerScale) -- largeur fixée par l'aspect ci-dessous
+	m.ZIndex = 5
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 1
+	aspect.DominantAxis = Enum.DominantAxis.Height
+	aspect.Parent = m
+	markers[key] = m
+	return m
+end
+
+local function removeMarker(key: string)
+	local m = markers[key]
+	if m then
+		m:Destroy()
+		markers[key] = nil
+	end
+end
+
+-- Positionne un marqueur selon le cap absolu de sa cible ; l'estompe légèrement si elle est derrière.
+local function placeMarker(m: Frame, originXZ: Vector3, target: Vector3, cameraYaw: number)
+	local bearing = bearingXZ(target.X - originXZ.X, target.Z - originXZ.Z)
+	local res = CompassCore.markerX(cameraYaw, bearing, math.rad(CFG.fovDegrees))
+	m.Position = UDim2.fromScale(res.x, 0.5)
+	m.BackgroundTransparency = if res.clamped then 0.45 else 0
+end
+
+local function update()
+	if not active or not band then
+		return
+	end
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local camera = Workspace.CurrentCamera
+	if not hrp or not camera then
+		return
+	end
+	local origin = hrp.Position
+	local look = camera.CFrame.LookVector
+	local cameraYaw = bearingXZ(look.X, look.Z)
+
+	-- Camp (une cible fixe, si connue).
+	if campPos then
+		local m = ensureMarker("camp", Config.Icons.CAMP, c3(Config.Ui.HIGHLIGHT))
+		placeMarker(m, origin, campPos, cameraYaw)
+	else
+		removeMarker("camp")
+	end
+
+	-- Coéquipiers présents dans le monde.
+	local present: { [string]: boolean } = {}
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			local oc = other.Character
+			local ohrp = oc and oc:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if ohrp then
+				local key = markerKeyOfPlayer(other)
+				present[key] = true
+				local color = roleColor[other.UserId] or c3(CFG.neutralColor)
+				local m = ensureMarker(key, "", color)
+				m.BackgroundColor3 = color -- suit un changement de rôle en cours de partie
+				placeMarker(m, origin, ohrp.Position, cameraYaw)
+			end
+		end
+	end
+	-- Retirer les marqueurs de coéquipiers absents (partis / plus de personnage).
+	for key in markers do
+		if key ~= "camp" and not present[key] then
+			removeMarker(key)
+		end
+	end
+end
+
+function Compass.setVisible(visible: boolean)
+	active = visible
+	if band then
+		local gui = band.Parent :: ScreenGui
+		gui.Enabled = visible
+	end
+end
+
+function Compass.init()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Compass"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 4
+	gui.Enabled = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local strip = Instance.new("Frame")
+	strip.Name = "Band"
+	strip.AnchorPoint = Vector2.new(0.5, 1)
+	strip.Position = UDim2.fromScale(CFG.band.position.x, CFG.band.position.y)
+	strip.Size = UDim2.fromScale(CFG.band.size.x, CFG.band.size.y)
+	strip.BackgroundColor3 = c3(Config.Ui.PANEL_BG)
+	strip.BackgroundTransparency = 0.35
+	strip.BorderSizePixel = 0
+	strip.ClipsDescendants = true
+	strip.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = strip
+
+	-- Repère « droit devant » : fin trait vertical au centre.
+	local center = Instance.new("Frame")
+	center.Name = "Center"
+	center.AnchorPoint = Vector2.new(0.5, 0.5)
+	center.Position = UDim2.fromScale(0.5, 0.5)
+	center.Size = UDim2.new(0, 2, 0.6, 0)
+	center.BackgroundColor3 = c3(Config.Ui.HIGHLIGHT)
+	center.BackgroundTransparency = 0.3
+	center.BorderSizePixel = 0
+	center.ZIndex = 2
+	center.Parent = strip
+
+	band = strip
+
+	-- Position du camp (diffusée à l'armement, CORE §7).
+	Net.event("Camp").OnClientEvent:Connect(function(p: { cf: CFrame })
+		campPos = p.cf.Position
+	end)
+	-- Couleur de rôle des coéquipiers (remote existant).
+	Net.event("PlayerRole").OnClientEvent:Connect(function(p: { userId: number, role: string })
+		if p.role ~= "" and Config.Roles.RGB[p.role :: any] then
+			roleColor[p.userId] = c3(Config.Roles.RGB[p.role :: any])
+		else
+			roleColor[p.userId] = nil
+		end
+	end)
+	-- Visible en EXPÉDITION seulement ; oubli du camp à la sortie.
+	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
+		Compass.setVisible(p.phase == "EXPEDITION")
+		if p.phase ~= "EXPEDITION" then
+			campPos = nil
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(other: Player)
+		roleColor[other.UserId] = nil
+		removeMarker(tostring(other.UserId))
+	end)
+
+	RunService.RenderStepped:Connect(update)
+end
+
+return Compass
