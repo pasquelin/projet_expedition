@@ -1,5 +1,15 @@
 # Refonte — état de partie « par-game » (id unique) + panneau d'équipe
 
+> ✅ IMPLÉMENTÉ (2026-08-05) — option A retenue. Phases 1 (état par-game), 2 (Danger visuel client-side) et 3
+> (panneau d'équipe + chat texte) faites, CI verte. **À VÉRIFIER EN STUDIO** (2 joueurs). Différé : voice
+> (Roblox VoiceChat natif proximité, opt-in — non implémenté), UI de chat 100 % custom (on utilise les onglets
+> du chat natif), lieu d'un équipier sur un AUTRE serveur = « ? » (LIVE), games concurrentes sur la MÊME map
+> partagent encore le monde physique (orbes/pads/ascenseur) — recommander des maps différentes en LOCAL.
+>
+> Modules ajoutés : `src/server/{Games,PartyChat}.luau`, `src/client/{Popup,DangerVisual}.luau`. Supprimés :
+> `src/server/{MatchController,MatchSession}.luau` (absorbés par Games). ⚠️ Fichiers ajoutés/supprimés ->
+> Rojo **Disconnect/Connect** (ou relancer `./tools/dev`) avant de tester.
+
 > Handoff. Deux chantiers approuvés par le propriétaire (2026-08-05) :
 > **(1)** passer l'état de partie de « global au serveur » à « par-game » (bug : le chrono d'un joueur se
 > réinitialise quand un autre lance une game, car en LOCAL plusieurs games partagent UN serveur) ;
