@@ -23,15 +23,26 @@ local function destMap(dest: string): Instance?
 	return maps and maps:FindFirstChild(dest)
 end
 
--- CFrame d'arrivée au CAMP (couture SpawnCamp) du monde `dest`, ou nil si absent (repli au placement).
-local function campCFrameOf(dest: string): CFrame?
+-- Points d'apparition au CAMP du monde `dest` : on PRÉFÈRE les SpawnLocation de la carte (déjà bien
+-- positionnées à la bonne hauteur par l'auteur), sinon repli sur la couture SpawnCamp. Le perso est posé
+-- au SOMMET du pad + demi-hauteur (pieds au sol, pas en l'air). Liste ordonnée -> répartition de l'équipe.
+local function campSpawns(dest: string): { CFrame }
 	local map = destMap(dest)
-	local camp = map and map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
-	if camp and camp:IsA("BasePart") then
-		-- Poser le perso SUR la surface du camp (pas 5 studs en l'air) : sommet de la part + demi-hauteur perso.
-		return CFrame.new(camp.Position + Vector3.new(0, camp.Size.Y / 2 + FEET_TO_HRP, 0))
+	local out: { CFrame } = {}
+	if map then
+		for _, inst in ipairs(map:GetDescendants()) do
+			if inst:IsA("SpawnLocation") then
+				out[#out + 1] = inst.CFrame + Vector3.new(0, inst.Size.Y / 2 + FEET_TO_HRP, 0)
+			end
+		end
 	end
-	return nil
+	if #out == 0 then
+		local camp = map and map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
+		if camp and camp:IsA("BasePart") then
+			out[1] = CFrame.new(camp.Position + Vector3.new(0, camp.Size.Y / 2 + FEET_TO_HRP, 0))
+		end
+	end
+	return out
 end
 
 -- Zone du PORTAIL DE SORTIE (couture ExitPortal) du monde `dest`, ou nil (extraction impossible tant qu'absent).
@@ -90,7 +101,8 @@ function ExpeditionStart.begin(team: { Member })
 		return
 	end
 	local dest = team[1].dest
-	local campCFrame = campCFrameOf(dest)
+	local spawns = campSpawns(dest)
+	local campCFrame = spawns[1] -- point primaire (respawn au camp)
 
 	-- (0) Armer la session : camp, portail de sortie, budget de vies, CHRONO (fixé tout de suite) — AVANT
 	-- tout respawn/résolution.
@@ -103,9 +115,10 @@ function ExpeditionStart.begin(team: { Member })
 		chrono = chronoOf(dest),
 	})
 
-	-- (1) Placer + geler + déclencher l'intro client, pour chacun.
-	for _, member in ipairs(team) do
-		placeAtCamp(member.player, campCFrame, dest)
+	-- (1) Placer (réparti sur les spawns) + geler + déclencher l'intro client, pour chacun.
+	for i, member in ipairs(team) do
+		local cf = if #spawns > 0 then spawns[(i - 1) % #spawns + 1] else nil
+		placeAtCamp(member.player, cf, dest)
 		setFrozen(member.player, true)
 		Net.event("ExpeditionIntro"):FireClient(member.player, {})
 	end
