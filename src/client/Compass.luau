@@ -25,27 +25,25 @@ local roleColor: { [number]: Color3 } = {} -- userId -> couleur de rôle (coéqu
 local campPos: Vector3? = nil
 local active = false
 
--- Champ visible du ruban (constant) — SOURCE UNIQUE de la conversion degrés->radians (⛔ zéro dup).
-local FOV_RAD = math.rad(CFG.fovDegrees)
-
--- Points cardinaux (CORE §7 amendé) : directions FIXES du monde, projetées comme des cibles à l'infini.
--- Convention : N = -Z, E = +X, S = +Z, O = -X. dx/dz alimentent bearingXZ (même repère que caméra/cibles).
-local CARDINALS = {
-	{ text = "N", dx = 0, dz = -1 },
-	{ text = "E", dx = 1, dz = 0 },
-	{ text = "S", dx = 0, dz = 1 },
-	{ text = "O", dx = -1, dz = 0 },
-}
-local cardinalLabels: { TextLabel } = {}
-
 -- Cap (radians) d'une direction projetée sur le plan XZ. Repère absolu indifférent : seul l'écart compte.
 local function bearingXZ(dx: number, dz: number): number
 	return math.atan2(dx, dz)
 end
 
-local function markerKeyOfPlayer(other: Player): string
-	return tostring(other.UserId)
-end
+-- Invariants pré-calculés une fois (⛔ pas de math.rad / conversion Color3 par frame dans update).
+local FOV_RAD = math.rad(CFG.fovDegrees) -- champ visible du ruban (radians)
+local CAMP_COLOR = c3(Config.Ui.HIGHLIGHT) -- teinte du marqueur camp
+local NEUTRAL_COLOR = c3(Config.Ui.TEXT_NEUTRAL) -- coéquipier sans rôle (source unique = palette UI)
+
+-- Points cardinaux (CORE §7 amendé) : directions FIXES du monde -> cap PRÉCALCULÉ (jamais recalculé par
+-- frame). Convention : N = -Z, E = +X, S = +Z, O = -X (bearingXZ, même repère que caméra/cibles).
+local CARDINALS = {
+	{ text = "N", bearing = bearingXZ(0, -1) },
+	{ text = "E", bearing = bearingXZ(1, 0) },
+	{ text = "S", bearing = bearingXZ(0, 1) },
+	{ text = "O", bearing = bearingXZ(-1, 0) },
+}
+local cardinalLabels: { TextLabel } = {}
 
 -- Crée (ou récupère) un marqueur nommé `key`, teinté `color`, avec l'icône `iconId` (repli pastille).
 local function ensureMarker(key: string, iconId: string, color: Color3): Frame
@@ -96,8 +94,7 @@ local function update()
 	-- Points cardinaux : n'ont besoin QUE de la caméra (pas de l'origine joueur). Glissent sur le ruban ;
 	-- masqués hors du champ visible (comportement de boussole — pas d'épinglage au bord comme les marqueurs).
 	for i, lbl in ipairs(cardinalLabels) do
-		local card = CARDINALS[i]
-		local res = CompassCore.markerX(cameraYaw, bearingXZ(card.dx, card.dz), FOV_RAD)
+		local res = CompassCore.markerX(cameraYaw, CARDINALS[i].bearing, FOV_RAD)
 		lbl.Position = UDim2.fromScale(res.x, 0.5)
 		lbl.Visible = not res.clamped
 	end
@@ -112,32 +109,27 @@ local function update()
 
 	-- Camp (une cible fixe, si connue).
 	if campPos then
-		local m = ensureMarker("camp", Config.Icons.CAMP, c3(Config.Ui.HIGHLIGHT))
+		local m = ensureMarker("camp", Config.Icons.CAMP, CAMP_COLOR)
 		placeMarker(m, origin, campPos, cameraYaw)
 	else
 		removeMarker("camp")
 	end
 
-	-- Coéquipiers présents dans le monde.
-	local present: { [string]: boolean } = {}
+	-- Coéquipiers : passe UNIQUE — présent avec personnage -> (place) ; sinon -> retire son marqueur (mort/
+	-- respawn). Le départ définitif de la partie est géré par Players.PlayerRemoving (pas de sweep par frame).
 	for _, other in ipairs(Players:GetPlayers()) do
 		if other ~= player then
+			local key = tostring(other.UserId)
 			local oc = other.Character
 			local ohrp = oc and oc:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if ohrp then
-				local key = markerKeyOfPlayer(other)
-				present[key] = true
-				local color = roleColor[other.UserId] or c3(CFG.neutralColor)
+				local color = roleColor[other.UserId] or NEUTRAL_COLOR
 				local m = ensureMarker(key, "", color)
 				m.BackgroundColor3 = color -- suit un changement de rôle en cours de partie
 				placeMarker(m, origin, ohrp.Position, cameraYaw)
+			else
+				removeMarker(key)
 			end
-		end
-	end
-	-- Retirer les marqueurs de coéquipiers absents (partis / plus de personnage).
-	for key in markers do
-		if key ~= "camp" and not present[key] then
-			removeMarker(key)
 		end
 	end
 end

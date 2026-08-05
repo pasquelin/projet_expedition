@@ -69,7 +69,7 @@ Config.Compass = {
 		size = { x = 0.34, y = 0.045 }, -- ruban fin
 	},
 	markerScale = 0.8, -- diamètre d'un marqueur = 80 % de la hauteur du ruban
-	neutralColor = { 200, 205, 215 }, -- coéquipier sans rôle choisi
+	-- (coéquipier sans rôle : réutilise Config.Ui.TEXT_NEUTRAL — pas de teinte dupliquée)
 	cardinalColor = { 235, 232, 210 }, -- teinte des repères cardinaux N/E/S/O (CORE §7 amendé)
 }
 
