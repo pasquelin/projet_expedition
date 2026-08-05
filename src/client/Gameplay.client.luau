@@ -10,6 +10,7 @@ local PrepHud = require(script.Parent.PrepHud)
 local OverheadTags = require(script.Parent.OverheadTags)
 local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
 local Compass = require(script.Parent.Compass)
+local DangerVisual = require(script.Parent.DangerVisual)
 local PartyHud = require(script.Parent.PartyHud)
 local PartyClient = require(script.Parent.PartyClient)
 local Popup = require(script.Parent.Popup)
@@ -32,6 +33,7 @@ ExpeditionIntro.init() -- caméra : spectateur-attente (prêt) + intro d'expédi
 
 Hud.init() -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase (masqué au Hub / en prépa)
 Compass.init() -- boussole (camp + coéquipiers), visible en EXPÉDITION (CORE §7)
+DangerVisual.init() -- ambiance Danger PAR-GAME (Lighting appliqué côté client selon le palier de SA game)
 
 -- CarryHud dépend encore de l'asset UI éditable : si absent, on ne bloque PAS le reste (portails, déplacement).
 local ok, err = pcall(function()
