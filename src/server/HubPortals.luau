@@ -15,7 +15,7 @@ local Debris = game:GetService("Debris")
 local MapCatalog = require(ReplicatedStorage.Shared.Declarations.MapCatalog)
 local StepTrigger = require(script.Parent.StepTrigger)
 local PortalScan = require(script.Parent.PortalScan)
-local PrepFlow = require(script.Parent.PrepFlow)
+local HubGateway = require(script.Parent.HubGateway)
 
 local HubPortals = {}
 
@@ -54,7 +54,8 @@ local function wireTouch(ground: BasePart, dest: string, color: Color3)
 	StepTrigger.on(ground, RETRIGGER_COOLDOWN, function(player: Player)
 		playEffect(ground, color)
 		task.wait(EFFECT_LEAD)
-		PrepFlow.enter(player, dest) -- P-01 : passe par la map Preparation avant la destination finale
+		-- Brique 3 : la porte d'entrée décide (solo/référent/rejoindre/popup). En LOCAL, revient à PrepFlow.enter.
+		HubGateway.enterPortal(player, dest)
 	end)
 end
 

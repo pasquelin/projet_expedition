@@ -21,6 +21,7 @@ export type Record = {
 	partyId: string,
 	members: { number },
 	currentGame: Game?,
+	hubJob: string?, -- jobId d'une instance Hub où un membre est présent (cible du regroupement Hub, best-effort)
 }
 
 -- ===== Mode LOCAL (mémoire, un serveur) =====
@@ -63,6 +64,18 @@ function Party.of(userId: number): Record?
 	else
 		local partyId = localUserParty[userId]
 		return if partyId then localParties[partyId] else nil
+	end
+end
+
+-- --- Lecture directe par partyId (pour pousser l'état aux membres après une mutation) ---
+function Party.get(partyId: string): Record?
+	if Env.isLive() then
+		local ok, rec = pcall(function()
+			return hashMap():GetAsync(pkey(partyId))
+		end)
+		return if ok and type(rec) == "table" then rec :: Record else nil
+	else
+		return localParties[partyId]
 	end
 end
 
@@ -186,6 +199,13 @@ end
 function Party.clearCurrentGame(partyId: string)
 	mutate(partyId, function(rec)
 		rec.currentGame = nil
+	end)
+end
+
+-- Mémorise l'instance Hub où un membre se trouve (cible best-effort du regroupement « Rejoindre » au Hub).
+function Party.setHubJob(partyId: string, jobId: string)
+	mutate(partyId, function(rec)
+		rec.hubJob = jobId
 	end)
 end
 

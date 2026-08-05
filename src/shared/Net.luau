@@ -28,12 +28,20 @@ local EVENT_NAMES: { string } = {
 	"Carry", -- {carrying, kind, twoHanded}
 	"Notice", -- {text}
 	"Score", -- ScoreBreakdown (écran de fin)
+	-- Équipe (brique 3) — serveur -> client
+	"PartyState", -- {partyId, members:{userId}, phase} : état de MON équipe (phase = ""|"PREPARATION"|"EXPEDITION")
+	"PartyPopup", -- {kind, dest} : popup de portail (kind = "JOIN_OR_LEAVE" | "LEAVE_OR_CANCEL")
 	-- Client -> serveur (requêtes ; l'autorité tranche). En v2.1 la prise/dépôt/extraction/réanimation
 	-- passent par des ProximityPrompt ; seuls le lâcher, le sprint et le choix de rôle restent des requêtes.
 	"ReqCarryDrop",
 	"ReqSprint", -- {active}
 	"ReqSelectRole", -- {role} : requête client de choix de rôle en Préparation ; le serveur valide/stocke (§2.3)
 	"SelectMode", -- {mode} : requête client de choix de mode ; le serveur verrouille (R-GD-19)
+	-- Équipe (brique 3) — client -> serveur
+	"ReqInvitePrep", -- {} : crée MON équipe si solo (pour pouvoir inviter) ; le serveur renvoie PartyState
+	"ReqLeaveParty", -- {} : quitter mon équipe
+	"ReqRejoinTeam", -- {} : « Rejoindre mon équipe » (le serveur me téléporte où elle est)
+	"ReqPortalChoice", -- {choice} : réponse au popup de portail ("JOIN" | "LEAVE" | "CANCEL")
 }
 
 local Net = {}

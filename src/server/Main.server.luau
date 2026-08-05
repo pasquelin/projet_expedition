@@ -28,6 +28,11 @@ local RoleService = require(script.Parent.RoleService)
 local MatchSession = require(script.Parent.MatchSession)
 local MatchResolver = require(script.Parent.MatchResolver)
 local MatchReturn = require(script.Parent.MatchReturn)
+local Env = require(script.Parent.Env)
+local Transport = require(script.Parent.Transport)
+local Party = require(script.Parent.Party)
+local HubGateway = require(script.Parent.HubGateway)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -67,6 +72,36 @@ MatchReturn.start() -- retour au Hub après l'écran de fin (CORE §1.3)
 -- vers la map choisie.
 PrepFlow.start()
 HubPortals.setup()
+HubGateway.start() -- brique 3 : porte d'entrée équipe (LOCAL = comportement brique 2 ; LIVE = serveurs réservés)
+
+-- BRIQUE 3 (LIVE) — sur un serveur MATCH réservé, les joueurs arrivent avec leur destination dans le
+-- TeleportData : on les met directement dans le sas de préparation (pas de portails ici) et on reflète la
+-- phase dans le carnet d'équipe. ⛔ Gardé par Env.isMatchServer() -> JAMAIS actif en LOCAL/Studio (donc le
+-- jeu actuel n'est pas touché). Chemin non testable en Studio ; validé à la publication.
+if Env.isMatchServer() then
+	local matchPartyId: string? = nil
+	local function onMatchArrival(player: Player)
+		local arr = Transport.readArrival(player)
+		matchPartyId = matchPartyId or arr.partyId
+		if arr.dest then
+			PrepFlow.enter(player, arr.dest)
+		end
+	end
+	Players.PlayerAdded:Connect(onMatchArrival)
+	for _, player in ipairs(Players:GetPlayers()) do
+		onMatchArrival(player)
+	end
+	MatchController.onPhase(function(phase: string)
+		if not matchPartyId then
+			return
+		end
+		if phase == GamePhase.EXPEDITION then
+			Party.setPhase(matchPartyId, GamePhase.EXPEDITION)
+		elseif phase == GamePhase.SCORING then
+			Party.clearCurrentGame(matchPartyId)
+		end
+	end)
+end
 
 -- 5. Spawn TOUJOURS au HUB (carte `Hub` du monde acheté). Les zones ont aussi des points d'apparition :
 -- on DÉSACTIVE tous les SpawnLocation sauf celui du Hub, au runtime (ne touche PAS les fichiers de carte).
