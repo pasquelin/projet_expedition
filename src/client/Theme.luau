@@ -14,6 +14,10 @@ local c3 = UiTemplate.color3
 
 local Theme = {}
 
+-- Hauteur STANDARD d'un bouton (composant : même taille partout). Les appelants font
+-- `UDim2.new(largeur, 0, 0, Theme.BUTTON_HEIGHT)` -> tous les boutons ont la même hauteur.
+Theme.BUTTON_HEIGHT = 48
+
 local shopRef: Instance? = nil
 local function shop(): Instance?
 	if shopRef then
@@ -63,6 +67,18 @@ function Theme.button(text: string, accent: Color3): TextButton
 	btn.LayoutOrder = 0
 	btn.AnchorPoint = Vector2.new(0.5, 0.5)
 	btn.BackgroundColor3 = accent
+	-- ⛔ FIN DES BOUTONS « 2 TONS » : le template porte un UIGradient COLORÉ (racine) et une StudTexture
+	-- teintée qui laissaient transparaître la couleur d'origine (orange) sous notre accent. On neutralise le
+	-- dégradé racine (valeur seule, garde un léger relief) et on recolore les studs à l'accent -> MONOCHROME.
+	for _, child in btn:GetChildren() do
+		if child:IsA("UIGradient") then
+			child.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 224, 224))
+		end
+	end
+	local stud = btn:FindFirstChild("StudTexture")
+	if stud and stud:IsA("ImageLabel") then
+		stud.ImageColor3 = accent -- la texture de studs prend la MÊME teinte que le fond
+	end
 	local label = btn:FindFirstChild("TextLabel")
 	if label and label:IsA("TextLabel") then
 		label.Text = text
@@ -94,22 +110,35 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 	if template then
 		local panel = template:Clone() :: Frame
 		panel.Name = "Dialog"
+		-- ⛔ Le cadre du kit porte une UIAspectRatioConstraint (~1:1) qui le force CARRÉ -> panneaux vides et
+		-- responsive affreux. On la désactive : la taille est pilotée par l'appelant (contenu, pas carré).
+		local ratio = panel:FindFirstChildOfClass("UIAspectRatioConstraint")
+		if ratio then
+			ratio.Enabled = false
+		end
 		local label = panel:FindFirstChild("ShopLabel", true)
 		if label and label:IsA("TextLabel") then
 			label.Text = titleText
-			-- Style TITRE : le libellé du kit est trop petit et décalé à gauche par défaut. On le CENTRE dans le
-			-- Header (entre la pastille de gauche et le bouton X) et on l'agrandit -> lisible sur mobile.
-			label.AnchorPoint = Vector2.new(0.5, 0.5)
-			label.Position = UDim2.fromScale(0.5, 0.5)
-			label.Size = UDim2.fromScale(0.68, 0.7)
-			label.TextXAlignment = Enum.TextXAlignment.Center
+			-- Style TITRE (cf. header du pack) : GROS, gras, contour noir, ALIGNÉ À GAUCHE après l'icône. Le
+			-- cadre par défaut est trop étroit (0.375) -> les mots longs rétrécissent ; on l'élargit.
+			label.AnchorPoint = Vector2.new(0, 0.5)
+			label.Position = UDim2.fromScale(0.16, 0.5) -- juste après la pastille d'icône
+			label.Size = UDim2.fromScale(0.64, 0.82)
+			label.TextXAlignment = Enum.TextXAlignment.Left
 			label.TextYAlignment = Enum.TextYAlignment.Center
 			label.TextScaled = true
 			label.TextWrapped = false
 			local titleMax = label:FindFirstChildOfClass("UITextSizeConstraint")
 				or Instance.new("UITextSizeConstraint")
-			titleMax.MaxTextSize = 34
+			titleMax.MaxTextSize = 44
 			titleMax.Parent = label
+			-- Contour noir net (comme le pack) : on garde/renforce le UIStroke du kit.
+			local st = label:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Enabled = true
+				st.Color = Color3.new(0, 0, 0)
+				st.Thickness = math.max(st.Thickness, 2)
+			end
 		end
 		-- Masque le contenu boutique (TabButtons + items) ; on garde le Header (titre + Close).
 		for _, name in { "TabButtons", "Items" } do

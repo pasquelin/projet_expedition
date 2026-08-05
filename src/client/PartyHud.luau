@@ -113,25 +113,12 @@ local function rebuildRoster()
 		lMax.MaxTextSize = 13
 		lMax.Parent = loc
 
-		-- Chat privé 1v1 avec un équipier (autre que moi) : ouvre le canal (onglet dans le chat natif).
-		if m.userId ~= myUserId then
-			local chat = Theme.button("💬", c3(UI.INVITE_BG))
-			chat.AnchorPoint = Vector2.new(1, 0.5)
-			chat.Position = UDim2.fromScale(0.97, 0.5)
-			chat.Size = UDim2.fromScale(0.15, 0.72)
-			chat.Selectable = true
-			chat.Parent = row
-			local dmId = m.userId
-			chat.Activated:Connect(function()
-				Net.event("ReqWhisper"):FireServer({ userId = dmId })
-			end)
-		end
-		-- Exclure : seulement si JE suis chef et que la ligne n'est pas moi (à gauche du bouton chat).
+		-- Exclure : seulement si JE suis chef et que la ligne n'est pas moi (à droite de la ligne).
 		if iAmLeader() and m.userId ~= myUserId then
 			local kick = Theme.button("Exclure", c3(UI.DANGER_BG))
 			kick.AnchorPoint = Vector2.new(1, 0.5)
-			kick.Position = UDim2.fromScale(0.8, 0.5)
-			kick.Size = UDim2.fromScale(0.15, 0.72)
+			kick.Position = UDim2.fromScale(0.97, 0.5)
+			kick.Size = UDim2.fromScale(0.28, 0.66)
 			kick.Selectable = true
 			kick.Parent = row
 			local targetId = m.userId
@@ -146,7 +133,8 @@ end
 -- Affiche le panneau (en équipe) OU le bouton Invite autonome (solo) OU la pastille (réduit/expédition).
 local function refreshVisibility()
 	local n = memberCount()
-	local forced = phase == GamePhase.EXPEDITION -- en expédition : place à l'HUD -> réduit
+	-- Réduit d'office en EXPÉDITION (place à l'HUD) ET en PRÉPARATION (place aux cartes de rôle).
+	local forced = phase == GamePhase.EXPEDITION or phase == GamePhase.PREPARATION
 	local hasTeam = n >= 2 -- une party de 1 = solo (pas de panneau vide)
 	panel.Visible = hasTeam and not minimized and not forced
 	chip.Visible = hasTeam and (minimized or forced)
@@ -254,13 +242,13 @@ function PartyHud.init()
 	-- Panneau du kit, placé à DROITE, persistant (pas modal). Le X du kit = réduire.
 	local dialog = Theme.dialog("Équipe")
 	panel = dialog.panel
-	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.fromScale(0.99, 0.5)
-	panel.Size = UDim2.fromScale(0.24, 0.62)
+	panel.AnchorPoint = Vector2.new(1, 0) -- ancré en HAUT-droite (aligné avec les boutons système)
+	panel.Position = UDim2.fromScale(0.99, 0.04)
+	panel.Size = UDim2.fromScale(0.24, 0.6)
 	panel.Parent = gui
 	local pSize = Instance.new("UISizeConstraint")
-	pSize.MinSize = Vector2.new(180, 240)
-	pSize.MaxSize = Vector2.new(360, 560)
+	pSize.MinSize = Vector2.new(190, 240)
+	pSize.MaxSize = Vector2.new(340, 520)
 	pSize.Parent = panel
 	titleLabel = panel:FindFirstChild("ShopLabel", true) :: TextLabel?
 	if dialog.close then
@@ -304,7 +292,7 @@ function PartyHud.init()
 	aList.Parent = actions
 
 	changeRoleBtn = Theme.button("Changer de rôle", c3(UI.CARD_BG))
-	changeRoleBtn.Size = UDim2.fromScale(0.96, 0.24)
+	changeRoleBtn.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
 	changeRoleBtn.LayoutOrder = 1
 	changeRoleBtn.Selectable = true
 	changeRoleBtn.Visible = false
@@ -318,7 +306,7 @@ function PartyHud.init()
 	-- Rangée Quitter | Rejoindre (même ligne).
 	leaveRow = Instance.new("Frame")
 	leaveRow.Name = "LeaveRejoin"
-	leaveRow.Size = UDim2.fromScale(0.96, 0.24)
+	leaveRow.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
 	leaveRow.BackgroundTransparency = 1
 	leaveRow.LayoutOrder = 2
 	leaveRow.Visible = false
@@ -344,17 +332,17 @@ function PartyHud.init()
 	end)
 
 	inviteBtn = Theme.button("+ Invite", c3(UI.INVITE_BG))
-	inviteBtn.Size = UDim2.fromScale(0.96, 0.24)
+	inviteBtn.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
 	inviteBtn.LayoutOrder = 3
 	inviteBtn.Selectable = true
 	inviteBtn.Parent = actions
 	inviteBtn.Activated:Connect(PartyClient.invite)
 
-	-- Bouton « + Invite » AUTONOME (solo) : aligné en haut-droite, pas de panneau vide (⛔ « équipe vide »).
+	-- Bouton « + Invite » AUTONOME (solo) : aligné en HAUT-droite (avec les boutons système), pas de panneau vide.
 	soloInvite = Theme.button("+ Invite", c3(UI.INVITE_BG))
 	soloInvite.AnchorPoint = Vector2.new(1, 0)
-	soloInvite.Position = UDim2.fromScale(0.99, 0.08)
-	soloInvite.Size = UDim2.fromScale(0.18, 0.07)
+	soloInvite.Position = UDim2.fromScale(0.99, 0.04)
+	soloInvite.Size = UDim2.new(0.18, 0, 0, Theme.BUTTON_HEIGHT)
 	soloInvite.Selectable = true
 	soloInvite.Visible = false
 	soloInvite.Parent = gui
@@ -363,8 +351,8 @@ function PartyHud.init()
 	-- Pastille « réduit » (kit) : cliquer pour agrandir.
 	chip = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
 	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Position = UDim2.fromScale(0.99, 0.08)
-	chip.Size = UDim2.fromScale(0.18, 0.07)
+	chip.Position = UDim2.fromScale(0.99, 0.04)
+	chip.Size = UDim2.new(0.18, 0, 0, Theme.BUTTON_HEIGHT)
 	chip.Selectable = true
 	chip.Visible = false
 	chip.Parent = gui
@@ -416,7 +404,7 @@ function PartyHud.init()
 		else -- LEAVE_OR_CANCEL (équipe en expédition)
 			Popup.show({
 				title = "Équipe en expédition",
-				message = "Impossible de rejoindre ton équipe maintenant. Quitter l'équipe pour partir sur cette map, ou annuler ?",
+				message = "Ton équipe est déjà en expédition — tu ne peux pas la rejoindre maintenant. Quitter l'équipe pour partir seul sur cette map, ou annuler ?",
 				confirm = {
 					text = "Quitter et partir",
 					fn = function()

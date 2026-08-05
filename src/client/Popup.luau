@@ -93,11 +93,11 @@ function Popup.start()
 	local panel = dialog.panel
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.9, 0.9) -- compact ; le kit force un ratio ~carré, borné ci-dessous
+	panel.Size = UDim2.fromScale(0.5, 0.46) -- carte compacte (le ratio du kit est désactivé par Theme.dialog)
 	panel.Parent = gui
 	local sizeC = Instance.new("UISizeConstraint")
-	sizeC.MinSize = Vector2.new(300, 300)
-	sizeC.MaxSize = Vector2.new(430, 430)
+	sizeC.MinSize = Vector2.new(320, 230)
+	sizeC.MaxSize = Vector2.new(480, 340)
 	sizeC.Parent = panel
 	titleLabel = panel:FindFirstChild("ShopLabel", true) :: TextLabel?
 
@@ -125,17 +125,21 @@ function Popup.start()
 	msgLabel.TextColor3 = c3(UI.TEXT)
 	msgLabel.TextScaled = true
 	msgLabel.TextWrapped = true
-	msgLabel.Font = Enum.Font.GothamBold
+	msgLabel.Font = Enum.Font.FredokaOne -- police ronde/grasse (esprit du pack)
 	msgLabel.Text = ""
 	msgLabel.Parent = column
 	local mMax = Instance.new("UITextSizeConstraint")
-	mMax.MaxTextSize = 22
+	mMax.MaxTextSize = 24
 	mMax.Parent = msgLabel
+	local mStroke = Instance.new("UIStroke") -- contour noir (comme les textes du pack)
+	mStroke.Color = Color3.new(0, 0, 0)
+	mStroke.Thickness = 2
+	mStroke.Parent = msgLabel
 
-	-- Rangée de boutons HORIZONTALE (primaire à gauche, annuler à droite).
+	-- Rangée de boutons HORIZONTALE (primaire à gauche, annuler à droite) — hauteur STANDARD (composant).
 	local buttonsRow = Instance.new("Frame")
 	buttonsRow.Name = "Buttons"
-	buttonsRow.Size = UDim2.new(1, 0, 0, 56)
+	buttonsRow.Size = UDim2.new(1, 0, 0, Theme.BUTTON_HEIGHT)
 	buttonsRow.LayoutOrder = 2
 	buttonsRow.BackgroundTransparency = 1
 	buttonsRow.Parent = column
