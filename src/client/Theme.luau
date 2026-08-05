@@ -6,6 +6,12 @@
 -- Require instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local UiTemplate = require(script.Parent.UiTemplate)
+
+local UI = Config.Ui
+local c3 = UiTemplate.color3
+
 local Theme = {}
 
 local shopRef: Instance? = nil
@@ -33,14 +39,14 @@ local function fallbackButton(text: string, accent: Color3): TextButton
 	b.AutoButtonColor = true
 	b.BackgroundColor3 = accent
 	b.Text = text
-	b.TextColor3 = Color3.fromRGB(255, 255, 255)
+	b.TextColor3 = c3(UI.TEXT)
 	b.TextScaled = true
 	b.Font = Enum.Font.GothamBold
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = b
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(20, 20, 26)
+	stroke.Color = c3(UI.BAR_BG)
 	stroke.Thickness = 2
 	stroke.Parent = b
 	return b
@@ -67,8 +73,14 @@ function Theme.button(text: string, accent: Color3): TextButton
 end
 
 -- Panneau à cloner (le cadre `ItemShop` du kit : coins, strokes, stud texture, Header titre + Close).
+-- ⚠️ Rojo nomme l'instance montée d'après le FICHIER (`ItemShopUI`), donc `shop()` EST DÉJÀ le cadre
+-- `ItemShop` — il n'a pas d'enfant `ItemShop`. On le renvoie donc tel quel (sinon `nil` -> repli noir).
+-- Repli défensif : un éventuel enfant `ItemShop` (montage différent), au cas où.
 local function panelTemplate(): Frame?
 	local s = shop()
+	if s and s:IsA("Frame") then
+		return s
+	end
 	local f = s and s:FindFirstChild("ItemShop")
 	return if f and f:IsA("Frame") then f else nil
 end
@@ -112,7 +124,7 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 	-- Repli code-only (kit absent) : panneau sombre + titre.
 	local panel = Instance.new("Frame")
 	panel.Name = "Dialog"
-	panel.BackgroundColor3 = Color3.fromRGB(15, 15, 22)
+	panel.BackgroundColor3 = c3(UI.PANEL_BG)
 	panel.Size = UDim2.fromScale(0.4, 0.28)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 14)
@@ -123,7 +135,7 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 	title.Position = UDim2.fromScale(0.5, 0.04)
 	title.Size = UDim2.fromScale(0.9, 0.2)
 	title.BackgroundTransparency = 1
-	title.TextColor3 = Color3.fromRGB(245, 245, 250)
+	title.TextColor3 = c3(UI.TEXT)
 	title.TextScaled = true
 	title.Font = Enum.Font.GothamBold
 	title.Text = titleText
