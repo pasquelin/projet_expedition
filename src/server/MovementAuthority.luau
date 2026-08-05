@@ -8,9 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ChargeCore = require(ReplicatedStorage.Shared.Core.ChargeCore)
 local ChargeTiers = require(ReplicatedStorage.Shared.Declarations.ChargeTiers)
-local MovementConfig = require(ReplicatedStorage.Shared.Declarations.MovementConfig)
-local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
-local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 
@@ -27,7 +25,7 @@ function MovementAuthority.apply(character: Instance)
 	-- BLESSÉ (§4.4, R-GD-74) : le joueur rampe — prioritaire sur tout le reste. Ni saut, ni sprint,
 	-- ni escalade ; le portage est déjà lâché à la chute (PlayerStateService).
 	if character:GetAttribute(Attr.Downed) == true then
-		humanoid.WalkSpeed = MovementConfig.baseWalkSpeed * HealthConfig.downedCrawlMul
+		humanoid.WalkSpeed = Config.Movement.baseWalkSpeed * Config.Health.downedCrawlMul
 		humanoid.JumpPower = 0
 		humanoid.JumpHeight = 0
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
@@ -45,10 +43,10 @@ function MovementAuthority.apply(character: Instance)
 		-- Duo (R-GD-15) : un coéquipier dans la zone d'assistance (CarryAssisted posé par CarryService)
 		-- ANNULE l'effet du poids sur la vitesse. Solo : malus dédié. Saut/escalade restent bloqués.
 		local assisted = character:GetAttribute(Attr.CarryAssisted) == true
-		mul = if assisted then CarryConfig.duoWalkMul else math.min(mul, CarryConfig.soloWalkMul)
+		mul = if assisted then Config.Carry.duoWalkMul else math.min(mul, Config.Carry.soloWalkMul)
 		jumpBlocked = true -- saut/escalade interdits en portage HEAVY (R-GD-13)
 	elseif carryKind == CarryKind.DOWNED then
-		mul = math.min(mul, CarryConfig.downedWalkMul)
+		mul = math.min(mul, Config.Carry.downedWalkMul)
 	end
 
 	-- Sprint (R-GD-83) : bonus de vitesse tant que la Vitesse > 0 (CanSprint) ; interdit en portage HEAVY.
@@ -56,13 +54,13 @@ function MovementAuthority.apply(character: Instance)
 		local sprinting = character:GetAttribute(Attr.Sprinting) == true
 		local canSprint = character:GetAttribute(Attr.CanSprint) ~= false
 		if sprinting and canSprint then
-			mul *= MovementConfig.sprintMul
+			mul *= Config.Movement.sprintMul
 		end
 	end
 
-	humanoid.WalkSpeed = MovementConfig.baseWalkSpeed * mul
-	humanoid.JumpPower = if jumpBlocked then 0 else MovementConfig.baseJumpPower
-	humanoid.JumpHeight = if jumpBlocked then 0 else MovementConfig.baseJumpHeight
+	humanoid.WalkSpeed = Config.Movement.baseWalkSpeed * mul
+	humanoid.JumpPower = if jumpBlocked then 0 else Config.Movement.baseJumpPower
+	humanoid.JumpHeight = if jumpBlocked then 0 else Config.Movement.baseJumpHeight
 
 	-- Escalade = seul verbe vertical, INTERDITE en charge 70-100 % (climbAllowed) ou en portage (R-GD-13).
 	humanoid:SetStateEnabled(

@@ -42,7 +42,7 @@ local function removePrompts(char: Instance)
 end
 
 -- Pose les deux prompts sur le BLESSÉ (SELF long / ALLY court, R-GD-48). Fabrique unique : Prompt.attach
--- (défauts CarryConfig ; on ne surcharge que la durée de canal).
+-- (défauts Config.Carry ; on ne surcharge que la durée de canal).
 local function addPrompts(char: Instance)
 	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp then

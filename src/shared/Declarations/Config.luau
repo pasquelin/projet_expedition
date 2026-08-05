@@ -75,4 +75,57 @@ Config.Ui = {
 	CARD_TWEEN = 0.12, -- s : durée du tween de « soulèvement »
 }
 
+-- Portage HEAVY/DOWNED (CORE §2.1, R-GD-13/14/15/73/74). Offsets en composantes brutes (Vector3/CFrame
+-- construits au runtime : ici, zone pure = pas de types Roblox). [À CALIBRER].
+Config.Carry = {
+	gripOffset = { x = 0, y = 1.0, z = -3.0 }, -- statue tenue devant/au-dessus (offset local au HRP)
+	lightGripOffset = { y = 0.2, margin = 1.5 }, -- objet léger calé sur sa taille
+	soloWalkMul = 0.45, -- malus de vitesse du portage HEAVY en solo (lent)
+	duoWalkMul = 1.0, -- assisté (aura) : le poids n'a plus d'effet (R-GD-15, bonus jamais verrou)
+	assistRadius = 12, -- rayon (studs) de l'aura du porteur
+	assistTickSeconds = 0.2, -- cadence d'évaluation de l'aura (~5 Hz)
+	downedGripOffset = { x = 1.5, y = 0.5, z = 0 }, -- portage d'un allié DOWNED
+	downedWalkMul = 0.6,
+	promptHoldSeconds = 0.35,
+	promptDistance = 10,
+}
+
+-- Danger scripté (CORE §4, R-GD-22/24). Timeline temporelle + impulsions. [À CALIBRER].
+Config.Danger = {
+	timeToMax = 600, -- s pour atteindre le palier max par le temps seul
+	relicImpulse = 2, -- montée instantanée à la prise d'une relique
+	collapseSeconds = 75, -- (hérité) durée avant fin ; à retirer avec la dette COLLAPSE
+}
+
+-- Santé & dégâts (CORE §2.2, R-GD-16/57). Source de dégâts V1 = la CHUTE (télégraphiée par la hauteur). [À CALIBRER].
+Config.Health = {
+	maxHealth = 100,
+	safeFallStuds = 12, -- chute en dessous : aucun dégât
+	damagePerStud = 5, -- au-delà : dégâts par stud
+	downedCrawlMul = 0.35, -- vitesse en BLESSÉ (rampe)
+}
+
+-- Base de mouvement (R-GD-32). Vitesse effective = base × walkMul (charge) × malus (portage). [À CALIBRER].
+Config.Movement = {
+	baseWalkSpeed = 16,
+	sprintMul = 1.5, -- bonus de sprint (Maj / L3)
+	baseJumpPower = 50,
+	baseJumpHeight = 7.2,
+}
+
+-- Barres de ressources : Vitesse (sprint) + Endurance (portage), 0..100 (CORE §2.1). [À CALIBRER].
+Config.Stats = {
+	maxSpeed = 100,
+	maxEndurance = 100,
+	speedRegenPerSec = 12, -- Vitesse : remonte avec le temps
+	sprintDrainPerSec = 28, -- se vide au sprint
+	enduranceRegenPerSec = 10, -- Endurance : remonte au repos
+	carryDrainPerSec = 9, -- se vide en portant (× poids / poids de référence)
+	carryRefWeight = 30, -- objet « moyen » : facteur 1
+	speedItemAmount = 40, -- orbes ramassées au contact
+	enduranceItemAmount = 40,
+	orbRespawnSeconds = 6,
+	broadcastSeconds = 0.12, -- cadence de diffusion des barres (~8 Hz)
+}
+
 return Config

@@ -14,7 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
-local CarryConfig = require(ReplicatedStorage.Shared.Declarations.CarryConfig)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 
@@ -27,13 +27,13 @@ local carriesByPlayer: { [Player]: Carry } = {}
 local carrierByPart: { [BasePart]: Player } = {}
 
 -- Offset de prise : HEAVY tenu selon la config (devant/haut) ; objet léger tenu devant, calé sur sa
--- taille. Les deux offsets vivent en données (CarryConfig), aucun magic number runtime.
+-- taille. Les deux offsets vivent en données (Config.Carry), aucun magic number runtime.
 local function gripCFrame(part: BasePart, heavy: boolean): CFrame
 	if heavy then
-		local o = CarryConfig.gripOffset
+		local o = Config.Carry.gripOffset
 		return CFrame.new(o.x, o.y, o.z)
 	end
-	local l = CarryConfig.lightGripOffset
+	local l = Config.Carry.lightGripOffset
 	return CFrame.new(0, l.y, -(part.Size.Z / 2 + l.margin))
 end
 
@@ -168,7 +168,7 @@ local function hasNearbyHelper(player: Player, hrp: BasePart): boolean
 		if other ~= player then
 			local ochar = other.Character
 			local ohrp = ochar and ochar:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if ohrp and (ohrp.Position - hrp.Position).Magnitude <= CarryConfig.assistRadius then
+			if ohrp and (ohrp.Position - hrp.Position).Magnitude <= Config.Carry.assistRadius then
 				return true
 			end
 		end
@@ -235,7 +235,7 @@ function CarryService.start()
 	local sinceAssist = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		sinceAssist += dt
-		if sinceAssist >= CarryConfig.assistTickSeconds then
+		if sinceAssist >= Config.Carry.assistTickSeconds then
 			sinceAssist = 0
 			updateAssist()
 		end

@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local DamageCore = require(ReplicatedStorage.Shared.Core.DamageCore)
-local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 
@@ -18,12 +18,12 @@ local health: { [Player]: number } = {}
 local fallFromY: { [Player]: number? } = {} -- altitude d'entrée en chute libre
 
 local function broadcast(player: Player)
-	Net.event("Health"):FireClient(player, { hp = health[player] or HealthConfig.maxHealth })
+	Net.event("Health"):FireClient(player, { hp = health[player] or Config.Health.maxHealth })
 end
 
 -- Réinitialise la Vie (au spawn) : plein, aucune chute en cours.
 function DamageService.reset(player: Player)
-	health[player] = HealthConfig.maxHealth
+	health[player] = Config.Health.maxHealth
 	fallFromY[player] = nil
 	broadcast(player)
 end
@@ -33,7 +33,7 @@ local function damage(player: Player, amount: number)
 	if amount <= 0 or PlayerStateService.getStatus(player) ~= "ALIVE" then
 		return
 	end
-	local hp, downed = DamageCore.applyDamage(health[player] or HealthConfig.maxHealth, amount)
+	local hp, downed = DamageCore.applyDamage(health[player] or Config.Health.maxHealth, amount)
 	health[player] = hp
 	broadcast(player)
 	if downed then
@@ -57,7 +57,7 @@ function DamageService.start()
 				if from then
 					local fell = from - hrp.Position.Y
 					if fell > 0 then
-						damage(player, DamageCore.fallDamage(fell, HealthConfig))
+						damage(player, DamageCore.fallDamage(fell, Config.Health))
 					end
 				end
 			end

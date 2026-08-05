@@ -8,8 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
-local HealthConfig = require(ReplicatedStorage.Shared.Declarations.HealthConfig)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local UiTemplate = require(script.Parent.UiTemplate)
 
 local Hud = {}
@@ -60,7 +59,7 @@ function Hud.init()
 
 	-- Vie utile (§4.4) : remplie par le serveur (remote Health) ; la chute peut la vider (R-GD-57).
 	Net.event("Health").OnClientEvent:Connect(function(p: { hp: number })
-		vieFill.Size = UDim2.fromScale(math.clamp(p.hp / HealthConfig.maxHealth, 0, 1), 1)
+		vieFill.Size = UDim2.fromScale(math.clamp(p.hp / Config.Health.maxHealth, 0, 1), 1)
 	end)
 	-- État local (BLESSÉ / MORT) : le serveur diffuse PlayerState pour tous ; on ne réagit qu'au local.
 	Net.event("PlayerState").OnClientEvent:Connect(function(p: { userId: number, status: string })
@@ -74,9 +73,9 @@ function Hud.init()
 		end
 	end)
 	Net.event("Stats").OnClientEvent:Connect(function(p: { speed: number, endurance: number })
-		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / StatsConfig.maxSpeed, 0, 1), 1)
+		speedFill.Size = UDim2.fromScale(math.clamp(p.speed / Config.Stats.maxSpeed, 0, 1), 1)
 		enduranceFill.Size =
-			UDim2.fromScale(math.clamp(p.endurance / StatsConfig.maxEndurance, 0, 1), 1)
+			UDim2.fromScale(math.clamp(p.endurance / Config.Stats.maxEndurance, 0, 1), 1)
 	end)
 	Net.event("Secured").OnClientEvent:Connect(function(p: { total: number })
 		securedLine.Text = "Sécurisé : " .. p.total

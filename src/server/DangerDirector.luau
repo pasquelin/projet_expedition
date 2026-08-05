@@ -11,7 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local DangerCore = require(ReplicatedStorage.Shared.Core.DangerCore)
-local DangerConfig = require(ReplicatedStorage.Shared.Declarations.DangerConfig)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local MatchController = require(script.Parent.MatchController)
 local CarryService = require(script.Parent.CarryService)
@@ -72,7 +72,7 @@ function DangerDirector.start()
 	-- Prendre une relique (portage universel R-GD-82) réveille le Danger (R-GD-22).
 	CarryService.onRelicGrabbed(function()
 		Net.event("Notice"):FireAllClients({ text = "La relique s'éveille — le Danger monte !" })
-		DangerDirector.impulse(DangerConfig.relicImpulse)
+		DangerDirector.impulse(Config.Danger.relicImpulse)
 	end)
 
 	-- Station d'entraînement : le bouton Danger monte le palier d'un cran (tester l'ambiance 2->4, Q3).
@@ -88,7 +88,7 @@ function DangerDirector.start()
 		if MatchController.getPhase() ~= GamePhase.EXPEDITION then
 			return
 		end
-		state = DangerCore.advance(state, dt, DangerConfig)
+		state = DangerCore.advance(state, dt, Config.Danger)
 		publish()
 	end)
 end

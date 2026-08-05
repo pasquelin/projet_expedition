@@ -11,7 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local StatsConfig = require(ReplicatedStorage.Shared.Declarations.StatsConfig)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local ResourceKind = require(ReplicatedStorage.Shared.Declarations.ResourceKind)
 local StatsCore = require(ReplicatedStorage.Shared.Core.StatsCore)
@@ -30,7 +30,7 @@ local sinceBroadcast = 0
 local function get(player: Player): Stats
 	local s = stats[player]
 	if not s then
-		s = StatsCore.default(StatsConfig)
+		s = StatsCore.default(Config.Stats)
 		stats[player] = s
 	end
 	return s
@@ -43,14 +43,14 @@ local function broadcast(player: Player)
 end
 
 function StatsService.addResource(player: Player, kind: GameTypes.ResourceKind, amount: number)
-	stats[player] = StatsCore.addResource(get(player), kind, amount, StatsConfig)
+	stats[player] = StatsCore.addResource(get(player), kind, amount, Config.Stats)
 	broadcast(player)
 end
 
 local function step(dt: number)
 	-- Fenêtre de diffusion (throttle), évaluée une fois : la même boucle simule ET diffuse.
 	sinceBroadcast += dt
-	local doBroadcast = sinceBroadcast >= StatsConfig.broadcastSeconds
+	local doBroadcast = sinceBroadcast >= Config.Stats.broadcastSeconds
 	if doBroadcast then
 		sinceBroadcast = 0
 	end
@@ -65,8 +65,8 @@ local function step(dt: number)
 			sprinting = char:GetAttribute(Attr.Sprinting) == true,
 			carryKind = char:GetAttribute(Attr.CarryKind) :: GameTypes.CarryKind?,
 			carryWeight = (char:GetAttribute(Attr.CarryWeight) :: number?)
-				or StatsConfig.carryRefWeight,
-		}, StatsConfig)
+				or Config.Stats.carryRefWeight,
+		}, Config.Stats)
 		stats[player] = result.stats
 
 		-- Sprint impossible à 0 de Vitesse -> coupe le sprint (attribut lu par MovementAuthority).
@@ -108,7 +108,7 @@ end
 function StatsService.start()
 	-- Init au spawn (barres pleines) + gates de départ. Câblage cycle de vie via la source UNIQUE.
 	PlayerLifecycle.onCharacter(function(player: Player, char: Model)
-		stats[player] = StatsCore.default(StatsConfig)
+		stats[player] = StatsCore.default(Config.Stats)
 		char:SetAttribute(Attr.CanSprint, true)
 		char:SetAttribute(Attr.CanCarry, true)
 		broadcast(player)
@@ -136,12 +136,12 @@ function StatsService.start()
 			local amount = (orb:GetAttribute("Amount") :: number?)
 				or (
 					if kind == ResourceKind.SPEED
-						then StatsConfig.speedItemAmount
-						else StatsConfig.enduranceItemAmount
+						then Config.Stats.speedItemAmount
+						else Config.Stats.enduranceItemAmount
 				)
 			StatsService.addResource(player, kind, amount)
 			Net.event("Notice"):FireClient(player, { text = "+" .. amount .. " " .. kind })
-			task.delay(StatsConfig.orbRespawnSeconds, function()
+			task.delay(Config.Stats.orbRespawnSeconds, function()
 				if orb.Parent then
 					orb:SetAttribute("Active", true)
 					orb.Transparency = 0
