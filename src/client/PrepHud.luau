@@ -17,12 +17,12 @@ local Role = require(ReplicatedStorage.Shared.Declarations.Role)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Theme = require(script.Parent.Theme)
 
 local PrepHud = {}
 
 local UI = Config.Ui
 local c3 = UiTemplate.color3
-local WHITE = Color3.fromRGB(255, 255, 255)
 
 -- Palette d'accent par rôle, dérivée de Config.Roles.RGB (source unique).
 local ACCENT: { [string]: Color3 } = {}
@@ -77,27 +77,18 @@ local function setLifted(card: TextButton, lifted: boolean)
 	}):Play()
 end
 
--- Reflète le rôle sélectionné (bordure accentuée sur MA carte choisie).
+-- Reflète le rôle sélectionné : liseré de sélection du kit (SelectedStroke) sur MA carte choisie.
 local function refreshSelection()
 	for role, card in cards do
-		local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
-		local selected = role == myRole
-		stroke.Color = if selected then ACCENT[role] else c3(UI.CARD_STROKE)
-		stroke.Thickness = if selected then 3 else 1
-		card.BackgroundColor3 = if selected
-			then ACCENT[role]:Lerp(c3(UI.CARD_BG), 0.72)
-			else c3(UI.CARD_BG)
+		Theme.setSelected(card, role == myRole)
 	end
 end
 
 -- Construit une carte de rôle (bouton), cross-platform (Selectable manette/TV, hit-target large).
 local function buildCard(container: Frame, role: string, index: number, total: number)
-	local card = Instance.new("TextButton")
+	-- Carte = bouton thématisé du kit (ItemShopUI), coloré par rôle. Le contour/relief/brillance viennent du thème.
+	local card = Theme.button("", ACCENT[role])
 	card.Name = "Card_" .. role
-	card.AutoButtonColor = false
-	card.BackgroundColor3 = c3(UI.CARD_BG)
-	card.BorderSizePixel = 0
-	card.Text = ""
 	card.Selectable = true -- navigation manette / TV
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	local baseY = 0.5
@@ -109,59 +100,33 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = 0.72 -- cartes verticales, cohérentes de la montre au 4K
 	ratio.Parent = card
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = card
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = c3(UI.CARD_STROKE)
-	stroke.Thickness = 1
-	stroke.Parent = card
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0.08, 0)
-	pad.PaddingBottom = UDim.new(0.08, 0)
-	pad.PaddingLeft = UDim.new(0.08, 0)
-	pad.PaddingRight = UDim.new(0.08, 0)
-	pad.Parent = card
 
-	-- Pastille de couleur (identité du rôle, à animer plus tard).
-	local dot = Instance.new("Frame")
-	dot.Size = UDim2.fromScale(0.34, 0.34)
-	dot.Position = UDim2.fromScale(0.5, 0.02)
-	dot.AnchorPoint = Vector2.new(0.5, 0)
-	dot.BackgroundColor3 = ACCENT[role]
-	dot.BorderSizePixel = 0
-	local dotRatio = Instance.new("UIAspectRatioConstraint")
-	dotRatio.AspectRatio = 1
-	dotRatio.Parent = dot
-	local dotCorner = Instance.new("UICorner")
-	dotCorner.CornerRadius = UDim.new(1, 0)
-	dotCorner.Parent = dot
-	dot.Parent = card
+	-- Titre = le TextLabel interne du bouton (il porte déjà le contour du thème), repositionné au centre.
+	local title = card:FindFirstChild("TextLabel")
+	if title and title:IsA("TextLabel") then
+		title.Text = Config.Roles.LABEL[role]
+		title.AnchorPoint = Vector2.new(0.5, 0.5)
+		title.Position = UDim2.fromScale(0.5, 0.48)
+		title.Size = UDim2.fromScale(0.9, 0.22)
+		title.ZIndex = 6
+	end
 
-	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
-	title.AnchorPoint = Vector2.new(0.5, 0.5)
-	title.Position = UDim2.fromScale(0.5, 0.56)
-	title.Size = UDim2.fromScale(1, 0.16)
-	title.Text = Config.Roles.LABEL[role]
-	title.TextColor3 = c3(UI.TEXT)
-	title.TextScaled = true
-	title.Font = Enum.Font.GothamBold
-	title.Parent = card
-
+	-- Tagline sous le titre (au-dessus de la texture du thème via ZIndex).
 	local tag = Instance.new("TextLabel")
 	tag.BackgroundTransparency = 1
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
 	tag.Position = UDim2.fromScale(0.5, 0.8)
-	tag.Size = UDim2.fromScale(1, 0.22)
+	tag.Size = UDim2.fromScale(0.92, 0.2)
 	tag.Text = Config.Roles.TAGLINE[role]
-	tag.TextColor3 = c3(UI.TEXT_DIM)
+	tag.TextColor3 = c3(UI.TEXT)
+	tag.TextStrokeTransparency = 0.4
 	tag.TextScaled = true
 	tag.TextWrapped = true
-	tag.Font = Enum.Font.Gotham
+	tag.Font = Enum.Font.GothamMedium
+	tag.ZIndex = 6
 	tag.Parent = card
 	local tagSize = Instance.new("UITextSizeConstraint")
-	tagSize.MaxTextSize = 20
+	tagSize.MaxTextSize = 16
 	tagSize.Parent = tag
 
 	-- Choix du rôle : clic (tactile/souris) ET validation manette (Activated couvre les deux).
@@ -238,30 +203,14 @@ function PrepHud.init()
 	safePad.PaddingRight = UDim.new(0.04, 0)
 	safePad.Parent = safe
 
-	-- (1) Bouton « Invite » à gauche — invitation NATIVE (liste d'amis, cross-platform).
-	invite = Instance.new("TextButton")
+	-- (1) Bouton « Invite » — thématisé (kit ItemShopUI) — invitation NATIVE (cross-platform).
+	invite = Theme.button("+ Invite", c3(UI.INVITE_BG))
 	invite.Name = "Invite"
 	invite.AnchorPoint = Vector2.new(0, 0.5)
 	invite.Position = UDim2.fromScale(0.02, 0.14) -- haut-gauche (au-dessus des cartes) : pas de collision
 	invite.Size = UDim2.fromScale(0.16, 0.08)
-	invite.BackgroundColor3 = c3(UI.INVITE_BG)
-	invite.Text = "+ Invite"
-	invite.TextColor3 = WHITE
-	invite.TextScaled = true
-	invite.Font = Enum.Font.GothamBold
-	invite.AutoButtonColor = true
 	invite.Selectable = true
 	invite.Parent = safe
-	local invCorner = Instance.new("UICorner")
-	invCorner.CornerRadius = UDim.new(0, 10)
-	invCorner.Parent = invite
-	local invPad = Instance.new("UIPadding")
-	invPad.PaddingLeft = UDim.new(0, 10)
-	invPad.PaddingRight = UDim.new(0, 10)
-	invPad.Parent = invite
-	local invMax = Instance.new("UITextSizeConstraint")
-	invMax.MaxTextSize = 22
-	invMax.Parent = invite
 	invite.Activated:Connect(function()
 		-- Invitation native (peut ne pas être dispo selon la plateforme) : on protège l'appel.
 		pcall(function()
@@ -269,31 +218,15 @@ function PrepHud.init()
 		end)
 	end)
 
-	-- (1bis) « Change role » — apparaît SOUS Invite une fois un rôle choisi ; ré-affiche les cartes.
-	changeBtn = Instance.new("TextButton")
+	-- (1bis) « Change role » — thématisé — apparaît SOUS Invite une fois un rôle choisi ; ré-affiche les cartes.
+	changeBtn = Theme.button("↻ Change role", c3(UI.CARD_BG))
 	changeBtn.Name = "ChangeRole"
 	changeBtn.AnchorPoint = Vector2.new(0, 0.5)
 	changeBtn.Position = UDim2.fromScale(0.02, 0.24) -- juste sous Invite
 	changeBtn.Size = UDim2.fromScale(0.16, 0.08)
-	changeBtn.BackgroundColor3 = c3(UI.CARD_BG)
-	changeBtn.Text = "↻ Change role"
-	changeBtn.TextColor3 = WHITE
-	changeBtn.TextScaled = true
-	changeBtn.Font = Enum.Font.GothamBold
-	changeBtn.AutoButtonColor = true
 	changeBtn.Selectable = true
 	changeBtn.Visible = false
 	changeBtn.Parent = safe
-	local chCorner = Instance.new("UICorner")
-	chCorner.CornerRadius = UDim.new(0, 10)
-	chCorner.Parent = changeBtn
-	local chPad = Instance.new("UIPadding")
-	chPad.PaddingLeft = UDim.new(0, 10)
-	chPad.PaddingRight = UDim.new(0, 10)
-	chPad.Parent = changeBtn
-	local chMax = Instance.new("UITextSizeConstraint")
-	chMax.MaxTextSize = 20
-	chMax.Parent = changeBtn
 	changeBtn.Activated:Connect(function()
 		picking = true -- ré-ouvre le menu de cartes
 		refreshCards()
