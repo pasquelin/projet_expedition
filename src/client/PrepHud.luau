@@ -310,7 +310,7 @@ function PrepHud.init()
 	hint.Position = UDim2.fromScale(0, 0.98)
 	hint.Size = UDim2.fromScale(0.28, 0.05)
 	hint.BackgroundTransparency = 1
-	hint.Text = "🎮 Select : menu"
+	hint.Text = "🎮 △ / Y : menu"
 	hint.TextColor3 = c3(UI.TEXT_DIM)
 	hint.TextScaled = true
 	hint.TextXAlignment = Enum.TextXAlignment.Left
@@ -382,10 +382,11 @@ function PrepHud.init()
 		end)
 
 	-- MANETTE — accès aux boutons de gauche (bonne pratique Roblox : une touche bascule le focus UI ;
-	-- hors focus, le stick déplace le perso). ButtonSelect : entrer/sortir du menu. Une fois dans le menu,
-	-- DPad navigue (Invite <-> Change role) et A valide.
+	-- hors focus, le stick déplace le perso). TRIANGLE (ButtonY) : entrer/sortir du menu. Une fois dans le
+	-- menu, DPad navigue (Invite <-> Change role) et Croix (A) valide. NB : Select/Options sont réservés par
+	-- Roblox (absorbés) -> on prend une touche de façade fiable.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not gui.Enabled or input.KeyCode ~= Enum.KeyCode.ButtonSelect then
+		if processed or not gui.Enabled or input.KeyCode ~= Enum.KeyCode.ButtonY then
 			return
 		end
 		local cur = GuiService.SelectedObject
