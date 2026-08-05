@@ -32,6 +32,23 @@ local present: { [Player]: string } = {} -- joueurs dans la salle -> monde chois
 local ready: { [Player]: boolean } = {} -- présents entrés dans le portail vers la game (prêts)
 local chronoRunning = false
 local secondsLeft = 0
+local changeListeners: { (player: Player) -> () } = {} -- notifie « le lieu d'un joueur a changé » (roster équipe)
+
+-- Destination de prépa d'un joueur (nil s'il n'est pas dans la salle) — pour afficher son LIEU au roster.
+function PrepFlow.destOf(player: Player): string?
+	return present[player]
+end
+
+-- S'abonner aux changements de présence en prépa (HubGateway rafraîchit alors le roster d'équipe).
+function PrepFlow.onChange(fn: (player: Player) -> ())
+	table.insert(changeListeners, fn)
+end
+
+local function fireChange(player: Player)
+	for _, fn in ipairs(changeListeners) do
+		fn(player)
+	end
+end
 
 -- Comptes d'un GROUPE (même destination) : le lancement se décide PAR MAP (games concurrentes).
 local function groupCounts(dest: string): (number, number)
@@ -151,6 +168,7 @@ local function departTo(player: Player, dest: string)
 	clearFor(player)
 	Games.sendPhaseTo(player, GamePhase.LOBBY) -- de retour au Hub (hors game)
 	broadcast()
+	fireChange(player) -- son LIEU passe Préparation -> Hub (roster d'équipe)
 	PortalService.teleport(player, dest)
 end
 
@@ -162,6 +180,7 @@ function PrepFlow.enter(player: Player, dest: string)
 	PortalService.teleport(player, Config.Prep.MAP)
 	startChrono()
 	broadcast()
+	fireChange(player) -- son LIEU passe Hub -> Préparation (roster d'équipe)
 end
 
 function PrepFlow.start()
@@ -170,6 +189,7 @@ function PrepFlow.start()
 			present[player] = nil
 			ready[player] = nil
 			broadcast() -- les comptes des autres bougent
+			fireChange(player)
 		end
 	end)
 

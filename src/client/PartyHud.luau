@@ -1,11 +1,15 @@
 --!strict
--- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. TOUTE la barre d'équipe est ici,
--- empilée en HAUT-DROITE (source unique, ⛔ zéro dup avec PrepHud) : + Invite, Changer de rôle, roster,
--- Quitter, Rejoindre (masqués en EXPÉDITION). « Invite » et « Changer de rôle » réutilisent la MÊME logique
--- que la prépa : l'invite via PartyClient (source unique) ; « Changer de rôle » déclenche l'ACTION enregistrée
--- par PrepHud (le BOUTON déménage ici, le choix de rôle reste géré par PrepHud/serveur). Les popups (portail +
--- offre d'invitation) passent par le COMPOSANT Popup (kit, source unique). Accès manette : TRIANGLE
--- (Keys.INTERACT) entre/sort de la barre ; la navigation DPad + CROIX (A) valide (natif). Le serveur tranche.
+-- PROJET EXPEDITION — PartyHud (brique 3) : PANNEAU D'ÉQUIPE persistant (haut-droite), bâti sur le KIT
+-- (Theme.dialog = panneau ItemShop ; Theme.button). TOUJOURS présent ; son CONTENU s'adapte au contexte
+-- (Hub / Préparation / Expédition) :
+--   • Roster : un membre par ligne, avec son LIEU (Hub / Préparation / Expédition:<map>).
+--   • + Invite : visible tant que l'équipe a < 4 membres (caché à 4/4).
+--   • Changer de rôle : piloté par PrepHud (prépa + rôle choisi) — le BOUTON vit ici, l'ACTION reste PrepHud.
+--   • Quitter / Rejoindre : à partir de 2 membres (une party de 1 = solo).
+--   • Exclure (rouge) : seulement pour le CHEF (créateur = 1ᵉʳ membre), sur les autres membres.
+--   • Réduire/agrandir : le X du kit réduit le panneau en une pastille ; en EXPÉDITION il est réduit d'office.
+-- Manette : TRIANGLE (Keys.INTERACT) entre dans le panneau / en sort ; DPad navigue ; CROIX (A) valide (natif).
+-- Les popups (portail + invitation) passent par le composant Popup. Le serveur (HubGateway) tranche.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
@@ -20,47 +24,142 @@ local Keys = require(script.Parent.Keys)
 local PartyClient = require(script.Parent.PartyClient)
 local Popup = require(script.Parent.Popup)
 
+type Member = { userId: number, name: string, location: string }
+
 local PartyHud = {}
 
 local player = Players.LocalPlayer
+local myUserId = player.UserId
 local c3 = UiTemplate.color3
 local UI = Config.Ui
 
-local partyId = ""
-local memberCount = 0
-local prepActive = false -- true en prépa : PrepHud pilote le focus manette (la barre se met en retrait ici)
-
-local gui: ScreenGui
-local inviteBtn: TextButton
-local rosterLabel: TextLabel
-local leaveBtn: TextButton
-local rejoinBtn: TextButton
-local changeRoleBtn: TextButton -- « Changer de rôle » : le BOUTON vit ici (barre équipe), l'ACTION reste PrepHud.
+local leaderId = 0
+local members: { Member } = {}
+local phase = GamePhase.LOBBY
+local minimized = false
+local prepActive = false -- true en prépa : PrepHud pilote le focus manette
 local onChangeRoleFn: (() -> ())? = nil
 
+local gui: ScreenGui
+local panel: GuiObject
+local titleLabel: TextLabel?
+local rosterScroll: ScrollingFrame
+local inviteBtn: TextButton
+local changeRoleBtn: TextButton
+local leaveBtn: TextButton
+local rejoinBtn: TextButton
+local chip: TextButton -- pastille « Équipe (n) » quand réduit
+
+local function memberCount(): number
+	return #members
+end
+
+local function iAmLeader(): boolean
+	return leaderId == myUserId and memberCount() >= 2
+end
+
+-- (Re)construit les lignes du roster (nom + lieu + Exclure si je suis chef). Kit pour les boutons.
+local function rebuildRoster()
+	for _, child in ipairs(rosterScroll:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	for i, m in ipairs(members) do
+		local row = Instance.new("Frame")
+		row.Name = "Row_" .. m.userId
+		row.Size = UDim2.new(1, 0, 0, 46)
+		row.BackgroundColor3 = c3(UI.CARD_BG)
+		row.BackgroundTransparency = 0.25
+		row.BorderSizePixel = 0
+		row.LayoutOrder = i
+		local rc = Instance.new("UICorner")
+		rc.CornerRadius = UDim.new(0, 6)
+		rc.Parent = row
+
+		local isLeaderRow = m.userId == leaderId
+		local name = Instance.new("TextLabel")
+		name.BackgroundTransparency = 1
+		name.AnchorPoint = Vector2.new(0, 0)
+		name.Position = UDim2.fromScale(0.04, 0.08)
+		name.Size = UDim2.fromScale(0.62, 0.5)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.TextYAlignment = Enum.TextYAlignment.Center
+		name.Font = Enum.Font.GothamBold
+		name.TextScaled = true
+		name.TextColor3 = c3(UI.TEXT)
+		name.Text = (if isLeaderRow then "👑 " else "") .. m.name
+		name.Parent = row
+		local nMax = Instance.new("UITextSizeConstraint")
+		nMax.MaxTextSize = 16
+		nMax.Parent = name
+
+		local loc = Instance.new("TextLabel")
+		loc.BackgroundTransparency = 1
+		loc.AnchorPoint = Vector2.new(0, 1)
+		loc.Position = UDim2.fromScale(0.04, 0.94)
+		loc.Size = UDim2.fromScale(0.62, 0.42)
+		loc.TextXAlignment = Enum.TextXAlignment.Left
+		loc.TextYAlignment = Enum.TextYAlignment.Center
+		loc.Font = Enum.Font.Gotham
+		loc.TextScaled = true
+		loc.TextColor3 = c3(UI.TEXT_DIM)
+		loc.Text = m.location
+		loc.Parent = row
+		local lMax = Instance.new("UITextSizeConstraint")
+		lMax.MaxTextSize = 13
+		lMax.Parent = loc
+
+		-- Exclure : seulement si JE suis chef et que la ligne n'est pas moi.
+		if iAmLeader() and m.userId ~= myUserId then
+			local kick = Theme.button("Exclure", c3(UI.DANGER_BG))
+			kick.AnchorPoint = Vector2.new(1, 0.5)
+			kick.Position = UDim2.fromScale(0.97, 0.5)
+			kick.Size = UDim2.fromScale(0.3, 0.7)
+			kick.Selectable = true
+			kick.Parent = row
+			local targetId = m.userId
+			kick.Activated:Connect(function()
+				Net.event("ReqKick"):FireServer({ userId = targetId })
+			end)
+		end
+		row.Parent = rosterScroll
+	end
+end
+
 local function applyState()
-	-- Une party de 1 n'existe que pour pouvoir inviter : elle est SOLO visuellement. On n'est « en équipe »
-	-- (roster + Quitter + Rejoindre) qu'à partir de 2 membres (correction : « Équipe : 1/4 » en solo).
-	local inParty = partyId ~= "" and memberCount >= 2
-	rosterLabel.Visible = inParty
-	rosterLabel.Text = "Équipe : " .. memberCount .. "/4"
-	leaveBtn.Visible = inParty
-	rejoinBtn.Visible = inParty
+	local n = memberCount()
+	local inTeam = n >= 2 -- une party de 1 = solo
+	if titleLabel then
+		titleLabel.Text = if n > 0 then "Équipe " .. n .. "/4" else "Équipe"
+	end
+	rebuildRoster()
+	inviteBtn.Visible = n < 4 -- caché à 4/4
+	leaveBtn.Visible = inTeam
+	rejoinBtn.Visible = inTeam
+	Theme.setText(chip, "👥 Équipe" .. (if n > 0 then " " .. n else ""))
 end
 
-local function makeSideButton(text: string, accent: Color3, posY: number): TextButton
-	local b = Theme.button(text, accent)
-	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Position = UDim2.fromScale(0.98, posY)
-	b.Size = UDim2.fromScale(0.17, 0.06)
-	b.Visible = false
-	b.Selectable = true
-	b.Parent = gui
-	return b
+-- Réduit/agrandit le panneau (pastille quand réduit). En EXPÉDITION on force la réduction (place à l'HUD).
+local function setMinimized(v: boolean)
+	minimized = v
+	local forced = phase == GamePhase.EXPEDITION
+	panel.Visible = not (v or forced)
+	chip.Visible = v or forced
+	if
+		(v or forced)
+		and GuiService.SelectedObject
+		and GuiService.SelectedObject:IsDescendantOf(panel)
+	then
+		GuiService.SelectedObject = nil
+	end
 end
 
--- ===== Focus manette de la barre d'équipe (Triangle entre/sort ; DPad navigue par géométrie ; A valide) =====
-local function firstVisibleButton(): TextButton?
+-- ===== Focus manette (Triangle entre/sort ; DPad par géométrie ; A valide) =====
+local function firstFocusable(): TextButton?
+	if chip.Visible then
+		return chip
+	end
 	for _, b in { inviteBtn, changeRoleBtn, leaveBtn, rejoinBtn } do
 		if b and b.Visible then
 			return b
@@ -75,7 +174,10 @@ function PartyHud.hasFocus(): boolean
 end
 
 function PartyHud.focusFirst()
-	local b = firstVisibleButton()
+	if chip.Visible then
+		setMinimized(false) -- agrandir avant de focaliser le contenu
+	end
+	local b = firstFocusable()
 	if b then
 		GuiService.SelectedObject = b
 	end
@@ -87,9 +189,19 @@ function PartyHud.releaseFocus()
 	end
 end
 
--- PrepHud signale qu'il gère le focus manette (prépa) : la barre d'équipe ne prend PAS le Triangle.
 function PartyHud.setPrepActive(active: boolean)
 	prepActive = active
+end
+
+-- Pilotage du bouton « Changer de rôle » depuis PrepHud (seul à connaître phase + rôle choisi).
+function PartyHud.setChangeRoleVisible(visible: boolean)
+	if changeRoleBtn then
+		changeRoleBtn.Visible = visible
+	end
+end
+
+function PartyHud.onChangeRole(fn: () -> ())
+	onChangeRoleFn = fn
 end
 
 function PartyHud.init()
@@ -100,69 +212,118 @@ function PartyHud.init()
 	gui.DisplayOrder = 5
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	rosterLabel = Instance.new("TextLabel")
-	rosterLabel.Name = "Roster"
-	rosterLabel.AnchorPoint = Vector2.new(1, 0.5)
-	rosterLabel.Position = UDim2.fromScale(0.98, 0.23)
-	rosterLabel.Size = UDim2.fromScale(0.17, 0.05)
-	rosterLabel.BackgroundColor3 = c3(UI.PANEL_BG)
-	rosterLabel.BackgroundTransparency = 0.3
-	rosterLabel.TextColor3 = c3(UI.TEXT)
-	rosterLabel.TextScaled = true
-	rosterLabel.Font = Enum.Font.GothamBold
-	rosterLabel.Text = ""
-	rosterLabel.Visible = false
-	rosterLabel.Parent = gui
-	local rCorner = Instance.new("UICorner")
-	rCorner.CornerRadius = UDim.new(0, 8)
-	rCorner.Parent = rosterLabel
-	local rMax = Instance.new("UITextSizeConstraint")
-	rMax.MaxTextSize = 18
-	rMax.Parent = rosterLabel
+	-- Panneau du kit, placé à DROITE, persistant (pas modal). Le X du kit = réduire.
+	local dialog = Theme.dialog("Équipe")
+	panel = dialog.panel
+	panel.AnchorPoint = Vector2.new(1, 0.5)
+	panel.Position = UDim2.fromScale(0.99, 0.5)
+	panel.Size = UDim2.fromScale(0.24, 0.62)
+	panel.Parent = gui
+	local pSize = Instance.new("UISizeConstraint")
+	pSize.MinSize = Vector2.new(180, 240)
+	pSize.MaxSize = Vector2.new(360, 560)
+	pSize.Parent = panel
+	titleLabel = panel:FindFirstChild("ShopLabel", true) :: TextLabel?
+	if dialog.close then
+		dialog.close.Activated:Connect(function()
+			setMinimized(true)
+		end)
+	end
 
-	-- Barre d'équipe empilée (haut-droite), dans l'ORDRE : Invite, Changer de rôle, [roster], Quitter, Rejoindre.
-	-- Invite AU HUB ET en prépa (même logique unique que la prépa, via PartyClient). Toujours dispo.
-	inviteBtn = makeSideButton("+ Invite", c3(UI.INVITE_BG), 0.08)
-	inviteBtn.Visible = true
+	-- Zone roster (scroll) en haut du corps ; actions empilées en bas.
+	rosterScroll = Instance.new("ScrollingFrame")
+	rosterScroll.Name = "Roster"
+	rosterScroll.AnchorPoint = Vector2.new(0.5, 0)
+	rosterScroll.Position = UDim2.fromScale(0.5, 0)
+	rosterScroll.Size = UDim2.fromScale(1, 0.52)
+	rosterScroll.BackgroundTransparency = 1
+	rosterScroll.BorderSizePixel = 0
+	rosterScroll.ScrollBarThickness = 4
+	rosterScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	rosterScroll.CanvasSize = UDim2.new()
+	rosterScroll.Parent = dialog.body
+	local rList = Instance.new("UIListLayout")
+	rList.FillDirection = Enum.FillDirection.Vertical
+	rList.Padding = UDim.new(0, 4)
+	rList.SortOrder = Enum.SortOrder.LayoutOrder
+	rList.Parent = rosterScroll
+
+	-- Actions empilées en bas du corps.
+	local actions = Instance.new("Frame")
+	actions.Name = "Actions"
+	actions.AnchorPoint = Vector2.new(0.5, 1)
+	actions.Position = UDim2.fromScale(0.5, 1)
+	actions.Size = UDim2.fromScale(1, 0.46)
+	actions.BackgroundTransparency = 1
+	actions.Parent = dialog.body
+	local aList = Instance.new("UIListLayout")
+	aList.FillDirection = Enum.FillDirection.Vertical
+	aList.Padding = UDim.new(0, 6)
+	aList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	aList.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	aList.SortOrder = Enum.SortOrder.LayoutOrder
+	aList.Parent = actions
+
+	local function makeAction(text: string, accent: Color3, order: number): TextButton
+		local b = Theme.button(text, accent)
+		b.Size = UDim2.fromScale(0.94, 0.22)
+		b.LayoutOrder = order
+		b.Selectable = true
+		b.Parent = actions
+		return b
+	end
+
+	inviteBtn = makeAction("+ Invite", c3(UI.INVITE_BG), 1)
 	inviteBtn.Activated:Connect(PartyClient.invite)
-
-	-- « Changer de rôle » : le BOUTON vit ici, mais l'ACTION (ré-ouvrir les cartes) reste PrepHud, enregistrée
-	-- via PartyHud.onChangeRole. Visibilité pilotée par PrepHud (prépa + rôle choisi) via setChangeRoleVisible.
-	changeRoleBtn = makeSideButton("Changer de rôle", c3(UI.CARD_BG), 0.155)
+	changeRoleBtn = makeAction("Changer de rôle", c3(UI.CARD_BG), 2)
+	changeRoleBtn.Visible = false
 	changeRoleBtn.Activated:Connect(function()
 		if onChangeRoleFn then
 			onChangeRoleFn()
 		end
 	end)
-
-	leaveBtn = makeSideButton("Quitter l'équipe", c3(UI.CARD_BG), 0.305)
+	leaveBtn = makeAction("Quitter l'équipe", c3(UI.DANGER_BG), 3)
+	leaveBtn.Visible = false
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
 	end)
-	rejoinBtn = makeSideButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.38)
+	rejoinBtn = makeAction("Rejoindre mon équipe", c3(UI.CARD_BG), 4)
+	rejoinBtn.Visible = false
 	rejoinBtn.Activated:Connect(function()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
 
-	-- Manette : TRIANGLE entre dans la barre d'équipe (focus 1er bouton) / en ressort. Actif seulement au Hub
-	-- (hors prépa : PrepHud pilote alors le focus) et si aucune popup n'est ouverte (Popup a la priorité).
+	-- Pastille « réduit » (kit) : cliquer pour agrandir.
+	chip = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
+	chip.AnchorPoint = Vector2.new(1, 0)
+	chip.Position = UDim2.fromScale(0.99, 0.06)
+	chip.Size = UDim2.fromScale(0.16, 0.06)
+	chip.Selectable = true
+	chip.Visible = false
+	chip.Parent = gui
+	chip.Activated:Connect(function()
+		setMinimized(false)
+	end)
+
+	-- Manette : TRIANGLE entre/sort du panneau (actif hors prépa — PrepHud pilote alors le focus — et si aucune
+	-- popup n'est ouverte). ROND (Keys.BACK) réduit le panneau (sortie).
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not gui.Enabled or prepActive or Popup.isOpen() then
+		if processed or prepActive or Popup.isOpen() then
 			return
 		end
-		if input.KeyCode ~= Keys.INTERACT then
-			return
-		end
-		if PartyHud.hasFocus() then
+		if input.KeyCode == Keys.INTERACT then
+			if PartyHud.hasFocus() then
+				PartyHud.releaseFocus()
+			else
+				PartyHud.focusFirst()
+			end
+		elseif input.KeyCode == Keys.BACK and PartyHud.hasFocus() then
 			PartyHud.releaseFocus()
-		else
-			PartyHud.focusFirst()
+			setMinimized(true)
 		end
 	end)
 
-	-- ===== Remotes -> popups (composant Popup, kit) =====
-	-- Convention popup : CONFIRM (bleu, A/Croix) = action positive ; CANCEL (rouge) = négative ; onEscape
-	-- (Rond/X) = sortie SÛRE. Pour les portails, la sortie sûre renvoie CANCEL (ne quitte jamais par erreur).
+	-- ===== Remotes =====
 	local function portalCancel()
 		Net.event("ReqPortalChoice"):FireServer({ choice = "CANCEL" })
 	end
@@ -185,7 +346,7 @@ function PartyHud.init()
 				},
 				onEscape = portalCancel,
 			})
-		else -- LEAVE_OR_CANCEL (équipe en expédition — même map OU autre map)
+		else -- LEAVE_OR_CANCEL (équipe en expédition)
 			Popup.show({
 				title = "Équipe en expédition",
 				message = "Impossible de rejoindre ton équipe maintenant. Quitter l'équipe pour partir sur cette map, ou annuler ?",
@@ -212,38 +373,29 @@ function PartyHud.init()
 						Net.event("ReqAcceptInvite"):FireServer({ partyId = p.partyId })
 					end,
 				},
-				cancel = { text = "Ignorer" }, -- fn nil = simple fermeture
+				cancel = { text = "Ignorer" },
 			})
 		end)
 
 	Net.event("PartyState").OnClientEvent:Connect(function(p: {
 		partyId: string,
-		members: { number },
+		leaderId: number,
+		members: { Member },
 		phase: string,
 	})
-		partyId = p.partyId
-		memberCount = #p.members
+		leaderId = p.leaderId or 0
+		members = p.members or {}
 		applyState()
 	end)
 
-	-- Team-UI (roster/boutons) masqué en EXPÉDITION (on gère son équipe au Hub / en prépa).
+	-- La phase pilote la réduction d'office en EXPÉDITION (place à l'HUD) et l'agrandissement au retour.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
-		gui.Enabled = p.phase ~= GamePhase.EXPEDITION
+		phase = p.phase
+		setMinimized(minimized) -- ré-applique (forced dépend de la phase)
 	end)
 
 	applyState()
-end
-
--- Pilotage du bouton « Changer de rôle » depuis PrepHud (le seul à connaître phase + rôle choisi).
-function PartyHud.setChangeRoleVisible(visible: boolean)
-	if changeRoleBtn then
-		changeRoleBtn.Visible = visible
-	end
-end
-
--- PrepHud enregistre ici l'ACTION du bouton « Changer de rôle » (ré-ouvrir les cartes de rôle).
-function PartyHud.onChangeRole(fn: () -> ())
-	onChangeRoleFn = fn
+	setMinimized(false)
 end
 
 return PartyHud

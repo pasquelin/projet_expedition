@@ -44,6 +44,7 @@ local EVENT_NAMES: { string } = {
 	"ReqRejoinTeam", -- {} : « Rejoindre mon équipe » (le serveur me téléporte où elle est)
 	"ReqPortalChoice", -- {choice} : réponse au popup de portail ("JOIN" | "LEAVE" | "CANCEL")
 	"ReqAcceptInvite", -- {partyId} : accepter une invitation EN SERVEUR (mode LOCAL) -> rejoint l'équipe
+	"ReqKick", -- {userId} : le CHEF (créateur) exclut un équipier de l'équipe
 }
 
 local Net = {}

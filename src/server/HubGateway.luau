@@ -24,16 +24,47 @@ local function noticeTo(player: Player, text: string)
 	Net.event("Notice"):FireClient(player, { text = text })
 end
 
--- Diffuse l'état d'équipe (roster + phase) au client d'un joueur (PartyHud).
+-- LIEU d'un membre (pour le panneau d'équipe) : Expédition:<map> / Préparation:<map> / Hub. « ? » si le
+-- membre est sur un AUTRE serveur (LIVE) — on ne peut pas lire son état local.
+local function locationOf(userId: number): string
+	local player = Players:GetPlayerByUserId(userId)
+	if not player then
+		return "?"
+	end
+	local g = Games.ofPlayer(player)
+	if g then
+		return "Expédition : " .. g.dest
+	end
+	local prepDest = PrepFlow.destOf(player)
+	if prepDest then
+		return "Préparation : " .. prepDest
+	end
+	return "Hub"
+end
+
+-- Diffuse l'état d'équipe au client d'un joueur (PartyHud) : roster détaillé (nom + LIEU par membre), chef
+-- (leaderId = créateur = 1ᵉʳ membre) et phase de la partie en cours de l'équipe.
 local function pushState(userId: number)
 	local player = Players:GetPlayerByUserId(userId)
 	if not player then
 		return
 	end
 	local rec = Party.of(userId)
+	local members: { { userId: number, name: string, location: string } } = {}
+	if rec then
+		for _, id in ipairs(rec.members) do
+			local p = Players:GetPlayerByUserId(id)
+			members[#members + 1] = {
+				userId = id,
+				name = if p then p.DisplayName else "Joueur",
+				location = locationOf(id),
+			}
+		end
+	end
 	Net.event("PartyState"):FireClient(player, {
 		partyId = if rec then rec.partyId else "",
-		members = if rec then rec.members else {},
+		leaderId = if rec and rec.members[1] then rec.members[1] else 0, -- créateur = chef
+		members = members,
 		phase = if rec and rec.currentGame then rec.currentGame.phase else "",
 	})
 end
@@ -257,6 +288,45 @@ function HubGateway.start()
 		pushState(player.UserId)
 	end)
 	Net.event("ReqRejoinTeam").OnServerEvent:Connect(onRejoin)
+	-- Exclure un équipier : réservé au CHEF (créateur = 1ᵉʳ membre). L'exclu quitte l'équipe et est prévenu.
+	Net.event("ReqKick").OnServerEvent:Connect(function(player: Player, p: { userId: number })
+		local rec = Party.of(player.UserId)
+		if not rec or rec.members[1] ~= player.UserId then
+			return -- pas d'équipe, ou pas le chef
+		end
+		local target = if type(p) == "table" then p.userId else nil
+		if type(target) ~= "number" or target == player.UserId then
+			return
+		end
+		local isMember = false
+		for _, id in ipairs(rec.members) do
+			if id == target then
+				isMember = true
+				break
+			end
+		end
+		if not isMember then
+			return
+		end
+		local pid = rec.partyId
+		Party.leave(target)
+		pushToParty(pid)
+		pushState(target) -- l'exclu voit son roster vidé (redevient solo)
+		local tp = Players:GetPlayerByUserId(target)
+		if tp then
+			noticeTo(tp, "Tu as été exclu de l'équipe.")
+		end
+	end)
+
+	-- Le LIEU d'un membre change (entrée/sortie de prépa) -> rafraîchir le roster de toute son équipe.
+	PrepFlow.onChange(function(p: Player)
+		local rec = Party.of(p.UserId)
+		if rec then
+			pushToParty(rec.partyId)
+		else
+			pushState(p.UserId)
+		end
+	end)
 	Net.event("ReqPortalChoice").OnServerEvent
 		:Connect(function(player: Player, p: { choice: string })
 			onPortalChoice(player, p.choice)
