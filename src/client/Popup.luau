@@ -129,7 +129,7 @@ function Popup.start()
 	msgLabel.Text = ""
 	msgLabel.Parent = column
 	local mMax = Instance.new("UITextSizeConstraint")
-	mMax.MaxTextSize = 24
+	mMax.MaxTextSize = 32 -- description GROSSE (cf. pack)
 	mMax.Parent = msgLabel
 	local mStroke = Instance.new("UIStroke") -- contour noir (comme les textes du pack)
 	mStroke.Color = Color3.new(0, 0, 0)

@@ -17,6 +17,7 @@ local Role = require(ReplicatedStorage.Shared.Declarations.Role)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
 local PartyHud = require(script.Parent.PartyHud)
 local Popup = require(script.Parent.Popup)
@@ -42,14 +43,15 @@ local gui: ScreenGui
 local banner: TextLabel
 local row: Frame
 local hint: TextLabel
+local changeBtn: TextButton -- « Changer de rôle » (autonome, bas-centre) : ré-ouvre les cartes après un choix
 
--- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu disparaît et « Change role » (dans la barre
--- d'équipe PartyHud, haut-droite) apparaît ; en attente (meReady) tout est masqué.
+-- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu se replie et « Changer de rôle » apparaît
+-- (bas-centre) pour ré-ouvrir ; en attente (meReady) tout est masqué.
 local function refreshCards()
 	local canPick = phase == GamePhase.PREPARATION and present > 0 and not meReady
 	row.Visible = canPick and picking
-	-- « Change role » vit dans PartyHud (barre d'équipe) : visible seulement cartes REPLIÉES + rôle choisi.
-	PartyHud.setChangeRoleVisible(canPick and not picking and myRole ~= nil)
+	-- « Changer de rôle » (bas-centre) : visible seulement cartes REPLIÉES + rôle choisi.
+	changeBtn.Visible = canPick and not picking and myRole ~= nil
 	-- Manette/TV : poser le focus SEULEMENT si la sélection n'est pas déjà sur une carte (sinon on la
 	-- ré-ancrerait sur Scout à CHAQUE PrepState -> impossible de naviguer).
 	if not UserInputService.GamepadEnabled then
@@ -229,9 +231,6 @@ end
 local function refreshVisible()
 	local visible = phase == GamePhase.PREPARATION and present > 0
 	gui.Enabled = visible
-	-- En prépa, PrepHud pilote le focus manette (cartes + délégation à la barre d'équipe) : la barre se met
-	-- en retrait (elle ne capte pas le Triangle) pour éviter deux handlers concurrents sur la même touche.
-	PartyHud.setPrepActive(visible)
 	if hint then
 		hint.Visible = visible and UserInputService.GamepadEnabled
 	end
@@ -268,10 +267,17 @@ function PrepHud.init()
 	safePad.PaddingRight = UDim.new(0.04, 0)
 	safePad.Parent = safe
 
-	-- « + Invite » et « Changer de rôle » vivent désormais dans PartyHud (barre d'équipe, haut-droite) — source
-	-- UNIQUE, ⛔ zéro dup. Ici on n'enregistre QUE l'ACTION de « Changer de rôle » (ré-ouvrir les cartes) ;
-	-- PartyHud pilote sa visibilité (cf. refreshCards -> setChangeRoleVisible). L'invite reste PartyClient.
-	PartyHud.onChangeRole(function()
+	-- « Changer de rôle » (autonome, bas-centre, kit) : ré-ouvre les cartes après un choix. Visible géré par
+	-- refreshCards (cartes repliées + rôle choisi). L'invite d'équipe vit dans la popup roster (PartyHud).
+	changeBtn = Theme.button("Changer de rôle", c3(UI.CARD_BG))
+	changeBtn.Name = "ChangeRole"
+	changeBtn.AnchorPoint = Vector2.new(0.5, 1)
+	changeBtn.Position = UDim2.fromScale(0.5, 0.9)
+	changeBtn.Size = UDim2.new(0.28, 0, 0, Theme.BUTTON_HEIGHT)
+	changeBtn.Selectable = true
+	changeBtn.Visible = false
+	changeBtn.Parent = safe
+	changeBtn.Activated:Connect(function()
 		picking = true -- ré-ouvre le menu de cartes
 		refreshCards()
 	end)
@@ -356,22 +362,23 @@ function PrepHud.init()
 		end)
 
 	-- MANETTE — TRIANGLE (Keys.INTERACT) bascule le focus UI (hors focus, le stick déplace le perso). Cycle :
-	-- cartes de rôle (si affichées) -> barre d'équipe à DROITE (Invite / Changer de rôle / Quitter / Rejoindre,
-	-- dans PartyHud) -> sortie. Une fois focalisé, le DPad navigue par géométrie et CROIX (A) valide (natif).
-	-- Une popup ouverte a la priorité (Popup gère Rond/Croix). NB : Select/Options réservés par Roblox.
+	-- cartes de rôle (si affichées) -> « Changer de rôle » (si replié) -> bouton Équipe (PartyHud) -> sortie.
+	-- Une fois focalisé, le DPad navigue et CROIX (A) valide (natif). Popup ouverte = priorité (Popup gère Rond).
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if processed or not gui.Enabled or input.KeyCode ~= Keys.INTERACT or Popup.isOpen() then
 			return
 		end
 		local cur = GuiService.SelectedObject
 		if cur and cur:IsDescendantOf(gui) then
-			GuiService.SelectedObject = nil -- dans les cartes -> sortir (déplacement)
+			GuiService.SelectedObject = nil -- dans la prépa (cartes / Changer de rôle) -> sortir (déplacement)
 		elseif PartyHud.hasFocus() then
-			PartyHud.releaseFocus() -- dans la barre d'équipe -> sortir (déplacement)
+			PartyHud.releaseFocus() -- sur le bouton Équipe -> sortir (déplacement)
 		elseif row.Visible then
 			GuiService.SelectedObject = cards[Role.ORDER[1]] -- entrer dans les cartes de rôle
+		elseif changeBtn.Visible then
+			GuiService.SelectedObject = changeBtn -- rôle choisi -> « Changer de rôle »
 		else
-			PartyHud.focusFirst() -- cartes repliées -> entrer dans la barre d'équipe (droite)
+			PartyHud.focusFirst() -- sinon -> bouton Équipe (haut-droite)
 		end
 	end)
 end

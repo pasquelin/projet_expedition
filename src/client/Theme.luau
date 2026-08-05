@@ -117,29 +117,36 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 		if ratio then
 			ratio:Destroy()
 		end
-		local label = panel:FindFirstChild("ShopLabel", true)
-		if label and label:IsA("TextLabel") then
-			label.Text = titleText
-			-- Style TITRE (cf. header du pack) : GROS, gras, contour noir, ALIGNÉ À GAUCHE après l'icône. Le
-			-- cadre par défaut est trop étroit (0.375) -> les mots longs rétrécissent ; on l'élargit.
-			label.AnchorPoint = Vector2.new(0, 0.5)
-			label.Position = UDim2.fromScale(0.16, 0.5) -- juste après la pastille d'icône
-			label.Size = UDim2.fromScale(0.64, 0.82)
-			label.TextXAlignment = Enum.TextXAlignment.Left
-			label.TextYAlignment = Enum.TextYAlignment.Center
-			label.TextScaled = true
-			label.TextWrapped = false
-			local titleMax = label:FindFirstChildOfClass("UITextSizeConstraint")
-				or Instance.new("UITextSizeConstraint")
-			titleMax.MaxTextSize = 44
-			titleMax.Parent = label
-			-- Contour noir net (comme le pack) : on garde/renforce le UIStroke du kit.
-			local st = label:FindFirstChildOfClass("UIStroke")
-			if st then
-				st.Enabled = true
-				st.Color = Color3.new(0, 0, 0)
-				st.Thickness = math.max(st.Thickness, 2)
-			end
+		-- TITRE (cf. header du pack : GROS, gras rond, contour noir, aligné à GAUCHE). Le libellé du kit rend
+		-- trop petit (cadre étroit) et sur une pastille sombre -> on le MASQUE et on pose NOTRE titre sur le
+		-- Header (FredokaOne, contour noir épais, fond transparent). Nommé « ShopLabel » -> les appelants le
+		-- retrouvent tel quel pour changer le texte.
+		local kitLabel = panel:FindFirstChild("ShopLabel", true)
+		local header = if kitLabel then kitLabel.Parent else nil
+		if kitLabel and header then
+			kitLabel.Name = "ShopLabelKit"
+			(kitLabel :: TextLabel).Visible = false
+			local title = Instance.new("TextLabel")
+			title.Name = "ShopLabel"
+			title.AnchorPoint = Vector2.new(0, 0.5)
+			title.Position = UDim2.fromScale(0.17, 0.5) -- après la pastille d'icône
+			title.Size = UDim2.fromScale(0.66, 0.92) -- remplit la hauteur du header -> gros titre
+			title.BackgroundTransparency = 1
+			title.Text = titleText
+			title.TextColor3 = Color3.new(1, 1, 1)
+			title.TextXAlignment = Enum.TextXAlignment.Left
+			title.TextYAlignment = Enum.TextYAlignment.Center
+			title.TextScaled = true
+			title.Font = Enum.Font.FredokaOne
+			title.ZIndex = 10
+			local titleMax = Instance.new("UITextSizeConstraint")
+			titleMax.MaxTextSize = 60
+			titleMax.Parent = title
+			local st = Instance.new("UIStroke")
+			st.Color = Color3.new(0, 0, 0)
+			st.Thickness = 3
+			st.Parent = title
+			title.Parent = header
 		end
 		-- Masque le contenu boutique (TabButtons + items) ; on garde le Header (titre + Close).
 		for _, name in { "TabButtons", "Items" } do

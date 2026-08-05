@@ -1,15 +1,10 @@
 --!strict
--- PROJET EXPEDITION — PartyHud (brique 3) : PANNEAU D'ÉQUIPE persistant (haut-droite), bâti sur le KIT
--- (Theme.dialog = panneau ItemShop ; Theme.button). TOUJOURS présent ; son CONTENU s'adapte au contexte
--- (Hub / Préparation / Expédition) :
---   • Roster : un membre par ligne, avec son LIEU (Hub / Préparation / Expédition:<map>).
---   • + Invite : visible tant que l'équipe a < 4 membres (caché à 4/4).
---   • Changer de rôle : piloté par PrepHud (prépa + rôle choisi) — le BOUTON vit ici, l'ACTION reste PrepHud.
---   • Quitter / Rejoindre : à partir de 2 membres (une party de 1 = solo).
---   • Exclure (rouge) : seulement pour le CHEF (créateur = 1ᵉʳ membre), sur les autres membres.
---   • Réduire/agrandir : le X du kit réduit le panneau en une pastille ; en EXPÉDITION il est réduit d'office.
--- Manette : TRIANGLE (Keys.INTERACT) entre dans le panneau / en sort ; DPad navigue ; CROIX (A) valide (natif).
--- Les popups (portail + invitation) passent par le composant Popup. Le serveur (HubGateway) tranche.
+-- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client, modèle BOUTON -> POPUP (comme le pack).
+-- Un bouton « Équipe » en HAUT-DROITE (visible au Hub et en PRÉPARATION, CACHÉ en EXPÉDITION) ouvre une
+-- POPUP roster (kit, Theme.dialog) : liste des équipiers + leur LIEU, et les actions UNIQUES : + Invite
+-- (caché à 4/4), Quitter / Rejoindre (équipe ≥ 2), Exclure (si je suis le chef = créateur). ⛔ UN SEUL bouton
+-- Invite (dans la popup). Les popups de portail + offres d'invitation passent par le composant Popup.
+-- Manette : TRIANGLE focalise le bouton Équipe ; dans la popup, CROIX valide / ROND ferme. Le serveur tranche.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
@@ -35,23 +30,19 @@ local UI = Config.Ui
 
 local leaderId = 0
 local members: { Member } = {}
-local teamPhase = "" -- phase de la partie en cours de l'ÉQUIPE (PartyState) : gate « Rejoindre »
-local phase = GamePhase.LOBBY -- MA phase (MatchPhase) : réduit le panneau en expédition
-local minimized = false
-local prepActive = false -- true en prépa : PrepHud pilote le focus manette
-local onChangeRoleFn: (() -> ())? = nil
+local teamPhase = "" -- phase de la partie en cours de l'équipe (gate « Rejoindre »)
+local phase = GamePhase.LOBBY -- MA phase (cache le bouton Équipe en expédition)
 
 local gui: ScreenGui
-local panel: GuiObject
-local titleLabel: TextLabel?
-local rosterScroll: ScrollingFrame
-local soloInvite: TextButton -- bouton « + Invite » AUTONOME quand solo (pas de panneau vide)
-local inviteBtn: TextButton -- « + Invite » DANS le panneau (en équipe)
-local changeRoleBtn: TextButton
+local teamBtn: TextButton
+local rosterGui: ScreenGui
+local rosterPanel: GuiObject
+local rosterTitle: TextLabel?
+local rosterList: Frame
+local inviteBtn: TextButton
 local leaveBtn: TextButton
 local rejoinBtn: TextButton
-local leaveRow: Frame -- rangée horizontale Quitter | Rejoindre
-local chip: TextButton -- pastille « Équipe (n) » quand réduit
+local leaveRow: Frame
 
 local function memberCount(): number
 	return #members
@@ -61,9 +52,13 @@ local function iAmLeader(): boolean
 	return leaderId == myUserId and memberCount() >= 2
 end
 
--- (Re)construit les lignes du roster (nom + lieu + Exclure si je suis chef). Kit pour les boutons.
+local function rosterOpen(): boolean
+	return rosterGui.Enabled
+end
+
+-- (Re)construit la liste des équipiers dans la popup (nom + lieu + Exclure si je suis chef).
 local function rebuildRoster()
-	for _, child in ipairs(rosterScroll:GetChildren()) do
+	for _, child in ipairs(rosterList:GetChildren()) do
 		if child:IsA("Frame") then
 			child:Destroy()
 		end
@@ -71,54 +66,50 @@ local function rebuildRoster()
 	for i, m in ipairs(members) do
 		local row = Instance.new("Frame")
 		row.Name = "Row_" .. m.userId
-		row.Size = UDim2.new(1, 0, 0, 46)
+		row.Size = UDim2.new(1, 0, 0, 52)
 		row.BackgroundColor3 = c3(UI.CARD_BG)
-		row.BackgroundTransparency = 0.25
+		row.BackgroundTransparency = 0.15
 		row.BorderSizePixel = 0
 		row.LayoutOrder = i
 		local rc = Instance.new("UICorner")
-		rc.CornerRadius = UDim.new(0, 6)
+		rc.CornerRadius = UDim.new(0, 8)
 		rc.Parent = row
 
-		local isLeaderRow = m.userId == leaderId
 		local name = Instance.new("TextLabel")
 		name.BackgroundTransparency = 1
 		name.AnchorPoint = Vector2.new(0, 0)
-		name.Position = UDim2.fromScale(0.04, 0.08)
-		name.Size = UDim2.fromScale(0.55, 0.5)
+		name.Position = UDim2.fromScale(0.05, 0.1)
+		name.Size = UDim2.fromScale(0.62, 0.5)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.TextYAlignment = Enum.TextYAlignment.Center
-		name.Font = Enum.Font.GothamBold
+		name.Font = Enum.Font.FredokaOne
 		name.TextScaled = true
 		name.TextColor3 = c3(UI.TEXT)
-		name.Text = (if isLeaderRow then "👑 " else "") .. m.name
+		name.Text = (if m.userId == leaderId then "👑 " else "") .. m.name
 		name.Parent = row
 		local nMax = Instance.new("UITextSizeConstraint")
-		nMax.MaxTextSize = 16
+		nMax.MaxTextSize = 18
 		nMax.Parent = name
 
 		local loc = Instance.new("TextLabel")
 		loc.BackgroundTransparency = 1
 		loc.AnchorPoint = Vector2.new(0, 1)
-		loc.Position = UDim2.fromScale(0.04, 0.94)
-		loc.Size = UDim2.fromScale(0.55, 0.42)
+		loc.Position = UDim2.fromScale(0.05, 0.92)
+		loc.Size = UDim2.fromScale(0.62, 0.38)
 		loc.TextXAlignment = Enum.TextXAlignment.Left
-		loc.TextYAlignment = Enum.TextYAlignment.Center
-		loc.Font = Enum.Font.Gotham
+		loc.Font = Enum.Font.GothamMedium
 		loc.TextScaled = true
 		loc.TextColor3 = c3(UI.TEXT_DIM)
 		loc.Text = m.location
 		loc.Parent = row
 		local lMax = Instance.new("UITextSizeConstraint")
-		lMax.MaxTextSize = 13
+		lMax.MaxTextSize = 14
 		lMax.Parent = loc
 
-		-- Exclure : seulement si JE suis chef et que la ligne n'est pas moi (à droite de la ligne).
 		if iAmLeader() and m.userId ~= myUserId then
 			local kick = Theme.button("Exclure", c3(UI.DANGER_BG))
 			kick.AnchorPoint = Vector2.new(1, 0.5)
 			kick.Position = UDim2.fromScale(0.97, 0.5)
-			kick.Size = UDim2.fromScale(0.28, 0.66)
+			kick.Size = UDim2.fromScale(0.28, 0.64)
 			kick.Selectable = true
 			kick.Parent = row
 			local targetId = m.userId
@@ -126,88 +117,68 @@ local function rebuildRoster()
 				Net.event("ReqKick"):FireServer({ userId = targetId })
 			end)
 		end
-		row.Parent = rosterScroll
+		row.Parent = rosterList
 	end
 end
 
--- Affiche le panneau (en équipe) OU le bouton Invite autonome (solo) OU la pastille (réduit/expédition).
-local function refreshVisibility()
-	local n = memberCount()
-	-- Le PANNEAU roster est réduit d'office en EXPÉDITION (place à l'HUD) ET en PRÉPARATION (cartes de rôle).
-	local forced = phase == GamePhase.EXPEDITION or phase == GamePhase.PREPARATION
-	local hasTeam = n >= 2 -- une party de 1 = solo (pas de panneau vide)
-	panel.Visible = hasTeam and not minimized and not forced
-	chip.Visible = hasTeam and (minimized or forced)
-	-- Le bouton « + Invite » solo reste dispo au Hub ET en prépa (uniquement caché en EXPÉDITION).
-	soloInvite.Visible = (not hasTeam) and phase ~= GamePhase.EXPEDITION
-	if
-		not panel.Visible
-		and GuiService.SelectedObject
-		and GuiService.SelectedObject:IsDescendantOf(panel)
-	then
-		GuiService.SelectedObject = nil
-	end
-end
-
+-- Met à jour le contenu de la popup ET le libellé du bouton Équipe.
 local function applyState()
 	local n = memberCount()
-	local inTeam = n >= 2 -- une party de 1 = solo
-	if titleLabel then
-		titleLabel.Text = if inTeam then "Équipe " .. n .. "/4" else "Équipe"
+	local inTeam = n >= 2
+	if rosterTitle then
+		rosterTitle.Text = if inTeam then "Équipe " .. n .. "/4" else "Équipe"
 	end
-	rebuildRoster()
-	inviteBtn.Visible = n < 4 -- caché à 4/4 (dans le panneau, en équipe)
-	-- Quitter | Rejoindre sur la MÊME ligne. « Rejoindre » n'a de sens que si l'équipe est AILLEURS
-	-- (préparation / expédition en cours) ; sinon (tous au Hub) on ne l'affiche pas.
+	Theme.setText(teamBtn, if inTeam then "👥 Équipe " .. n .. "/4" else "👥 Équipe")
+	inviteBtn.Visible = n < 4 -- ⛔ un seul bouton Invite, ici ; caché à 4/4
 	local showRejoin = inTeam
 		and (teamPhase == GamePhase.PREPARATION or teamPhase == GamePhase.EXPEDITION)
 	leaveBtn.Visible = inTeam
 	rejoinBtn.Visible = showRejoin
-	leaveRow.Visible = inTeam
-	if showRejoin then
+	leaveRow.Visible = inTeam or (n < 4)
+	if inTeam and showRejoin then
 		leaveBtn.Size = UDim2.fromScale(0.48, 1)
 		rejoinBtn.Size = UDim2.fromScale(0.48, 1)
-	else
-		leaveBtn.Size = UDim2.fromScale(1, 1) -- seul -> pleine largeur
+	elseif inTeam then
+		leaveBtn.Size = UDim2.fromScale(1, 1)
 	end
-	Theme.setText(chip, "👥 Équipe" .. (if inTeam then " " .. n else ""))
-	refreshVisibility()
+	if rosterOpen() then
+		rebuildRoster()
+	end
 end
 
--- Réduit/agrandit le panneau (pastille quand réduit).
-local function setMinimized(v: boolean)
-	minimized = v
-	refreshVisibility()
+-- Le bouton Équipe est visible au Hub + en PRÉPARATION, CACHÉ en EXPÉDITION (place à l'HUD).
+local function refreshTeamButton()
+	teamBtn.Visible = phase ~= GamePhase.EXPEDITION
+	if phase == GamePhase.EXPEDITION and rosterOpen() then
+		rosterGui.Enabled = false
+	end
 end
 
--- ===== Focus manette (Triangle entre/sort ; DPad par géométrie ; A valide) =====
-local function firstFocusable(): TextButton?
-	if soloInvite.Visible then
-		return soloInvite
+local function openRoster()
+	rebuildRoster()
+	rosterGui.Enabled = true
+	if UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = if inviteBtn.Visible then inviteBtn else teamBtn
 	end
-	if chip.Visible then
-		return chip
-	end
-	for _, b in { inviteBtn, changeRoleBtn, leaveBtn, rejoinBtn } do
-		if b and b.Visible then
-			return b
-		end
-	end
-	return nil
 end
 
+local function closeRoster()
+	rosterGui.Enabled = false
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(rosterGui) then
+		GuiService.SelectedObject = nil
+	end
+end
+
+-- ===== Focus manette du bouton Équipe (PrepHud délègue ici) =====
 function PartyHud.hasFocus(): boolean
 	local cur = GuiService.SelectedObject
-	return cur ~= nil and cur:IsDescendantOf(gui)
+	return cur ~= nil
+		and (cur:IsDescendantOf(gui) or (rosterGui ~= nil and cur:IsDescendantOf(rosterGui)))
 end
 
 function PartyHud.focusFirst()
-	if chip.Visible then
-		setMinimized(false) -- agrandir avant de focaliser le contenu
-	end
-	local b = firstFocusable()
-	if b then
-		GuiService.SelectedObject = b
+	if teamBtn.Visible then
+		GuiService.SelectedObject = teamBtn
 	end
 end
 
@@ -217,106 +188,103 @@ function PartyHud.releaseFocus()
 	end
 end
 
-function PartyHud.setPrepActive(active: boolean)
-	prepActive = active
-end
-
--- Pilotage du bouton « Changer de rôle » depuis PrepHud (seul à connaître phase + rôle choisi).
-function PartyHud.setChangeRoleVisible(visible: boolean)
-	if changeRoleBtn then
-		changeRoleBtn.Visible = visible
-	end
-end
-
-function PartyHud.onChangeRole(fn: () -> ())
-	onChangeRoleFn = fn
-end
-
 function PartyHud.init()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "PartyHud"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true -- aligné TOUT EN HAUT (comme les boutons système), pas sous la barre d'inset
+	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 5
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Panneau du kit, placé à DROITE, persistant (pas modal). Le X du kit = réduire.
+	-- Bouton « Équipe » (haut-droite, aligné avec les boutons système). Ouvre la popup roster.
+	teamBtn = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
+	teamBtn.AnchorPoint = Vector2.new(1, 0)
+	teamBtn.Position = UDim2.new(0.99, 0, 0, 8)
+	teamBtn.Size = UDim2.new(0.2, 0, 0, Theme.BUTTON_HEIGHT)
+	teamBtn.Selectable = true
+	teamBtn.Parent = gui
+	teamBtn.Activated:Connect(function()
+		if rosterOpen() then
+			closeRoster()
+		else
+			openRoster()
+		end
+	end)
+
+	-- ===== Popup roster (kit, ScreenGui dédié) =====
+	rosterGui = Instance.new("ScreenGui")
+	rosterGui.Name = "PartyRoster"
+	rosterGui.ResetOnSpawn = false
+	rosterGui.IgnoreGuiInset = true
+	rosterGui.DisplayOrder = 20
+	rosterGui.Enabled = false
+	rosterGui.Parent = player:WaitForChild("PlayerGui")
+
+	local dim = Instance.new("Frame")
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 0.45
+	dim.BorderSizePixel = 0
+	dim.Active = true
+	dim.Parent = rosterGui
+
 	local dialog = Theme.dialog("Équipe")
-	panel = dialog.panel
-	panel.AnchorPoint = Vector2.new(1, 0) -- ancré en HAUT-droite (aligné avec les boutons système)
-	panel.Position = UDim2.new(0.99, 0, 0, 8)
-	panel.Size = UDim2.fromScale(0.24, 0.6)
-	panel.Parent = gui
+	rosterPanel = dialog.panel
+	rosterPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	rosterPanel.Position = UDim2.fromScale(0.5, 0.5)
+	rosterPanel.Size = UDim2.fromScale(0.5, 0.62)
+	rosterPanel.Parent = rosterGui
 	local pSize = Instance.new("UISizeConstraint")
-	pSize.MinSize = Vector2.new(190, 240)
-	pSize.MaxSize = Vector2.new(340, 520)
-	pSize.Parent = panel
-	titleLabel = panel:FindFirstChild("ShopLabel", true) :: TextLabel?
+	pSize.MinSize = Vector2.new(320, 300)
+	pSize.MaxSize = Vector2.new(460, 480)
+	pSize.Parent = rosterPanel
+	rosterTitle = rosterPanel:FindFirstChild("ShopLabel", true) :: TextLabel?
 	if dialog.close then
-		dialog.close.Activated:Connect(function()
-			setMinimized(true)
-		end)
+		dialog.close.Activated:Connect(closeRoster)
 	end
 
-	-- Zone roster (scroll) en haut du corps ; actions empilées en bas.
-	rosterScroll = Instance.new("ScrollingFrame")
-	rosterScroll.Name = "Roster"
-	rosterScroll.AnchorPoint = Vector2.new(0.5, 0)
-	rosterScroll.Position = UDim2.fromScale(0.5, 0)
-	rosterScroll.Size = UDim2.fromScale(1, 0.52)
-	rosterScroll.BackgroundTransparency = 1
-	rosterScroll.BorderSizePixel = 0
-	rosterScroll.ScrollBarThickness = 4
-	rosterScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	rosterScroll.CanvasSize = UDim2.new()
-	rosterScroll.Parent = dialog.body
+	-- Liste des équipiers (haut du corps).
+	rosterList = Instance.new("Frame")
+	rosterList.Name = "List"
+	rosterList.AnchorPoint = Vector2.new(0.5, 0)
+	rosterList.Position = UDim2.fromScale(0.5, 0)
+	rosterList.Size = UDim2.fromScale(1, 0.58)
+	rosterList.BackgroundTransparency = 1
+	rosterList.Parent = dialog.body
 	local rList = Instance.new("UIListLayout")
 	rList.FillDirection = Enum.FillDirection.Vertical
-	rList.Padding = UDim.new(0, 4)
+	rList.Padding = UDim.new(0, 6)
 	rList.SortOrder = Enum.SortOrder.LayoutOrder
-	rList.Parent = rosterScroll
+	rList.Parent = rosterList
 
-	-- Actions empilées en bas du corps : [Changer de rôle] · [Quitter | Rejoindre] · [+ Invite] (dessous).
+	-- Actions (bas du corps) : [Quitter | Rejoindre] puis [+ Invite].
 	local actions = Instance.new("Frame")
 	actions.Name = "Actions"
 	actions.AnchorPoint = Vector2.new(0.5, 1)
 	actions.Position = UDim2.fromScale(0.5, 1)
-	actions.Size = UDim2.fromScale(1, 0.46)
+	actions.Size = UDim2.fromScale(1, 0.4)
 	actions.BackgroundTransparency = 1
 	actions.Parent = dialog.body
 	local aList = Instance.new("UIListLayout")
 	aList.FillDirection = Enum.FillDirection.Vertical
-	aList.Padding = UDim.new(0, 6)
+	aList.Padding = UDim.new(0, 8)
 	aList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	aList.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	aList.SortOrder = Enum.SortOrder.LayoutOrder
 	aList.Parent = actions
 
-	changeRoleBtn = Theme.button("Changer de rôle", c3(UI.CARD_BG))
-	changeRoleBtn.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
-	changeRoleBtn.LayoutOrder = 1
-	changeRoleBtn.Selectable = true
-	changeRoleBtn.Visible = false
-	changeRoleBtn.Parent = actions
-	changeRoleBtn.Activated:Connect(function()
-		if onChangeRoleFn then
-			onChangeRoleFn()
-		end
-	end)
-
-	-- Rangée Quitter | Rejoindre (même ligne).
 	leaveRow = Instance.new("Frame")
 	leaveRow.Name = "LeaveRejoin"
 	leaveRow.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
 	leaveRow.BackgroundTransparency = 1
-	leaveRow.LayoutOrder = 2
-	leaveRow.Visible = false
+	leaveRow.LayoutOrder = 1
 	leaveRow.Parent = actions
 	leaveBtn = Theme.button("Quitter", c3(UI.DANGER_BG))
 	leaveBtn.AnchorPoint = Vector2.new(0, 0.5)
 	leaveBtn.Position = UDim2.fromScale(0, 0.5)
 	leaveBtn.Size = UDim2.fromScale(0.48, 1)
 	leaveBtn.Selectable = true
+	leaveBtn.Visible = false
 	leaveBtn.Parent = leaveRow
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
@@ -328,58 +296,29 @@ function PartyHud.init()
 	rejoinBtn.Selectable = true
 	rejoinBtn.Visible = false
 	rejoinBtn.Parent = leaveRow
+
 	rejoinBtn.Activated:Connect(function()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
 
 	inviteBtn = Theme.button("+ Invite", c3(UI.INVITE_BG))
 	inviteBtn.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
-	inviteBtn.LayoutOrder = 3
+	inviteBtn.LayoutOrder = 2
 	inviteBtn.Selectable = true
 	inviteBtn.Parent = actions
 	inviteBtn.Activated:Connect(PartyClient.invite)
 
-	-- Bouton « + Invite » AUTONOME (solo) : aligné en HAUT-droite (avec les boutons système), pas de panneau vide.
-	soloInvite = Theme.button("+ Invite", c3(UI.INVITE_BG))
-	soloInvite.AnchorPoint = Vector2.new(1, 0)
-	soloInvite.Position = UDim2.new(0.99, 0, 0, 8)
-	soloInvite.Size = UDim2.new(0.18, 0, 0, Theme.BUTTON_HEIGHT)
-	soloInvite.Selectable = true
-	soloInvite.Visible = false
-	soloInvite.Parent = gui
-	soloInvite.Activated:Connect(PartyClient.invite)
-
-	-- Pastille « réduit » (kit) : cliquer pour agrandir.
-	chip = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
-	chip.AnchorPoint = Vector2.new(1, 0)
-	chip.Position = UDim2.new(0.99, 0, 0, 8)
-	chip.Size = UDim2.new(0.18, 0, 0, Theme.BUTTON_HEIGHT)
-	chip.Selectable = true
-	chip.Visible = false
-	chip.Parent = gui
-	chip.Activated:Connect(function()
-		setMinimized(false)
-	end)
-
-	-- Manette : TRIANGLE entre/sort du panneau (actif hors prépa — PrepHud pilote alors le focus — et si aucune
-	-- popup n'est ouverte). ROND (Keys.BACK) réduit le panneau (sortie).
+	-- ROND (Keys.BACK) ferme la popup roster (sortie).
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or prepActive or Popup.isOpen() then
+		if processed then
 			return
 		end
-		if input.KeyCode == Keys.INTERACT then
-			if PartyHud.hasFocus() then
-				PartyHud.releaseFocus()
-			else
-				PartyHud.focusFirst()
-			end
-		elseif input.KeyCode == Keys.BACK and PartyHud.hasFocus() then
-			PartyHud.releaseFocus()
-			setMinimized(true)
+		if input.KeyCode == Keys.BACK and rosterOpen() then
+			closeRoster()
 		end
 	end)
 
-	-- ===== Remotes =====
+	-- ===== Remotes -> popups (composant Popup, kit) =====
 	local function portalCancel()
 		Net.event("ReqPortalChoice"):FireServer({ choice = "CANCEL" })
 	end
@@ -389,13 +328,13 @@ function PartyHud.init()
 				title = "Équipe",
 				message = "Ton équipe joue ailleurs. Rejoindre l'équipe, ou la quitter pour aller sur cette map ?",
 				confirm = {
-					text = "Rejoindre l'équipe",
+					text = "Rejoindre",
 					fn = function()
 						Net.event("ReqPortalChoice"):FireServer({ choice = "JOIN" })
 					end,
 				},
 				cancel = {
-					text = "Quitter l'équipe",
+					text = "Quitter",
 					fn = function()
 						Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
 					end,
@@ -441,18 +380,17 @@ function PartyHud.init()
 	})
 		leaderId = p.leaderId or 0
 		members = p.members or {}
-		teamPhase = p.phase or "" -- phase de la partie en cours de l'équipe (gate « Rejoindre »)
+		teamPhase = p.phase or ""
 		applyState()
 	end)
 
-	-- Ma phase pilote la réduction d'office en EXPÉDITION (place à l'HUD) et l'agrandissement au retour.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phase = p.phase
-		refreshVisibility()
+		refreshTeamButton()
 	end)
 
 	applyState()
-	setMinimized(false)
+	refreshTeamButton()
 end
 
 return PartyHud
