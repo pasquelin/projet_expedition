@@ -16,7 +16,6 @@ local Hud = {}
 local UI = Config.Ui
 local c3 = UiTemplate.color3
 local player = Players.LocalPlayer
-local WHITE = Color3.fromRGB(255, 255, 255)
 
 local screenGui: ScreenGui? = nil
 local fills: { [string]: Frame } = {} -- barre -> Fill
@@ -34,36 +33,6 @@ function Hud.setVisible(visible: boolean)
 	if screenGui then
 		screenGui.Enabled = visible
 	end
-end
-
--- Pastille ronde avec l'icône (blanche) teintée. Si `iconId` est vide -> pastille de couleur seule (repli).
-local function buildBadge(parent: Instance, iconId: string, badgeColor: Color3): Frame
-	local badge = Instance.new("Frame")
-	badge.Name = "Badge"
-	badge.BackgroundColor3 = badgeColor
-	badge.BorderSizePixel = 0
-	badge.ZIndex = 3
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = badge
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(15, 16, 22)
-	stroke.Thickness = 2
-	stroke.Parent = badge
-	if iconId ~= "" then
-		local img = Instance.new("ImageLabel")
-		img.BackgroundTransparency = 1
-		img.AnchorPoint = Vector2.new(0.5, 0.5)
-		img.Position = UDim2.fromScale(0.5, 0.5)
-		img.Size = UDim2.fromScale(0.62, 0.62)
-		img.Image = iconId
-		img.ImageColor3 = WHITE
-		img.ScaleType = Enum.ScaleType.Fit
-		img.ZIndex = 4
-		img.Parent = badge
-	end
-	badge.Parent = parent
-	return badge
 end
 
 -- Une barre (Endurance/Vie/Vitesse) : pastille d'icône à gauche + jauge animée à droite (même couleur).
@@ -115,7 +84,7 @@ local function buildStatBar(
 	fills[statKey] = fill
 
 	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur).
-	local badge = buildBadge(unit, iconId, col)
+	local badge = UiTemplate.badge(unit, iconId, col)
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.fromScale(0, 0.5)
 	badge.Size = UDim2.fromScale(1, 1)
@@ -145,7 +114,7 @@ local function buildChip(
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = chip
 
-	local badge = buildBadge(chip, iconId, badgeColor)
+	local badge = UiTemplate.badge(chip, iconId, badgeColor)
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.fromScale(0.04, 0.5)
 	badge.Size = UDim2.fromScale(0.8, 0.8)
@@ -309,7 +278,7 @@ function Hud.init()
 	local chCorner = Instance.new("UICorner")
 	chCorner.CornerRadius = UDim.new(1, 0)
 	chCorner.Parent = chronoPill
-	local chBadge = buildBadge(chronoPill, Config.Icons.CHRONO, c3(UI.HIGHLIGHT))
+	local chBadge = UiTemplate.badge(chronoPill, Config.Icons.CHRONO, c3(UI.HIGHLIGHT))
 	chBadge.AnchorPoint = Vector2.new(0, 0.5)
 	chBadge.Position = UDim2.fromScale(0.03, 0.5)
 	chBadge.Size = UDim2.fromScale(0.82, 0.82)

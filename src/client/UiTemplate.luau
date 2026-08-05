@@ -38,4 +38,38 @@ function UiTemplate.mmss(seconds: number): string
 	return string.format("%d:%02d", s // 60, s % 60)
 end
 
+-- Pastille ronde avec l'icône (blanche) teintée à `color`. Si `iconId` est vide -> pastille de couleur seule
+-- (repli). SOURCE UNIQUE de la pastille d'icône (HUD + boussole) — ⛔ zéro duplication.
+local BADGE_STROKE = Color3.fromRGB(15, 16, 22)
+local WHITE = Color3.fromRGB(255, 255, 255)
+
+function UiTemplate.badge(parent: Instance, iconId: string, color: Color3): Frame
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.BackgroundColor3 = color
+	badge.BorderSizePixel = 0
+	badge.ZIndex = 3
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = badge
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = BADGE_STROKE
+	stroke.Thickness = 2
+	stroke.Parent = badge
+	if iconId ~= "" then
+		local img = Instance.new("ImageLabel")
+		img.BackgroundTransparency = 1
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Position = UDim2.fromScale(0.5, 0.5)
+		img.Size = UDim2.fromScale(0.62, 0.62)
+		img.Image = iconId
+		img.ImageColor3 = WHITE
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = 4
+		img.Parent = badge
+	end
+	badge.Parent = parent
+	return badge
+end
+
 return UiTemplate
