@@ -32,6 +32,15 @@ function Config.Expedition.introSeconds(): number
 	return Config.Expedition.COUNTDOWN_FROM
 end
 
+-- Équipes + isolation par serveurs réservés (brique 3). Le CAP d'équipe fait autorité dans PartyCore.MAX
+-- (⛔ pas redupliqué ici). `liveIsolation` = INTERRUPTEUR de déploiement : tant que FALSE, comportement
+-- brique 2 PARTOUT (même en jeu publié) — on l'active quand on est prêt à tester l'isolation en publié.
+Config.Party = {
+	liveIsolation = false, -- ⛔ OFF par défaut : n'active la vraie isolation (serveurs réservés) que si true ET publié
+	memoryStoreName = "Parties", -- nom du HashMap MemoryStore du carnet cross-serveur (mode LIVE)
+	recordTtlSeconds = 3600, -- TTL d'un enregistrement d'équipe (rafraîchi tant qu'un membre est en ligne)
+}
+
 -- Budget de vies par map (CORE §2.2/§8) — attribut `Vies` sur le Model de la carte ; ce défaut sert si absent.
 Config.Lives = {
 	ATTR = "Vies", -- attribut de map (config par map, CORE §8)
