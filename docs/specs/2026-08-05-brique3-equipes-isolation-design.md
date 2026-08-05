@@ -44,6 +44,24 @@ Rejoindre/Quitter ; rejoindre uniquement pendant la préparation de l'équipe.
 > `Main.server` **branche** au boot selon `game.PrivateServerId`. La logique de match ne parle **jamais**
 > directement à `TeleportService` (cf. §5).
 
+### 2bis. Mode DEV LOCAL (dégradation gracieuse) — le dev en Studio reste possible
+
+`ReserveServer`/`TeleportAsync`/`MemoryStore`/`MessagingService` **n'existent pas en Studio**. Pour garder le
+**workflow dév live** (`./tools/dev` + Studio « Play with N players »), tout le transport et le carnet ont un
+**MODE LOCAL** (détecté via `RunService:IsStudio()`, sinon probe) :
+
+| | Publié (LIVE) | Studio / non-publié (LOCAL) |
+|---|---|---|
+| `Transport` | réserve + téléport cross-serveur | **téléport DANS le même serveur** (`PortalService`), pas de réservation |
+| `Party` | carnet cross-serveur (MemoryStore) | carnet **en mémoire, un seul serveur** |
+| Boot | branchement Hub/Match | **comportement brique 2 actuel** (tout dans un serveur, jouable) |
+
+**Conséquences** : en Studio on teste **toute la boucle + toute la logique d'équipe/UI** (former une équipe,
+rôles, popups §6, référent, quitter/rejoindre) — les N joueurs locaux partagent le serveur, comme aujourd'hui.
+**Seule l'isolation réelle** (serveurs séparés) ne se teste qu'en publié. **Le chemin Studio reste identique
+au comportement actuel** → construire la brique 3 **ne casse pas** le jeu jouable en local. Le mode LIVE vs
+LOCAL est décidé **une fois** dans `Transport`/`Party` (⛔ zéro `IsStudio()` dispersé).
+
 ---
 
 ## 3. Découpage du code (zones pures testables vs live)
@@ -219,11 +237,15 @@ jeu publié) :
 ## 12. Contraintes de test
 
 - **`ReserveServer` / `TeleportService` / `MemoryStoreService` / `MessagingService` ne fonctionnent pas en
-  Studio local** (« Play with N players » = un seul serveur local). Validation **en jeu publié** (API access
-  activé, téléports autorisés).
-- **Testable hors ligne** malgré tout : `PartyRouteCore` (toutes les décisions §6/§9) et `PartyCore`
-  (membership, cap, invariants) sont **purs** → specs frktest exhaustives. Le *transport* et le *carnet réel*
-  se valident en live ; la *logique* reste prouvée.
+  Studio local** (« Play with N players » = un seul serveur local). L'**isolation réelle** (serveurs séparés)
+  se valide donc **en jeu publié** (API access activé, téléports autorisés).
+- **Le dev local reste jouable** grâce au **mode LOCAL (§2bis)** : en Studio, `Transport`/`Party`/boot
+  dégradent vers le comportement brique 2 (un serveur) → toute la boucle + la logique d'équipe/UI (rôles,
+  popups §6, référent, quitter/rejoindre) sont testables avec les joueurs locaux ; seule l'isolation
+  cross-serveur ne l'est pas.
+- **Testable hors ligne (CI)** : `PartyRouteCore` (toutes les décisions §6/§9) et `PartyCore` (membership,
+  cap, invariants) sont **purs** → specs frktest exhaustives. Le *transport* et le *carnet réel* se valident
+  en live ; la *logique* reste prouvée.
 
 ---
 
