@@ -5,7 +5,8 @@
 -- Tout code qui lit une touche manette DOIT passer par ici (PrepHud, PartyHud modales, Inputs…).
 local Keys = {}
 
-Keys.INTERACT = Enum.KeyCode.ButtonY -- Triangle (PS) / Y (Xbox) : accéder / interagir / valider
+Keys.INTERACT = Enum.KeyCode.ButtonY -- Triangle (PS) / Y (Xbox) : accéder / interagir / valider (action primaire)
+Keys.BACK = Enum.KeyCode.ButtonB -- Rond (PS) / B (Xbox) : sortir / annuler / retour (action secondaire)
 Keys.SPRINT = Enum.KeyCode.ButtonL3 -- L3 : sprint (clic stick gauche)
 Keys.DROP = Enum.KeyCode.ButtonX -- X (PS) : lâcher l'objet porté
 

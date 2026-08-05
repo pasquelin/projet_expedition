@@ -199,15 +199,24 @@ function PartyHud.init()
 		dialog.close.Activated:Connect(hideModal) -- X = fermer sans agir
 	end
 
-	-- TRIANGLE (Keys.INTERACT) = interaction : valide l'action PRIMAIRE de la modale.
+	-- Manette : TRIANGLE (Keys.INTERACT) = valide l'action PRIMAIRE ; ROND (Keys.BACK) = action SECONDAIRE
+	-- (sortir / annuler). Convention unique du projet.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not modalGui.Enabled or input.KeyCode ~= Keys.INTERACT then
+		if processed or not modalGui.Enabled then
 			return
 		end
-		local f = curPrimary
-		hideModal()
-		if f then
-			f()
+		if input.KeyCode == Keys.INTERACT then
+			local f = curPrimary
+			hideModal()
+			if f then
+				f()
+			end
+		elseif input.KeyCode == Keys.BACK then
+			local f = curSecondary
+			hideModal()
+			if f then
+				f()
+			end
 		end
 	end)
 

@@ -115,6 +115,15 @@ tools/                 → ci.luau, run-tests.luau, build.luau (Lune)
 
 ## Conventions & garde-fous
 
+- **⛔ INTERDICTION DE GUI CUSTOM — utiliser le KIT ACHETÉ (exigée par le propriétaire).** Toute UI de jeu
+  (popups, panneaux, boutons, dialogues, modales…) DOIT être bâtie à partir du **kit thématisé acheté**
+  (`ReplicatedStorage.Assets.UI.ItemShopUI`) via les helpers `Theme` (`Theme.button`, `Theme.dialog`, …) et
+  `UiTemplate`. **Ne JAMAIS recréer un composant à la main** (Frame/TextButton bricolé) quand le kit fournit
+  l'équivalent — le propriétaire a payé ce kit et veut une interface cohérente. Si un composant manque au
+  kit : **l'étendre dans `Theme`** (source unique), pas le redessiner à la main dans chaque écran. Repli
+  code-only autorisé UNIQUEMENT dans `Theme`/`UiTemplate` (si l'asset n'est pas monté), jamais ailleurs.
+  Manette : la touche d'interaction/validation est **Triangle (`Keys.INTERACT` = ButtonY)**, sortie/annuler
+  = **Rond (`Keys.BACK` = ButtonB)** — passer par le module `Keys` (⛔ zéro `KeyCode` en dur).
 - **⛔ ZÉRO DUPLICATION DE CODE — interdiction formelle (exigée par le propriétaire).** Aucune logique,
   constante, table de données ou bloc n'est copié-collé. Une règle/valeur/algorithme a **une seule
   source** : un cœur pur (`Core/`), une déclaration data-driven (`Declarations/`), ou un helper partagé.
