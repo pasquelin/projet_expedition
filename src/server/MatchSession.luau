@@ -79,6 +79,9 @@ function MatchSession.arm(opts: ArmOpts)
 	issue = nil
 	dest = opts.dest
 	campCFrame = opts.campCFrame
+	if campCFrame then
+		Net.event("Camp"):FireAllClients({ cf = campCFrame })
+	end
 	exitPortal = opts.exitPortal
 	chronoLeft = opts.chrono
 	chronoToken += 1 -- invalide un décompte précédent éventuel

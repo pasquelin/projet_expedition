@@ -16,6 +16,7 @@ local EVENT_NAMES: { string } = {
 	"PlayerRole", -- {userId, role} : rôle choisi par un joueur (role="" = aucun) ; affiché au-dessus des AUTRES
 	"ExpeditionIntro", -- {} : déclenche la cinématique d'entrée (caméra haute -> camp + décompte 3-2-1)
 	"Chrono", -- {seconds} : chrono de l'expédition (config par map, CORE §8) ; 0 = écoulé
+	"Camp", -- {cf} : CFrame du camp de l'expédition en cours (boussole, CORE §7) ; diffusé à l'armement
 	"Mode", -- {mode} : mode de session verrouillé (B-01), diffusé au verrouillage et à la connexion
 	"PlayerState", -- {userId, status}
 	"Charge", -- {tier, ratio, walkMul} (joueur local)
