@@ -40,7 +40,9 @@ local picking = true -- true = cartes affichées ; false = rôle choisi, menu re
 local gui: ScreenGui
 local banner: TextLabel
 local row: Frame
+local invite: TextButton
 local changeBtn: TextButton
+local hint: TextLabel
 
 -- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu disparaît et « Change role » apparaît
 -- sous Invite ; en attente (meReady) tout est masqué.
@@ -59,9 +61,9 @@ local function refreshCards()
 		if not (current and current:IsDescendantOf(row)) then
 			GuiService.SelectedObject = cards[Role.ORDER[1]]
 		end
-	elseif current and current:IsDescendantOf(gui) then
-		-- Cartes repliées : LIBÉRER le focus -> le stick DÉPLACE le perso (les boutons Invite/Change role
-		-- restent cliquables à la souris/tactile ; sur manette, ré-ouvrir via le menu plus tard).
+	elseif current and current:IsDescendantOf(row) then
+		-- Cartes repliées mais focus resté sur une carte cachée : LIBÉRER (le stick déplace le perso). On ne
+		-- touche PAS un focus posé sur Invite/Change role (bascule manette) — sinon il sauterait à chaque tick.
 		GuiService.SelectedObject = nil
 	end
 end
@@ -190,9 +192,19 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	cards[role] = card
 end
 
+-- Ré-initialise le choix de rôle (retour Hub / sortie de prépa) : on repart cartes ouvertes, aucun rôle.
+local function resetRole()
+	myRole = nil
+	picking = true
+	refreshSelection()
+end
+
 local function refreshVisible()
 	local visible = phase == GamePhase.PREPARATION and present > 0
 	gui.Enabled = visible
+	if hint then
+		hint.Visible = visible and UserInputService.GamepadEnabled
+	end
 	if
 		not visible
 		and GuiService.SelectedObject
@@ -227,7 +239,7 @@ function PrepHud.init()
 	safePad.Parent = safe
 
 	-- (1) Bouton « Invite » à gauche — invitation NATIVE (liste d'amis, cross-platform).
-	local invite = Instance.new("TextButton")
+	invite = Instance.new("TextButton")
 	invite.Name = "Invite"
 	invite.AnchorPoint = Vector2.new(0, 0.5)
 	invite.Position = UDim2.fromScale(0, 0.44)
@@ -287,6 +299,28 @@ function PrepHud.init()
 		refreshCards()
 	end)
 
+	-- Navigation manette entre les deux boutons de gauche (DPad haut/bas).
+	invite.NextSelectionDown = changeBtn
+	changeBtn.NextSelectionUp = invite
+
+	-- Indice manette : comment accéder aux boutons de gauche (affiché seulement à la manette, en prépa).
+	hint = Instance.new("TextLabel")
+	hint.Name = "GamepadHint"
+	hint.AnchorPoint = Vector2.new(0, 1)
+	hint.Position = UDim2.fromScale(0, 0.98)
+	hint.Size = UDim2.fromScale(0.28, 0.05)
+	hint.BackgroundTransparency = 1
+	hint.Text = "🎮 Select : menu"
+	hint.TextColor3 = c3(UI.TEXT_DIM)
+	hint.TextScaled = true
+	hint.TextXAlignment = Enum.TextXAlignment.Left
+	hint.Font = Enum.Font.GothamBold
+	hint.Visible = false
+	hint.Parent = safe
+	local hintMax = Instance.new("UITextSizeConstraint")
+	hintMax.MaxTextSize = 18
+	hintMax.Parent = hint
+
 	-- (2) Rangée de 4 cartes de rôle, centrée.
 	row = Instance.new("Frame")
 	row.Name = "Roles"
@@ -324,10 +358,16 @@ function PrepHud.init()
 	-- Remotes : le serveur pilote tout.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phase = p.phase
+		if p.phase == GamePhase.LOBBY then
+			resetRole() -- retour Hub = nouvelle partie : on repart cartes ouvertes
+		end
 		refreshVisible()
 	end)
 	Net.event("PrepState").OnClientEvent
 		:Connect(function(p: { present: number, ready: number, seconds: number, meReady: boolean })
+			if p.present == 0 then
+				resetRole() -- on a quitté la prépa (retour Hub) : ré-init pour la prochaine entrée
+			end
 			present = p.present
 			meReady = p.meReady == true
 			local verb = if meReady then "Waiting for the team" else "Pick your role"
@@ -340,6 +380,25 @@ function PrepHud.init()
 				.. UiTemplate.mmss(p.seconds)
 			refreshVisible()
 		end)
+
+	-- MANETTE — accès aux boutons de gauche (bonne pratique Roblox : une touche bascule le focus UI ;
+	-- hors focus, le stick déplace le perso). ButtonSelect : entrer/sortir du menu. Une fois dans le menu,
+	-- DPad navigue (Invite <-> Change role) et A valide.
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed or not gui.Enabled or input.KeyCode ~= Enum.KeyCode.ButtonSelect then
+			return
+		end
+		local cur = GuiService.SelectedObject
+		if cur and cur:IsDescendantOf(gui) then
+			GuiService.SelectedObject = nil -- sortir -> déplacement
+		elseif row.Visible then
+			GuiService.SelectedObject = cards[Role.ORDER[1]]
+		elseif changeBtn.Visible then
+			GuiService.SelectedObject = changeBtn
+		else
+			GuiService.SelectedObject = invite
+		end
+	end)
 end
 
 return PrepHud

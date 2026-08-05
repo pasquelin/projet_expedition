@@ -21,6 +21,7 @@ local StepTrigger = require(script.Parent.StepTrigger)
 local PortalScan = require(script.Parent.PortalScan)
 local MatchController = require(script.Parent.MatchController)
 local MatchSession = require(script.Parent.MatchSession)
+local RoleService = require(script.Parent.RoleService)
 local ExpeditionStart = require(script.Parent.ExpeditionStart)
 
 local PrepFlow = {}
@@ -126,6 +127,7 @@ end
 local function departTo(player: Player, dest: string)
 	present[player] = nil
 	ready[player] = nil
+	RoleService.clear(player) -- quitter la prépa = oublier son rôle (ré-init)
 	clearFor(player)
 	broadcast()
 	PortalService.teleport(player, dest)

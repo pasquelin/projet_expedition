@@ -24,7 +24,30 @@ function RoleService.get(player: Player): string
 	return roleOf[player] or ""
 end
 
+-- Oublie le rôle d'un joueur (quitte la prépa) et prévient les clients (retire l'étiquette).
+function RoleService.clear(player: Player)
+	if roleOf[player] then
+		roleOf[player] = nil
+		broadcast(player, "")
+	end
+end
+
+-- Oublie TOUS les rôles (retour Hub / nouvelle partie) : chaque rôle est ré-initialisé.
+function RoleService.clearAll()
+	for player in roleOf do
+		broadcast(player, "")
+	end
+	roleOf = {}
+end
+
 function RoleService.start()
+	-- Retour au Hub (LOBBY) = nouvelle partie : on ré-initialise tous les rôles.
+	MatchController.onPhase(function(phase: string)
+		if phase == GamePhase.LOBBY then
+			RoleService.clearAll()
+		end
+	end)
+
 	Net.event("ReqSelectRole").OnServerEvent:Connect(function(player: Player, payload: unknown)
 		-- Choix figé au GO : on n'accepte un changement qu'en Préparation.
 		if MatchController.getPhase() ~= GamePhase.PREPARATION then
