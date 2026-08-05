@@ -10,9 +10,8 @@ export type Action =
 	"GO_SOLO" -- pas d'équipe -> sa propre salle réservée
 	| "GO_REFERENT" -- équipe sans partie -> réserve + prépa (devient référent)
 	| "JOIN_PREP" -- rejoint la préparation de l'équipe (même map)
-	| "WAIT" -- équipe déjà en expédition sur cette map -> attendre au Hub
 	| "POPUP_JOIN_OR_LEAVE" -- prépa équipe sur autre map -> Rejoindre / Quitter
-	| "POPUP_LEAVE_OR_CANCEL" -- expédition équipe, autre map -> Quitter / Annuler
+	| "POPUP_LEAVE_OR_CANCEL" -- équipe en EXPÉDITION (même OU autre map) -> Quitter / Annuler
 
 -- `inParty` : le joueur est dans une équipe. `gameState` : état de LA partie en cours de l'équipe. `sameMap` :
 -- la map visée est celle de la partie en cours (indifférent si gameState == NONE).
@@ -24,8 +23,9 @@ function PartyRouteCore.decide(inParty: boolean, gameState: GameState, sameMap: 
 		return "GO_REFERENT"
 	elseif gameState == "PREPARATION" then
 		return if sameMap then "JOIN_PREP" else "POPUP_JOIN_OR_LEAVE"
-	else -- EXPEDITION
-		return if sameMap then "WAIT" else "POPUP_LEAVE_OR_CANCEL"
+	else -- EXPEDITION : on ne rejoint jamais une expédition en cours -> toujours proposer Quitter / Annuler
+		-- (même sur SA map : sinon « rien ne se passe » ; l'attente passive n'apportait rien vs annuler).
+		return "POPUP_LEAVE_OR_CANCEL"
 	end
 end
 

@@ -128,8 +128,6 @@ function HubGateway.enterPortal(player: Player, dest: string)
 	elseif action == "JOIN_PREP" then
 		local g = (rec :: Party.Record).currentGame :: Party.Game
 		goToPrep({ player }, g.dest, rec) -- rejoint l'équipe sur SA map
-	elseif action == "WAIT" then
-		noticeTo(player, "Ton équipe est déjà en expédition — attends qu'elle revienne.")
 	else -- POPUP_JOIN_OR_LEAVE | POPUP_LEAVE_OR_CANCEL
 		pendingPortal[player.UserId] = dest
 		local kind = if action == "POPUP_JOIN_OR_LEAVE" then "JOIN_OR_LEAVE" else "LEAVE_OR_CANCEL"

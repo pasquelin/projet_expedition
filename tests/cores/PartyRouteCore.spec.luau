@@ -31,9 +31,12 @@ return function()
 		)
 
 		test.case(
-			"équipe en expédition : même map -> WAIT ; autre -> POPUP_LEAVE_OR_CANCEL",
+			"équipe en expédition : POPUP_LEAVE_OR_CANCEL, même map OU autre (on ne rejoint jamais en cours)",
 			function()
-				check.equal(PartyRouteCore.decide(true, "EXPEDITION", true), "WAIT")
+				check.equal(
+					PartyRouteCore.decide(true, "EXPEDITION", true),
+					"POPUP_LEAVE_OR_CANCEL"
+				)
 				check.equal(
 					PartyRouteCore.decide(true, "EXPEDITION", false),
 					"POPUP_LEAVE_OR_CANCEL"
