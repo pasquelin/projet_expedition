@@ -387,7 +387,7 @@ carte », à tenir à jour à chaque nouvel objet reconnu (`Loot_<id>`, `Deposit
 - [x] Hub + 12 mondes + Entraînement + Préparation montés (pack, `assets/maps/`)
 - [x] Portails du Hub (marche → téléport) + **sas de PRÉPARATION** (chrono / GO / Return)
 - [x] **Portail de SORTIE** dans les mondes (couture `ExitPortal`)
-- [ ] Boussole (joueurs + camp)
+- [x] Boussole (joueurs + camp)
 
 ### Boucle de jeu (le gros chantier)
 
