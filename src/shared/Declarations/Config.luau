@@ -61,6 +61,17 @@ Config.Roles = {
 	},
 }
 
+-- Boussole (CORE §7) : bandeau horizontal bas-centre. Camp + coéquipiers, RIEN d'autre. Tout en Scale.
+Config.Compass = {
+	fovDegrees = 180, -- largeur angulaire totale du ruban (cible au bord = ±90°)
+	band = {
+		position = { x = 0.5, y = 0.97 }, -- ancre (0.5, 1) : centré en bas
+		size = { x = 0.34, y = 0.045 }, -- ruban fin
+	},
+	markerScale = 0.8, -- diamètre d'un marqueur = 80 % de la hauteur du ruban
+	neutralColor = { 200, 205, 215 }, -- coéquipier sans rôle choisi
+}
+
 -- Palette d'UI (triplets RGB). Réglages de couleur partagés par les écrans (⛔ zéro couleur en dur).
 Config.Ui = {
 	TEXT = { 245, 245, 250 }, -- texte principal
@@ -93,6 +104,7 @@ Config.Icons = {
 	KITS = "", -- Item/Potion White
 	SECURED = "", -- Item/Chest White (butin)
 	CHRONO = "", -- Item/Clock White
+	CAMP = "", -- Main/Flag White (repère du camp sur la boussole) — repli pastille tant que vide
 }
 
 -- Portage HEAVY/DOWNED (CORE §2.1, R-GD-13/14/15/73/74). Offsets en composantes brutes (Vector3/CFrame
