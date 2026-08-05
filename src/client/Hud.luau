@@ -9,6 +9,8 @@ local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local DangerCore = require(ReplicatedStorage.Shared.Core.DangerCore)
+local MatchIssue = require(ReplicatedStorage.Shared.Declarations.MatchIssue)
 local UiTemplate = require(script.Parent.UiTemplate)
 
 local Hud = {}
@@ -23,10 +25,11 @@ local values: { [string]: TextLabel } = {} -- puce -> valeur
 local chronoLabel: TextLabel
 local toast: TextLabel
 
+-- Titres d'écran de fin indexés par l'issue (source unique de l'enum : MatchIssue, ⛔ pas de clé littérale).
 local ISSUE_TITLE: { [string]: string } = {
-	EXTRACTION = "EXTRACTED — LOOT SECURED",
-	WIPE = "TEAM WIPED — 0",
-	TIMEOUT = "OUT OF TIME — 0",
+	[MatchIssue.EXTRACTION] = "EXTRACTED — LOOT SECURED",
+	[MatchIssue.WIPE] = "TEAM WIPED — 0",
+	[MatchIssue.TIMEOUT] = "OUT OF TIME — 0",
 }
 
 function Hud.setVisible(visible: boolean)
@@ -315,7 +318,7 @@ function Hud.init()
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
 	chipsList.Padding = UDim.new(0.02, 0)
 	chipsList.Parent = chipsRow
-	buildChip(chipsRow, "Danger", Config.Icons.DANGER, Color3.fromRGB(235, 110, 60), 0)
+	buildChip(chipsRow, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chipsRow, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
 	buildChip(chipsRow, "Secured", Config.Icons.SECURED, c3(UI.HIGHLIGHT), 2)
 
@@ -354,7 +357,7 @@ function Hud.init()
 		values.Secured.Text = tostring(p.total)
 	end)
 	Net.event("Danger").OnClientEvent:Connect(function(p: { level: number })
-		values.Danger.Text = p.level .. "/5"
+		values.Danger.Text = p.level .. "/" .. DangerCore.MAX_LEVEL
 	end)
 	Net.event("Kits").OnClientEvent:Connect(function(p: { count: number })
 		values.Kits.Text = tostring(p.count)

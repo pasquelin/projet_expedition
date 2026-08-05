@@ -21,18 +21,23 @@ local DangerDirector = {}
 local state = { level = 0, elapsed = 0 }
 local lastBroadcast = -1
 
-local BASE_AMBIENT = Color3.fromRGB(70, 70, 78)
-local DANGER_AMBIENT = Color3.fromRGB(25, 12, 12)
-local BASE_FOG = Color3.fromRGB(120, 125, 140)
-local DANGER_FOG = Color3.fromRGB(120, 30, 20)
+-- Palette/plage de brouillard = données (Config.Danger, source unique) ; on ne convertit qu'ici en Color3.
+local D = Config.Danger
+local function c3(rgb: { number }): Color3
+	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+end
+local BASE_AMBIENT = c3(D.ambientBase)
+local DANGER_AMBIENT = c3(D.ambientDanger)
+local BASE_FOG = c3(D.fogBase)
+local DANGER_FOG = c3(D.fogDanger)
 
--- Effet observable par palier (Q3 : le comportement change réellement de 2 à 4). t = level/5.
+-- Effet observable par palier (Q3 : le comportement change réellement de 2 à 4). t = level/MAX.
 local function applyEffects(level: number)
 	local t = level / DangerCore.MAX_LEVEL
 	Lighting.Ambient = BASE_AMBIENT:Lerp(DANGER_AMBIENT, t)
 	Lighting.OutdoorAmbient = BASE_AMBIENT:Lerp(DANGER_AMBIENT, t)
 	Lighting.FogColor = BASE_FOG:Lerp(DANGER_FOG, t)
-	Lighting.FogEnd = 1200 - (1200 - 180) * t -- le brouillard se referme avec le Danger
+	Lighting.FogEnd = D.fogEndClear - (D.fogEndClear - D.fogEndMax) * t -- le brouillard se referme
 	Lighting.FogStart = 0
 end
 

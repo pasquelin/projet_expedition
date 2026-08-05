@@ -89,6 +89,7 @@ Config.Ui = {
 	TEXT_DIM = { 170, 176, 190 }, -- texte secondaire
 	TEXT_NEUTRAL = { 210, 214, 224 }, -- rôle « aucun »
 	HIGHLIGHT = { 255, 235, 150 }, -- accent jaune (bandeau)
+	DANGER_ACCENT = { 235, 110, 60 }, -- accent orange de la puce Danger (HUD)
 	COUNTDOWN = { 255, 240, 180 }, -- décompte 3-2-1
 	CARD_BG = { 24, 26, 34 }, -- fond d'une carte de rôle au repos
 	CARD_STROKE = { 60, 64, 78 }, -- bordure d'une carte non sélectionnée
@@ -127,7 +128,6 @@ Config.Carry = {
 	duoWalkMul = 1.0, -- assisté (aura) : le poids n'a plus d'effet (R-GD-15, bonus jamais verrou)
 	assistRadius = 12, -- rayon (studs) de l'aura du porteur
 	assistTickSeconds = 0.2, -- cadence d'évaluation de l'aura (~5 Hz)
-	downedGripOffset = { x = 1.5, y = 0.5, z = 0 }, -- portage d'un allié DOWNED
 	downedWalkMul = 0.6,
 	promptHoldSeconds = 0.35,
 	promptDistance = 10,
@@ -137,6 +137,13 @@ Config.Carry = {
 Config.Danger = {
 	timeToMax = 600, -- s pour atteindre le palier max par le temps seul
 	relicImpulse = 2, -- montée instantanée à la prise d'une relique
+	-- Ambiance par palier (triplets RGB, ⛔ zéro couleur en dur) : interpolés BASE -> DANGER selon level/MAX.
+	ambientBase = { 70, 70, 78 },
+	ambientDanger = { 25, 12, 12 },
+	fogBase = { 120, 125, 140 },
+	fogDanger = { 120, 30, 20 },
+	fogEndClear = 1200, -- FogEnd au palier 0 (brouillard lointain)
+	fogEndMax = 180, -- FogEnd au palier max (brouillard refermé)
 }
 
 -- Santé & dégâts (CORE §2.2, R-GD-16/57). Source de dégâts V1 = la CHUTE (télégraphiée par la hauteur). [À CALIBRER].

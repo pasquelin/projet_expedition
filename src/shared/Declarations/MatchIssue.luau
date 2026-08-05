@@ -8,17 +8,6 @@ MatchIssue.EXTRACTION = "EXTRACTION" -- toute l'équipe vivante ressort par le P
 MatchIssue.WIPE = "WIPE" -- anéantissement : tous morts (vies épuisées)
 MatchIssue.TIMEOUT = "TIMEOUT" -- chrono de la map écoulé
 
-MatchIssue.ORDER = { MatchIssue.EXTRACTION, MatchIssue.WIPE, MatchIssue.TIMEOUT }
-
-function MatchIssue.isValid(issue: unknown): boolean
-	for _, v in ipairs(MatchIssue.ORDER) do
-		if issue == v then
-			return true
-		end
-	end
-	return false
-end
-
 -- Le butin ne compte QUE si l'équipe s'extrait (CORE §1.4). SOURCE UNIQUE de cette règle.
 function MatchIssue.countsScore(issue: string): boolean
 	return issue == MatchIssue.EXTRACTION

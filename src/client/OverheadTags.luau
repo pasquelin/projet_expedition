@@ -29,11 +29,6 @@ local healthBarOf: { [Player]: Frame } = {} -- fond de la barre de vie -> toggl�
 -- où seul le RÔLE compte). Phase courante suivie via le remote MatchPhase.
 local phase = GamePhase.LOBBY
 
-local function accentFor(role: string): Color3
-	local rgb = Config.Roles.RGB[role]
-	return if rgb then c3(rgb) else c3(UI.TEXT_NEUTRAL)
-end
-
 local function roleText(role: string): string
 	local label = Config.Roles.LABEL[role]
 	return if role ~= "" and label then label else ""
@@ -68,7 +63,7 @@ local function build(player: Player, character: Model)
 		roleLabel.BackgroundTransparency = 1
 		roleLabel.Size = UDim2.fromScale(1, 0.55)
 		roleLabel.Text = roleText(roleOf[player.UserId] or "")
-		roleLabel.TextColor3 = accentFor(roleOf[player.UserId] or "")
+		roleLabel.TextColor3 = UiTemplate.roleColor(roleOf[player.UserId] or "")
 		roleLabel.TextScaled = true
 		roleLabel.Font = Enum.Font.GothamBold
 		roleLabel.TextStrokeTransparency = 0.4
@@ -144,7 +139,7 @@ function OverheadTags.init()
 		for player, label in roleLabelOf do
 			if player.UserId == p.userId then
 				label.Text = roleText(p.role)
-				label.TextColor3 = accentFor(p.role)
+				label.TextColor3 = UiTemplate.roleColor(p.role)
 			end
 		end
 	end)

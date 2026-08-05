@@ -203,15 +203,10 @@ function Compass.init()
 	-- Position du camp (diffusée à l'armement, CORE §7).
 	Net.event("Camp").OnClientEvent:Connect(function(p: { cf: CFrame })
 		campPos = p.cf.Position
-		print("[Camp][client] reçu, pos =", campPos) -- diagnostic temporaire
 	end)
-	-- Couleur de rôle des coéquipiers (remote existant).
+	-- Couleur de rôle des coéquipiers (remote existant) — repli neutre si rôle vide (source unique : roleColor).
 	Net.event("PlayerRole").OnClientEvent:Connect(function(p: { userId: number, role: string })
-		if p.role ~= "" and Config.Roles.RGB[p.role :: any] then
-			roleColor[p.userId] = c3(Config.Roles.RGB[p.role :: any])
-		else
-			roleColor[p.userId] = nil
-		end
+		roleColor[p.userId] = UiTemplate.roleColor(p.role)
 	end)
 	-- Visible seulement si JE suis EN EXPÉDITION (participation réelle, attribut serveur) ET phase EXPEDITION —
 	-- PAS la phase globale partagée (sinon en LOCAL, un joueur du Hub verrait la boussole du match d'un autre).

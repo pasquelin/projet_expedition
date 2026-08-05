@@ -6,6 +6,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+
 local UiTemplate = {}
 
 -- Clone l'écran `name` de assets/ui/ dans le PlayerGui et le renvoie.
@@ -30,6 +32,13 @@ end
 -- (⛔ zéro duplication de `Color3.fromRGB(rgb[1], rgb[2], rgb[3])` dans chaque écran).
 function UiTemplate.color3(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+end
+
+-- Couleur d'accent d'un RÔLE (Config.Roles.RGB) avec repli neutre (Config.Ui.TEXT_NEUTRAL) pour un rôle
+-- vide/inconnu. SOURCE UNIQUE du mapping rôle -> Color3 (⛔ zéro duplication : HUD tête, boussole, prépa).
+function UiTemplate.roleColor(role: string): Color3
+	local rgb = Config.Roles.RGB[role]
+	return UiTemplate.color3(if rgb then rgb else Config.Ui.TEXT_NEUTRAL)
 end
 
 -- Formate des secondes en « m:ss » (chrono de prépa / d'expédition). SOURCE UNIQUE du format temps.

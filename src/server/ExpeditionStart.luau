@@ -28,8 +28,7 @@ end
 -- Points d'apparition au CAMP du monde `dest` : on PRÉFÈRE les SpawnLocation de la carte (déjà bien
 -- positionnées à la bonne hauteur par l'auteur), sinon repli sur la couture SpawnCamp. Le perso est posé
 -- au SOMMET du pad + demi-hauteur (pieds au sol, pas en l'air). Liste ordonnée -> répartition de l'équipe.
-local function campSpawns(dest: string): { CFrame }
-	local map = destMap(dest)
+local function campSpawns(map: Instance?): { CFrame }
 	local out: { CFrame } = {}
 	if map then
 		for _, inst in ipairs(map:GetDescendants()) do
@@ -47,16 +46,14 @@ local function campSpawns(dest: string): { CFrame }
 	return out
 end
 
--- Zone du PORTAIL DE SORTIE (couture ExitPortal) du monde `dest`, ou nil (extraction impossible tant qu'absent).
-local function exitPortalOf(dest: string): BasePart?
-	local map = destMap(dest)
+-- Zone du PORTAIL DE SORTIE (couture ExitPortal) de la carte, ou nil (extraction impossible tant qu'absent).
+local function exitPortalOf(map: Instance?): BasePart?
 	local exit = map and map:FindFirstChild(Config.Expedition.EXIT_SEAM, true)
 	return if exit and exit:IsA("BasePart") then exit else nil
 end
 
 -- Chrono de la carte (attribut Chrono, secondes), défaut sûr (CORE §8, config par map).
-local function chronoOf(dest: string): number
-	local map = destMap(dest)
+local function chronoOf(map: Instance?): number
 	local v = map and map:GetAttribute(Config.Expedition.CHRONO_ATTR)
 	if typeof(v) == "number" and v > 0 then
 		return math.floor(v)
@@ -65,8 +62,7 @@ local function chronoOf(dest: string): number
 end
 
 -- Budget de vies de la carte (attribut Vies), défaut sûr (CORE §2.2/§8).
-local function livesOf(dest: string): number
-	local map = destMap(dest)
+local function livesOf(map: Instance?): number
 	local v = map and map:GetAttribute(Config.Lives.ATTR)
 	if typeof(v) == "number" and v >= 0 then
 		return math.floor(v)
@@ -105,18 +101,18 @@ function ExpeditionStart.begin(team: { Member })
 		return
 	end
 	local dest = team[1].dest
-	local spawns = campSpawns(dest)
+	local map = destMap(dest) -- résolu UNE fois, partagé par tous les lecteurs de la carte
+	local spawns = campSpawns(map)
 	local campCFrame = spawns[1] -- point primaire (respawn au camp)
 
 	-- (0) Armer la session : camp, portail de sortie, budget de vies, CHRONO (fixé tout de suite) — AVANT
 	-- tout respawn/résolution.
 	MatchSession.arm({
 		team = team,
-		dest = dest,
 		campCFrame = campCFrame,
-		exitPortal = exitPortalOf(dest),
-		lives = livesOf(dest),
-		chrono = chronoOf(dest),
+		exitPortal = exitPortalOf(map),
+		lives = livesOf(map),
+		chrono = chronoOf(map),
 	})
 
 	-- (1) Placer (réparti sur les spawns) + geler + déclencher l'intro client, pour chacun.

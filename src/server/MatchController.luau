@@ -54,8 +54,8 @@ function MatchController.advance()
 	end
 end
 
--- Prépare la diffusion de phase ; reste en LOBBY. beginSession (Main) pilote LOADING -> PREPARATION
--- après le choix de mode (B-01). Aucun respawn de partie (R-GD-19).
+-- Prépare la diffusion de phase ; reste en LOBBY. beginSession (Main) pilote LOBBY -> PREPARATION
+-- au lancement d'un match. Aucun respawn de partie (R-GD-19).
 function MatchController.start()
 	if started then
 		return

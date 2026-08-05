@@ -1,8 +1,9 @@
 --!strict
 -- PROJET EXPEDITION — PrepHud : UI de la SALLE DE PRÉPARATION (CORE §1.3/§2.3), construite EN CODE (autonome,
--- indépendante de l'asset UI). Trois zones : (1) bouton « Invite » à gauche (invitation NATIVE Roblox,
--- cross-platform) ; (2) 4 CARTES DE RÔLE au centre (clic -> ReqSelectRole ; hover/sélection qui soulève la
--- carte) ; (3) bandeau d'attente (comptes + chrono, via PrepState). CROSS-PLATFORM (mobile/PC/console/TV) :
+-- indépendante de l'asset UI). Deux zones : (1) 4 CARTES DE RÔLE au centre (clic -> ReqSelectRole ;
+-- hover/sélection qui soulève la carte) ; (2) bandeau d'attente (comptes + chrono, via PrepState). Les
+-- boutons « Invite » et « Change role » vivent dans PartyHud (barre d'équipe, haut-droite) : PrepHud ne fait
+-- qu'enregistrer l'ACTION « Change role » et piloter sa visibilité. CROSS-PLATFORM (mobile/PC/console/TV) :
 -- tailles en Scale, zone sûre (GuiService inset), navigation manette/TV (Selectable + SelectedObject). TOUS
 -- les réglages (couleurs, timings) viennent de Config (⛔ zéro littéral). Le client ne fait jamais autorité.
 local Players = game:GetService("Players")
@@ -16,20 +17,16 @@ local Role = require(ReplicatedStorage.Shared.Declarations.Role)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
-local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
-local PartyClient = require(script.Parent.PartyClient)
+local PartyHud = require(script.Parent.PartyHud)
 
 local PrepHud = {}
 
 local UI = Config.Ui
 local c3 = UiTemplate.color3
 
--- Palette d'accent par rôle, dérivée de Config.Roles.RGB (source unique).
-local ACCENT: { [string]: Color3 } = {}
-for role, rgb in Config.Roles.RGB do
-	ACCENT[role] = c3(rgb)
-end
+-- Accent par rôle : UiTemplate.roleColor (source unique du mapping rôle -> Color3).
+local accent = UiTemplate.roleColor
 
 local CARD_RADIUS = UDim.new(0.09, 0) -- radius doux, PROPORTIONNEL (scale) -> cohérent carte + focus, toutes tailles
 
@@ -43,19 +40,15 @@ local picking = true -- true = cartes affichées ; false = rôle choisi, menu re
 local gui: ScreenGui
 local banner: TextLabel
 local row: Frame
-local invite: TextButton
-local changeBtn: TextButton
 local hint: TextLabel
 
--- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu disparaît et « Change role » apparaît
--- sous Invite ; en attente (meReady) tout est masqué.
+-- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu disparaît et « Change role » (dans la barre
+-- d'équipe PartyHud, haut-droite) apparaît ; en attente (meReady) tout est masqué.
 local function refreshCards()
 	local canPick = phase == GamePhase.PREPARATION and present > 0 and not meReady
 	row.Visible = canPick and picking
-	-- Boutons bas-centre : visibles UNIQUEMENT quand les cartes de rôle sont REPLIÉES (menu non affiché).
-	local buttonsShown = canPick and not picking
-	invite.Visible = buttonsShown
-	changeBtn.Visible = buttonsShown and myRole ~= nil
+	-- « Change role » vit dans PartyHud (barre d'équipe) : visible seulement cartes REPLIÉES + rôle choisi.
+	PartyHud.setChangeRoleVisible(canPick and not picking and myRole ~= nil)
 	-- Manette/TV : poser le focus SEULEMENT si la sélection n'est pas déjà sur une carte (sinon on la
 	-- ré-ancrerait sur Scout à CHAQUE PrepState -> impossible de naviguer).
 	if not UserInputService.GamepadEnabled then
@@ -88,10 +81,10 @@ local function refreshSelection()
 	for role, card in cards do
 		local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 		local selected = role == myRole
-		stroke.Color = if selected then ACCENT[role] else c3(UI.CARD_STROKE)
+		stroke.Color = if selected then accent(role) else c3(UI.CARD_STROKE)
 		stroke.Thickness = if selected then 3 else 1
 		card.BackgroundColor3 = if selected
-			then ACCENT[role]:Lerp(c3(UI.CARD_BG), 0.78)
+			then accent(role):Lerp(c3(UI.CARD_BG), 0.78)
 			else c3(UI.CARD_BG)
 	end
 end
@@ -143,7 +136,7 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	-- Bandeau d'accent en haut (identité du rôle), avec la pastille dessus.
 	local header = Instance.new("Frame")
 	header.Name = "Header"
-	header.BackgroundColor3 = ACCENT[role]
+	header.BackgroundColor3 = accent(role)
 	header.BorderSizePixel = 0
 	header.AnchorPoint = Vector2.new(0.5, 0)
 	header.Position = UDim2.fromScale(0.5, 0)
@@ -271,38 +264,15 @@ function PrepHud.init()
 	safePad.PaddingRight = UDim.new(0.04, 0)
 	safePad.Parent = safe
 
-	-- (1) Boutons « Invite » + « Change role » — thématisés (kit ItemShopUI) — EN BAS-CENTRE, sur la MÊME
-	-- ligne (Invite à gauche du centre, Change role à droite), affichés UNIQUEMENT quand les cartes de rôle
-	-- sont repliées (cf. refreshCards). Invitation NATIVE (cross-platform).
-	invite = Theme.button("+ Invite", c3(UI.INVITE_BG))
-	invite.Name = "Invite"
-	invite.AnchorPoint = Vector2.new(1, 1) -- ancré à droite -> se cale juste à gauche du centre
-	invite.Position = UDim2.fromScale(0.49, 0.9)
-	invite.Size = UDim2.fromScale(0.2, 0.08)
-	invite.Visible = false -- géré par refreshCards (menu de cartes replié)
-	invite.Selectable = true
-	invite.Parent = safe
-	invite.Activated:Connect(PartyClient.invite) -- logique d'invite UNIQUE (PartyClient), partagée avec le Hub
-
-	-- (1bis) « Change role » — thématisé — à DROITE du centre, sur la même ligne qu'Invite ; ré-affiche les cartes.
-	changeBtn = Theme.button("↻ Change role", c3(UI.CARD_BG))
-	changeBtn.Name = "ChangeRole"
-	changeBtn.AnchorPoint = Vector2.new(0, 1) -- ancré à gauche -> se cale juste à droite du centre
-	changeBtn.Position = UDim2.fromScale(0.51, 0.9)
-	changeBtn.Size = UDim2.fromScale(0.2, 0.08)
-	changeBtn.Selectable = true
-	changeBtn.Visible = false
-	changeBtn.Parent = safe
-	changeBtn.Activated:Connect(function()
+	-- « + Invite » et « ↻ Change role » vivent désormais dans PartyHud (barre d'équipe, haut-droite) — source
+	-- UNIQUE, ⛔ zéro dup. Ici on n'enregistre QUE l'ACTION de « Change role » (ré-ouvrir les cartes de rôle) ;
+	-- PartyHud pilote sa visibilité (cf. refreshCards -> setChangeRoleVisible). L'invite reste PartyClient.
+	PartyHud.onChangeRole(function()
 		picking = true -- ré-ouvre le menu de cartes
 		refreshCards()
 	end)
 
-	-- Navigation manette entre les deux boutons du bas (DPad gauche/droite).
-	invite.NextSelectionRight = changeBtn
-	changeBtn.NextSelectionLeft = invite
-
-	-- Indice manette : comment accéder aux boutons du bas (affiché seulement à la manette, en prépa).
+	-- Indice manette : comment accéder au menu de cartes (affiché seulement à la manette, en prépa).
 	hint = Instance.new("TextLabel")
 	hint.Name = "GamepadHint"
 	hint.AnchorPoint = Vector2.new(0, 1)
@@ -393,11 +363,9 @@ function PrepHud.init()
 		if cur and cur:IsDescendantOf(gui) then
 			GuiService.SelectedObject = nil -- sortir -> déplacement
 		elseif row.Visible then
-			GuiService.SelectedObject = cards[Role.ORDER[1]]
-		elseif invite.Visible then
-			GuiService.SelectedObject = invite
+			GuiService.SelectedObject = cards[Role.ORDER[1]] -- entrer dans le menu de cartes
 		end
-		-- (sinon : ni cartes ni boutons affichés -> rien à focus, on laisse tel quel)
+		-- (sinon : cartes non affichées -> rien à focus ici ; la barre d'équipe est dans PartyHud)
 	end)
 end
 

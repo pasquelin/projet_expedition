@@ -11,7 +11,6 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local MatchSession = {}
 
 local active = false
-local dest = ""
 local campCFrame: CFrame? = nil
 local exitPortal: BasePart? = nil
 local participants: { [Player]: boolean } = {}
@@ -22,9 +21,6 @@ local issue: string? = nil
 
 function MatchSession.isActive(): boolean
 	return active
-end
-function MatchSession.getDest(): string
-	return dest
 end
 function MatchSession.getCampCFrame(): CFrame?
 	return campCFrame
@@ -64,7 +60,6 @@ end
 
 type ArmOpts = {
 	team: { { player: Player, dest: string } },
-	dest: string,
 	campCFrame: CFrame?,
 	exitPortal: BasePart?,
 	lives: number,
@@ -77,15 +72,13 @@ type ArmOpts = {
 function MatchSession.arm(opts: ArmOpts)
 	active = true
 	issue = nil
-	dest = opts.dest
 	campCFrame = opts.campCFrame
 	if campCFrame then
 		Net.event("Camp"):FireAllClients({ cf = campCFrame })
-		print("[Camp][serveur] diffusé à l'armement, pos =", campCFrame.Position)
 	else
 		warn(
 			"[Camp][serveur] campCFrame NIL à l'armement — la carte n'a ni SpawnLocation ni couture "
-				.. "SpawnCamp : la boussole n'aura pas de camp. (diagnostic temporaire)"
+				.. "SpawnCamp : la boussole n'aura pas de camp."
 		)
 	end
 	exitPortal = opts.exitPortal
@@ -124,7 +117,6 @@ function MatchSession.disarm()
 	lives = {}
 	campCFrame = nil
 	exitPortal = nil
-	dest = ""
 end
 
 function MatchSession.start()

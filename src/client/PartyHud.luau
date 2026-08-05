@@ -1,9 +1,12 @@
 --!strict
--- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. Roster + Quitter + Rejoindre (haut-droite,
--- masqués en EXPÉDITION), et les MODALES (popup de portail + offre d'invitation en LOCAL) via le KIT thématisé
--- (Theme.dialog = panneau ItemShop). Les modales vivent dans un ScreenGui DÉDIÉ à DisplayOrder élevé -> plus
--- aucun ZIndex manuel (⛔ c'est ce qui masquait le texte des boutons du kit). Accès manette = TRIANGLE
--- (Keys.INTERACT). ⛔ PAS d'invite ici (elle est UNIQUE dans PrepHud, Triangle). Le serveur (HubGateway) tranche.
+-- PROJET EXPEDITION — PartyHud (brique 3) : UI d'équipe côté client. TOUTE la barre d'équipe est ici,
+-- empilée en HAUT-DROITE (source unique, ⛔ zéro dup avec PrepHud) : + Invite, ↻ Change role, roster,
+-- Quitter, Rejoindre (masqués en EXPÉDITION). « Invite » et « Change role » réutilisent la MÊME logique que
+-- la prépa : l'invite via PartyClient (source unique), et « Change role » déclenche l'ACTION enregistrée par
+-- PrepHud (le BOUTON déménage ici, le choix de rôle reste géré par PrepHud/serveur). Les MODALES (popup de
+-- portail + offre d'invitation en LOCAL) passent par le KIT thématisé (Theme.dialog = panneau ItemShop) dans
+-- un ScreenGui DÉDIÉ à DisplayOrder élevé -> plus aucun ZIndex manuel. Accès manette = TRIANGLE
+-- (Keys.INTERACT) / ROND (Keys.BACK). Le serveur (HubGateway) tranche.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
@@ -30,6 +33,8 @@ local gui: ScreenGui
 local rosterLabel: TextLabel
 local leaveBtn: TextButton
 local rejoinBtn: TextButton
+local changeRoleBtn: TextButton -- « ↻ Change role » : le BOUTON vit ici (stack équipe), l'ACTION reste PrepHud.
+local onChangeRoleFn: (() -> ())? = nil
 
 -- Modale (une seule, réutilisée). Actions courantes stockées -> pas d'empilement de connexions.
 local modalGui: ScreenGui
@@ -41,7 +46,9 @@ local curPrimary: (() -> ())? = nil
 local curSecondary: (() -> ())? = nil
 
 local function applyState()
-	local inParty = partyId ~= "" and memberCount > 0
+	-- Une party de 1 n'existe que pour pouvoir inviter : elle est SOLO visuellement. On n'est « en équipe »
+	-- (roster + Quitter + Rejoindre) qu'à partir de 2 membres (correction : « Équipe : 1/4 » en solo).
+	local inParty = partyId ~= "" and memberCount >= 2
 	rosterLabel.Visible = inParty
 	rosterLabel.Text = "Équipe : " .. memberCount .. "/4"
 	leaveBtn.Visible = inParty
@@ -102,7 +109,7 @@ function PartyHud.init()
 	rosterLabel = Instance.new("TextLabel")
 	rosterLabel.Name = "Roster"
 	rosterLabel.AnchorPoint = Vector2.new(1, 0.5)
-	rosterLabel.Position = UDim2.fromScale(0.98, 0.16)
+	rosterLabel.Position = UDim2.fromScale(0.98, 0.23)
 	rosterLabel.Size = UDim2.fromScale(0.17, 0.05)
 	rosterLabel.BackgroundColor3 = c3(UI.PANEL_BG)
 	rosterLabel.BackgroundTransparency = 0.3
@@ -119,16 +126,26 @@ function PartyHud.init()
 	rMax.MaxTextSize = 18
 	rMax.Parent = rosterLabel
 
-	-- Invite AU HUB (même logique unique que la prépa, via PartyClient). Toujours dispo au Hub.
-	local inviteBtn = makeSideButton("+ Invite", c3(UI.INVITE_BG), 0.09)
+	-- Barre d'équipe empilée (haut-droite), dans l'ORDRE : Invite, Change role, [roster], Quitter, Rejoindre.
+	-- Invite AU HUB ET en prépa (même logique unique que la prépa, via PartyClient). Toujours dispo.
+	local inviteBtn = makeSideButton("+ Invite", c3(UI.INVITE_BG), 0.08)
 	inviteBtn.Visible = true
 	inviteBtn.Activated:Connect(PartyClient.invite)
 
-	leaveBtn = makeSideButton("Quitter l'équipe", c3(UI.CARD_BG), 0.24)
+	-- « ↻ Change role » : le BOUTON vit ici, mais l'ACTION (ré-ouvrir les cartes) reste PrepHud, enregistrée
+	-- via PartyHud.onChangeRole. Visibilité pilotée par PrepHud (prépa + rôle choisi) via setChangeRoleVisible.
+	changeRoleBtn = makeSideButton("↻ Change role", c3(UI.CARD_BG), 0.155)
+	changeRoleBtn.Activated:Connect(function()
+		if onChangeRoleFn then
+			onChangeRoleFn()
+		end
+	end)
+
+	leaveBtn = makeSideButton("Quitter l'équipe", c3(UI.CARD_BG), 0.305)
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
 	end)
-	rejoinBtn = makeSideButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.32)
+	rejoinBtn = makeSideButton("Rejoindre mon équipe", c3(UI.CARD_BG), 0.38)
 	rejoinBtn.Activated:Connect(function()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
@@ -287,6 +304,18 @@ function PartyHud.init()
 	end)
 
 	applyState()
+end
+
+-- Pilotage du bouton « ↻ Change role » depuis PrepHud (le seul à connaître phase + rôle choisi).
+function PartyHud.setChangeRoleVisible(visible: boolean)
+	if changeRoleBtn then
+		changeRoleBtn.Visible = visible
+	end
+end
+
+-- PrepHud enregistre ici l'ACTION du bouton « Change role » (ré-ouvrir les cartes de rôle).
+function PartyHud.onChangeRole(fn: () -> ())
+	onChangeRoleFn = fn
 end
 
 return PartyHud

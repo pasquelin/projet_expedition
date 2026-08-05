@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local UiTemplate = require(script.Parent.UiTemplate)
 
 local ExpeditionIntro = {}
 
@@ -133,7 +134,7 @@ function ExpeditionIntro.init()
 	countLabel.Size = UDim2.fromScale(0.4, 0.4)
 	countLabel.BackgroundTransparency = 1
 	countLabel.Text = ""
-	countLabel.TextColor3 = Color3.fromRGB(255, 240, 180)
+	countLabel.TextColor3 = UiTemplate.color3(Config.Ui.COUNTDOWN)
 	countLabel.TextScaled = true
 	countLabel.Font = Enum.Font.GothamBlack
 	countLabel.TextStrokeTransparency = 0.3

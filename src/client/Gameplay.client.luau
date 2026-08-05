@@ -21,14 +21,15 @@ LoadingScreen.init() -- voile plein écran d'emblée -> évite l'attente « dans
 
 Inputs.init() -- sprint (Maj/L3) + lâcher statue (G/X)
 SpectatorController.init() -- spectateur minimal (si une carte l'active plus tard)
-PrepHud.init() -- salle de préparation : 4 cartes de rôle + invite + bandeau (CORE §1.3/§2.3), cross-platform
+PartyClient.start() -- logique d'invite UNIQUE (partagée Hub + prépa)
+PartyHud.init() -- barre d'équipe (brique 3) : Invite + Change role + roster + Quitter/Rejoindre + popups ;
+-- ⚠️ AVANT PrepHud : PrepHud pilote le bouton « Change role » qui vit dans PartyHud
+PrepHud.init() -- salle de préparation : 4 cartes de rôle + bandeau (CORE §1.3/§2.3), cross-platform
 OverheadTags.init() -- rôle + vie au-dessus des AUTRES joueurs (event-driven)
 ExpeditionIntro.init() -- caméra : spectateur-attente (prêt) + intro d'expédition (descente camp + 3-2-1)
 
 Hud.init() -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase (masqué au Hub / en prépa)
 Compass.init() -- boussole (camp + coéquipiers), visible en EXPÉDITION (CORE §7)
-PartyClient.start() -- logique d'invite UNIQUE (partagée Hub + prépa)
-PartyHud.init() -- équipe (brique 3) : roster + invite/quitter/rejoindre + popup de portail
 
 -- CarryHud dépend encore de l'asset UI éditable : si absent, on ne bloque PAS le reste (portails, déplacement).
 local ok, err = pcall(function()
