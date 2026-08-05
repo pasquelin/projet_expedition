@@ -88,6 +88,9 @@ Une équipe existe **au-delà d'un serveur** → son état vit dans un **store c
   },
   memberLoc: { [userId]: {kind: "HUB", jobId} | {kind: "MATCH"} },  -- où est chacun (regroupement)
 }
+-- Option (non requise) : chaque instance Hub inscrit {jobId, playerCount, maxPlayers} (heartbeat) pour
+-- PRÉFÉRER une instance avec de la place au regroupement. La correction vient de `regroupToHub` (§5), pas
+-- de ce compteur (toujours un peu périmé).
 ```
 
 **Opérations** (serveur) : `create(owner)`, `invite/join(partyId, user)` (cap 4), `leave(user)` (dissout si
@@ -107,9 +110,18 @@ touchent **jamais** `TeleportService` directement (source unique) :
 
 - `reserveMatch(dest) -> {accessCode, privateServerId}` (`ReserveServer`).
 - `sendToMatch(players, accessCode, dataTable)` (`TeleportToPrivateServer` + TeleportData).
-- `sendToHubInstance(player, jobId)` (`TeleportToPlaceInstance` — amener un invité dans TON Hub).
-- `sendGroupToHub(players)` (`TeleportAsync` groupé — retour d'expédition, garde le groupe ensemble).
+- `regroupToHub(players)` — **primitive capacity-safe** (`TeleportAsync` de GROUPE vers la place, **sans**
+  cibler d'instance) : Roblox place tout le groupe **ensemble** dans un serveur **avec de la place** (neuf si
+  besoin). Sert au **retour d'expédition** ET au **regroupement** (« Rejoindre mon équipe »).
+- `tryJoinInstance(player, jobId)` — **best-effort** (`TeleportToPlaceInstance`, ex. invité vers TON Hub) ;
+  sur échec/plein (`TeleportInitFailed`), **fallback** = `regroupToHub` de l'équipe.
 - `readArrivalData(player) -> {partyId?, accessCode?, dest?, intent?}` (TeleportData + LaunchData d'invite).
+
+> **Capacité (limite Roblox)** : il n'existe PAS d'API fiable pour lire les places libres d'une instance
+> arbitraire avant téléport. On l'évite en ne **ciblant pas** d'instance pour regrouper : `regroupToHub`
+> co-localise le groupe dans un serveur qui a de la place. Cibler une instance (`tryJoinInstance`) est un
+> confort best-effort avec fallback. *(Option non requise : chaque Hub inscrit son `playerCount/maxPlayers`
+> dans le carnet — §4 — pour préférer une instance avec place et éviter d'en créer une inutilement.)*
 
 ---
 
@@ -137,12 +149,13 @@ affiche le popup (client) puis applique le choix, ou notifie « attends » (`WAI
   L'ami accepte → arrive dans **un** serveur HUB → lit le LaunchData → est **ajouté au carnet** et
   **routé vers l'équipe** (= comme « Rejoindre mon équipe »). Résout S3 : il atterrit **avec** l'équipe.
 - **Bouton « Rejoindre mon équipe »** (toujours dispo) : lit le carnet →
-  - équipe en Hub → `sendToHubInstance(moi, jobId d'un membre)` ;
+  - équipe en Hub → `tryJoinInstance(moi, jobId d'un membre)` ; si plein/échec → `regroupToHub(équipe)`
+    (co-localisation dans un serveur avec place — **jamais bloqué par une instance pleine**) ;
   - équipe en **préparation** → `sendToMatch(moi, accessCode)` ;
   - équipe en **expédition** → refus doux « déjà lancée, attends » (`WAIT`).
-  C'est le **filet universel** : peu importe le sharding, on retrouve les siens.
-- **Retour d'expédition** → `sendGroupToHub(participants)` (ensemble). Un membre resté en arrière n'est
-  **jamais éjecté** ; il presse « Rejoindre mon équipe » au besoin.
+  C'est le **filet universel** : peu importe le sharding **et la capacité**, on retrouve les siens.
+- **Retour d'expédition** → `regroupToHub(participants)` (ensemble, capacity-safe). Un membre resté en
+  arrière n'est **jamais éjecté** ; il presse « Rejoindre mon équipe » au besoin.
 
 ---
 
@@ -151,7 +164,7 @@ affiche le popup (client) puis applique le choix, ou notifie « attends » (`WAI
 - Serveur MATCH = **une équipe/solo**. La boucle existante tourne dedans **inchangée** ; `ExpeditionStart`
   snapshoote les **participants présents au GO** (⊆ équipe : ceux qui ont suivi).
 - **Membre resté au Hub** = dans l'équipe, **pas** participant de cette run ; il attend, non éjecté (§9-E4).
-- **Fin (3 issues)** → Scoring → `MatchReturn` devient `Transport.sendGroupToHub(participants)`.
+- **Fin (3 issues)** → Scoring → `MatchReturn` devient `Transport.regroupToHub(participants)` (capacity-safe).
 - `Party.clearCurrentGame` quand plus aucun membre n'est dans la salle → la « partie en cours » se libère.
 - **Spawn « sur la tête »** : disparaît (solo = seul ; équipe = `campSpawns` répartit déjà les spawns).
 
@@ -173,7 +186,9 @@ retiré ; E4 membre resté au Hub→**attend, jamais éjecté**.
 personne) ; C3 plus aucun membre en partie→effacée.
 **Échecs** : X1 ReserveServer échoue→Hub+avis ; X2 téléport échoue→Hub+avis ; X3 serveur plein→Hub+avis ;
 X4 invité, équipe partie/dissoute→Hub+avis (ou route si rejoignable ; **défaut Hub**) ; X5 deux référents
-simultanés→1er qui réserve gagne, l'autre reçoit le popup.
+simultanés→1er qui réserve gagne, l'autre reçoit le popup ; **X6 instance de Hub pleine au
+regroupement**→`regroupToHub` co-localise l'équipe dans une instance **neuve** (jamais bloqué par une
+instance pleine ; §5/§7).
 
 ---
 
