@@ -19,6 +19,7 @@ local HubGateway = {}
 
 local pendingPortal: { [number]: string } = {} -- userId -> map visée (résolution de popup)
 local localActiveParty: string? = nil -- LOCAL : la party dont la partie tourne dans CE serveur (1 match à la fois)
+local playerDest: { [number]: string } = {} -- LOCAL : map où chaque joueur se trouve (patch invite-depuis-prépa)
 
 local function noticeTo(player: Player, text: string)
 	Net.event("Notice"):FireClient(player, { text = text })
@@ -87,6 +88,7 @@ local function goToPrep(players: { Player }, dest: string, rec: Party.Record?)
 			pushToParty(rec.partyId)
 		end
 		for _, p in ipairs(players) do
+			playerDest[p.UserId] = dest -- mémorise la map en cours (patch invite-depuis-prépa)
 			PrepFlow.enter(p, dest) -- brique 2 : sas de préparation dans le même serveur
 		end
 	end
@@ -195,6 +197,17 @@ function HubGateway.start()
 				Party.setHubJob(rec.partyId, game.JobId)
 			end
 		end
+		-- Patch (LOCAL) : si j'invite en étant DÉJÀ dans une prépa, enregistre la map de l'équipe -> les popups
+		-- (autre map) marchent pour les invités (sans ça, la « partie en cours » resterait vide).
+		if not Env.isLive() and not rec.currentGame and playerDest[player.UserId] then
+			Party.setCurrentGame(rec.partyId, {
+				accessCode = "",
+				privateServerId = "",
+				dest = playerDest[player.UserId],
+				phase = GamePhase.PREPARATION,
+			})
+			localActiveParty = rec.partyId
+		end
 		pushState(player.UserId)
 		-- LOCAL (Studio) : l'invite NATIVE ne marche pas -> on PROPOSE l'équipe aux autres joueurs du serveur
 		-- (invitation « en serveur ») pour pouvoir tester la mécanique d'équipe avec plusieurs instances.
@@ -246,6 +259,7 @@ function HubGateway.start()
 		elseif phase == GamePhase.SCORING then
 			Party.clearCurrentGame(pid)
 			localActiveParty = nil
+			table.clear(playerDest) -- fin de match (LOCAL, 1 match) -> plus personne « en cours »
 			pushToParty(pid)
 		end
 	end)

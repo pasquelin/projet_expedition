@@ -11,6 +11,7 @@ local OverheadTags = require(script.Parent.OverheadTags)
 local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
 local Compass = require(script.Parent.Compass)
 local PartyHud = require(script.Parent.PartyHud)
+local PartyClient = require(script.Parent.PartyClient)
 -- MapVisibility DÉSACTIVÉ : le monde acheté est un espace COHÉRENT (zones réparties, StreamingEnabled gère
 -- la distance). Le masquage par carte (conçu pour des maps séparées) cacherait le monde. À réactiver si on
 -- veut isoler visuellement chaque zone au téléport.
@@ -26,6 +27,7 @@ ExpeditionIntro.init() -- caméra : spectateur-attente (prêt) + intro d'expédi
 
 Hud.init() -- HUD de jeu code-only (responsive) ; visibilité pilotée par la phase (masqué au Hub / en prépa)
 Compass.init() -- boussole (camp + coéquipiers), visible en EXPÉDITION (CORE §7)
+PartyClient.start() -- logique d'invite UNIQUE (partagée Hub + prépa)
 PartyHud.init() -- équipe (brique 3) : roster + invite/quitter/rejoindre + popup de portail
 
 -- CarryHud dépend encore de l'asset UI éditable : si absent, on ne bloque PAS le reste (portails, déplacement).

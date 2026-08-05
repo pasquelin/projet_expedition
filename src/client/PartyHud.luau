@@ -15,6 +15,7 @@ local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
+local PartyClient = require(script.Parent.PartyClient)
 
 local PartyHud = {}
 
@@ -117,6 +118,11 @@ function PartyHud.init()
 	local rMax = Instance.new("UITextSizeConstraint")
 	rMax.MaxTextSize = 18
 	rMax.Parent = rosterLabel
+
+	-- Invite AU HUB (même logique unique que la prépa, via PartyClient). Toujours dispo au Hub.
+	local inviteBtn = makeSideButton("+ Invite", c3(UI.INVITE_BG), 0.09)
+	inviteBtn.Visible = true
+	inviteBtn.Activated:Connect(PartyClient.invite)
 
 	leaveBtn = makeSideButton("Quitter l'équipe", c3(UI.CARD_BG), 0.24)
 	leaveBtn.Activated:Connect(function()
