@@ -203,6 +203,7 @@ function Compass.init()
 	-- Position du camp (diffusée à l'armement, CORE §7).
 	Net.event("Camp").OnClientEvent:Connect(function(p: { cf: CFrame })
 		campPos = p.cf.Position
+		print("[Camp][client] reçu, pos =", campPos) -- diagnostic temporaire
 	end)
 	-- Couleur de rôle des coéquipiers (remote existant).
 	Net.event("PlayerRole").OnClientEvent:Connect(function(p: { userId: number, role: string })

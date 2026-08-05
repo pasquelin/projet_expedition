@@ -81,6 +81,12 @@ function MatchSession.arm(opts: ArmOpts)
 	campCFrame = opts.campCFrame
 	if campCFrame then
 		Net.event("Camp"):FireAllClients({ cf = campCFrame })
+		print("[Camp][serveur] diffusé à l'armement, pos =", campCFrame.Position)
+	else
+		warn(
+			"[Camp][serveur] campCFrame NIL à l'armement — la carte n'a ni SpawnLocation ni couture "
+				.. "SpawnCamp : la boussole n'aura pas de camp. (diagnostic temporaire)"
+		)
 	end
 	exitPortal = opts.exitPortal
 	chronoLeft = opts.chrono
