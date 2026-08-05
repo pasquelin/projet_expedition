@@ -94,7 +94,15 @@ function Hud.init()
 	end)
 
 	-- Écran de fin : construit ICI (n'existe qu'en fin de partie). Valeur SÉCURISÉE d'abord, en grand.
+	-- Titre lisible de l'issue de fin (CORE §1.4).
+	local ISSUE_TITLE: { [string]: string } = {
+		EXTRACTION = "EXTRACTED — LOOT SECURED",
+		WIPE = "TEAM WIPED — 0",
+		TIMEOUT = "OUT OF TIME — 0",
+	}
+
 	Net.event("Score").OnClientEvent:Connect(function(p: {
+		issue: string?,
 		securedValue: number,
 		resultBonus: number,
 		deathPenalty: number,
@@ -126,14 +134,11 @@ function Hud.init()
 			l.Parent = screen
 		end
 
-		bigLine("BUTIN SÉCURISÉ", 28, Color3.fromRGB(200, 195, 170), 1)
-		bigLine(tostring(p.securedValue), 84, Color3.fromRGB(255, 225, 120), 2)
-		bigLine(
-			"Bonus " .. p.resultBonus .. "   ·   Malus morts −" .. p.deathPenalty,
-			22,
-			Color3.fromRGB(210, 205, 190),
-			3
-		)
+		local issue = p.issue or ""
+		bigLine(ISSUE_TITLE[issue] or "MATCH OVER", 30, Color3.fromRGB(255, 210, 120), 0)
+		bigLine("BUTIN SÉCURISÉ", 24, Color3.fromRGB(200, 195, 170), 1)
+		bigLine(tostring(p.securedValue), 72, Color3.fromRGB(255, 225, 120), 2)
+		bigLine("Morts : " .. p.deathPenalty, 22, Color3.fromRGB(210, 205, 190), 3)
 		bigLine("SCORE : " .. p.total, 40, Color3.fromRGB(240, 240, 245), 4)
 	end)
 end

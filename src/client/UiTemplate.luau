@@ -32,4 +32,10 @@ function UiTemplate.color3(rgb: { number }): Color3
 	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
 end
 
+-- Formate des secondes en « m:ss » (chrono de prépa / d'expédition). SOURCE UNIQUE du format temps.
+function UiTemplate.mmss(seconds: number): string
+	local s = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
 return UiTemplate

@@ -22,6 +22,8 @@ Config.Expedition = {
 	CHRONO_ATTR = "Chrono", -- attribut (secondes) posé sur le Model de la carte (config par map)
 	CHRONO_DEFAULT = 600, -- [À CALIBRER] : 10 min si la carte ne porte pas l'attribut
 	CAMP_SEAM = "SpawnCamp", -- couture du camp : arrivée en expédition + respawn
+	EXIT_SEAM = "ExitPortal", -- couture du PORTAIL DE SORTIE : zone d'extraction d'équipe (CORE §1.4/§3)
+	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de résolution de fin (présence au portail + chrono)
 }
 
 -- Durée totale de gel = descente caméra + un tick par palier de décompte (dérivé, jamais dupliqué).
@@ -29,8 +31,9 @@ function Config.Expedition.introSeconds(): number
 	return Config.Expedition.CAMERA_DESCENT + Config.Expedition.COUNTDOWN_FROM
 end
 
--- Budget de vies par map (CORE §2.2/§8) — attribut de map, ce défaut sert si absent.
+-- Budget de vies par map (CORE §2.2/§8) — attribut `Vies` sur le Model de la carte ; ce défaut sert si absent.
 Config.Lives = {
+	ATTR = "Vies", -- attribut de map (config par map, CORE §8)
 	DEFAULT = 3, -- [À CALIBRER]
 }
 

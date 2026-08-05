@@ -1,43 +1,80 @@
 --!strict
 -- PROJET EXPEDITION — ExpeditionStart : ENTRÉE EN EXPÉDITION (CORE §1.3, autorité serveur R-GD-19). Reçoit
--- l'équipe au lancement (PrepFlow) et : (1) place chaque joueur au CAMP du monde choisi + le GÈLE, déclenche
--- la cinématique d'intro côté client (caméra haute -> camp, décompte 3-2-1) ; (2) après l'intro (durée =
--- Config.Expedition.introSeconds, source unique), DÉGÈLE tout le monde et DÉMARRE le chrono de la carte.
--- NOTE : la résolution de fin (3 issues, CORE §1.4) est un increment séparé — ici on amorce le chrono.
--- Runtime : require par instance.
+-- l'équipe au lancement (PrepFlow) et : (1) ARME la session (MatchSession : camp, portail de sortie, budget
+-- de vies, dest) ; place chaque joueur au CAMP + le GÈLE + déclenche la cinématique d'intro ; (2) après
+-- l'intro (Config.Expedition.introSeconds), DÉGÈLE et DÉMARRE le chrono de la carte (via MatchSession).
+-- La résolution de fin (3 issues) est portée par MatchResolver. Runtime : require par instance.
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local PortalService = require(script.Parent.PortalService)
+local MatchSession = require(script.Parent.MatchSession)
 
 type Member = { player: Player, dest: string }
 
 local ExpeditionStart = {}
 
 local CAMP_LIFT = Vector3.new(0, 5, 0) -- arriver un peu au-dessus du camp pour ne pas s'encastrer
-local chronoToken = 0 -- invalide un chrono en vol si une nouvelle expédition démarre
 
--- Place au CAMP (couture SpawnCamp) du monde `dest`, sinon repli sur l'arrivée générique de la carte.
-local function placeAtCamp(player: Player, dest: string)
+local function destMap(dest: string): Instance?
+	local maps = Workspace:FindFirstChild("Maps")
+	return maps and maps:FindFirstChild(dest)
+end
+
+-- CFrame d'arrivée au CAMP (couture SpawnCamp) du monde `dest`, ou nil si absent (repli au placement).
+local function campCFrameOf(dest: string): CFrame?
+	local map = destMap(dest)
+	local camp = map and map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
+	if camp and camp:IsA("BasePart") then
+		return camp.CFrame + CAMP_LIFT
+	end
+	return nil
+end
+
+-- Zone du PORTAIL DE SORTIE (couture ExitPortal) du monde `dest`, ou nil (extraction impossible tant qu'absent).
+local function exitPortalOf(dest: string): BasePart?
+	local map = destMap(dest)
+	local exit = map and map:FindFirstChild(Config.Expedition.EXIT_SEAM, true)
+	return if exit and exit:IsA("BasePart") then exit else nil
+end
+
+-- Chrono de la carte (attribut Chrono, secondes), défaut sûr (CORE §8, config par map).
+local function chronoOf(dest: string): number
+	local map = destMap(dest)
+	local v = map and map:GetAttribute(Config.Expedition.CHRONO_ATTR)
+	if typeof(v) == "number" and v > 0 then
+		return math.floor(v)
+	end
+	return Config.Expedition.CHRONO_DEFAULT
+end
+
+-- Budget de vies de la carte (attribut Vies), défaut sûr (CORE §2.2/§8).
+local function livesOf(dest: string): number
+	local map = destMap(dest)
+	local v = map and map:GetAttribute(Config.Lives.ATTR)
+	if typeof(v) == "number" and v >= 0 then
+		return math.floor(v)
+	end
+	return Config.Lives.DEFAULT
+end
+
+-- Place un joueur au camp (CFrame partagé), sinon repli sur l'arrivée générique de la carte.
+local function placeAtCamp(player: Player, campCFrame: CFrame?, dest: string)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
 		return
 	end
-	local maps = Workspace:FindFirstChild("Maps")
-	local map = maps and maps:FindFirstChild(dest)
-	local camp = map and map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
-	if camp and camp:IsA("BasePart") then
-		(root :: BasePart).CFrame = camp.CFrame + CAMP_LIFT
+	if campCFrame then
+		(root :: BasePart).CFrame = campCFrame
 	else
-		PortalService.teleport(player, dest) -- repli : pas de SpawnCamp sur ce monde (à ajouter côté contenu)
+		PortalService.teleport(player, dest)
 	end
 end
 
--- Gèle/dégèle un joueur pendant l'intro (ancrage du HumanoidRootPart, cf. ExtractionService — pas de
--- PlatformStand qui s'enfonce). Setter idempotent.
+-- Gèle/dégèle un joueur pendant l'intro (ancrage du HumanoidRootPart). Setter idempotent.
 local function setFrozen(player: Player, frozen: boolean)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -46,56 +83,37 @@ local function setFrozen(player: Player, frozen: boolean)
 	end
 end
 
--- Chrono de la carte `dest` : attribut `Chrono` (secondes), défaut sûr si absent (CORE §8, config par map).
-local function chronoOf(dest: string): number
-	local maps = Workspace:FindFirstChild("Maps")
-	local map = maps and maps:FindFirstChild(dest)
-	local v = map and map:GetAttribute(Config.Expedition.CHRONO_ATTR)
-	if typeof(v) == "number" and v > 0 then
-		return math.floor(v)
-	end
-	return Config.Expedition.CHRONO_DEFAULT
-end
-
--- Démarre le compte à rebours d'expédition (diffuse Chrono chaque seconde ; à 0 diffuse 0 et s'arrête).
-local function startChrono(seconds: number)
-	chronoToken += 1
-	local myToken = chronoToken
-	task.spawn(function()
-		local remaining = seconds
-		while remaining >= 0 do
-			if chronoToken ~= myToken then
-				return -- une nouvelle expédition a démarré : ce chrono est périmé
-			end
-			Net.event("Chrono"):FireAllClients({ seconds = remaining })
-			if remaining == 0 then
-				return
-			end
-			task.wait(1)
-			remaining -= 1
-		end
-	end)
-end
-
 -- Lance l'expédition pour l'équipe (photo prise par PrepFlow ; la phase est déjà EXPEDITION).
 function ExpeditionStart.begin(team: { Member })
 	if #team == 0 then
 		return
 	end
+	local dest = team[1].dest
+	local campCFrame = campCFrameOf(dest)
+
+	-- (0) Armer la session : camp, portail de sortie, budget de vies — AVANT tout respawn/résolution.
+	MatchSession.arm({
+		team = team,
+		dest = dest,
+		campCFrame = campCFrame,
+		exitPortal = exitPortalOf(dest),
+		lives = livesOf(dest),
+	})
+
 	-- (1) Placer + geler + déclencher l'intro client, pour chacun.
 	for _, member in ipairs(team) do
-		placeAtCamp(member.player, member.dest)
+		placeAtCamp(member.player, campCFrame, dest)
 		setFrozen(member.player, true)
 		Net.event("ExpeditionIntro"):FireClient(member.player, {})
 	end
-	-- (2) Séquence de match UNIQUE : attendre la fin de l'intro, dégeler, démarrer le chrono.
-	local dest = team[1].dest
+
+	-- (2) Séquence de match UNIQUE : attendre la fin de l'intro, dégeler, démarrer le chrono (session).
 	task.spawn(function()
 		task.wait(Config.Expedition.introSeconds())
 		for _, member in ipairs(team) do
 			setFrozen(member.player, false)
 		end
-		startChrono(chronoOf(dest))
+		MatchSession.startChrono(chronoOf(dest))
 	end)
 end
 

@@ -17,11 +17,11 @@ local currentPhase: Phase = GamePhase.LOBBY
 local listeners: { Listener } = {}
 local started = false
 
--- Transitions autorisées (§3.1). Scripté, unidirectionnel : aucune boucle, aucun respawn de partie.
+-- Transitions autorisées (CORE §1.3). Scripté, unidirectionnel : PREPARATION -> EXPEDITION -> SCORING.
+-- (Plus de COLLAPSE : la fin passe par les 3 issues, MatchResolver -> setPhase(SCORING).)
 local NEXT: { [Phase]: Phase } = {
 	[GamePhase.PREPARATION] = GamePhase.EXPEDITION,
-	[GamePhase.EXPEDITION] = GamePhase.COLLAPSE,
-	[GamePhase.COLLAPSE] = GamePhase.SCORING,
+	[GamePhase.EXPEDITION] = GamePhase.SCORING,
 }
 
 function MatchController.getPhase(): Phase

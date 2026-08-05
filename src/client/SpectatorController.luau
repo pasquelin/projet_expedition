@@ -9,13 +9,11 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local GameMode = require(ReplicatedStorage.Shared.Declarations.GameMode)
 local MatchEndCore = require(ReplicatedStorage.Shared.Core.MatchEndCore)
 
 local SpectatorController = {}
 
 local player = Players.LocalPlayer
-local isPlay = false
 local spectating = false
 
 local function overviewCamp()
@@ -36,11 +34,10 @@ local function overviewCamp()
 end
 
 function SpectatorController.init()
-	Net.event("Mode").OnClientEvent:Connect(function(p: { mode: string })
-		isPlay = p.mode == GameMode.PLAY
-	end)
+	-- Le joueur local « sorti » (SPECTATING/DEAD) -> vue d'ensemble sur le camp. Indépendant du mode
+	-- (le budget de vies décide qui devient spectateur, PlayerStateService).
 	Net.event("PlayerState").OnClientEvent:Connect(function(p: { userId: number, status: string })
-		if p.userId ~= player.UserId or not isPlay then
+		if p.userId ~= player.UserId then
 			return
 		end
 		if MatchEndCore.isResolved(p.status) then

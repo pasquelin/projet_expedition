@@ -48,15 +48,13 @@ local function broadcast(level: number)
 	end
 end
 
--- Diffuse le palier courant et bascule en COLLAPSE dès le palier max (source unique de cette paire).
+-- Diffuse le palier courant. Au palier max, le Danger RESTE au max (agressivité maximale des pièges,
+-- CORE §4) : plus d'effondrement/COLLAPSE — la fin passe par les 3 issues (MatchResolver).
 local function publish()
 	broadcast(state.level)
-	if state.level >= DangerCore.MAX_LEVEL then
-		MatchController.setPhase(GamePhase.COLLAPSE)
-	end
 end
 
--- Monte le Danger d'une impulsion (relique). Peut déclencher le COLLAPSE.
+-- Monte le Danger d'une impulsion (relique).
 function DangerDirector.impulse(amount: number)
 	state = DangerCore.impulse(state, amount)
 	publish()

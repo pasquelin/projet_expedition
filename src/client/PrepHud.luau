@@ -39,11 +39,6 @@ local cards: { [string]: TextButton } = {}
 local gui: ScreenGui
 local banner: TextLabel
 
-local function fmtTime(seconds: number): string
-	local s = math.max(0, math.floor(seconds))
-	return string.format("%d:%02d", s // 60, s % 60)
-end
-
 -- Applique l'aspect « soulevé » (hover PC / sélection manette) ou repos à une carte.
 local function setLifted(card: TextButton, lifted: boolean)
 	local base = card:GetAttribute("BaseY") :: number
@@ -286,7 +281,7 @@ function PrepHud.init()
 				.. "/"
 				.. p.present
 				.. " ready · "
-				.. fmtTime(p.seconds)
+				.. UiTemplate.mmss(p.seconds)
 			refreshVisible()
 		end)
 end

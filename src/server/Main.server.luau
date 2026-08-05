@@ -27,6 +27,8 @@ local SprintService = require(script.Parent.SprintService)
 local ElevatorController = require(script.Parent.ElevatorController)
 local StatsService = require(script.Parent.StatsService)
 local RoleService = require(script.Parent.RoleService)
+local MatchSession = require(script.Parent.MatchSession)
+local MatchResolver = require(script.Parent.MatchResolver)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -46,6 +48,7 @@ for _, map in ipairs(maps:GetChildren()) do
 end
 
 -- 3. Démarrer tous les services de gameplay (ils lisent les tags posés ci-dessus).
+MatchSession.start() -- état de la partie en cours (vies/camp/chrono/issue) — prêt avant les états joueur
 CarryService.start() -- portage universel (R-GD-82)
 DepositService.start() -- dépôt par zone (R-GD-85)
 DangerDirector.start() -- Danger (dormant tant qu'aucune expédition ne tourne)
@@ -59,6 +62,7 @@ SprintService.start()
 StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes
 ElevatorController.start() -- ascenseur (T-03)
 RoleService.start() -- choix de rôle en Préparation (CORE §2.3) — autorité serveur
+MatchResolver.start() -- fin de partie 3 issues (CORE §1.4) -> SCORING (après états + score)
 
 -- 4. Navigation : sas de préparation (PrepFlow) + portails du Hub. Marcher sur un portail du Hub → effet →
 -- entrée dans le sas `Preparation` (P-01) ; là, timer 60 s OU marcher dans le Portal de la prép → téléport

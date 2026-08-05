@@ -1,13 +1,15 @@
 --!strict
--- PROJET EXPEDITION — ScoreService : autorité du score (R-GD-08), calculé en phase SCORING via ScoreCore
--- (pur, déterministe). SEUL le sécurisé compte (R-GD-07) ; la défaite conserve le déposé (R-GD-46).
--- Diffuse le récapitulatif à toute l'équipe (écran de fin). Runtime : require par instance.
+-- PROJET EXPEDITION — ScoreService : autorité du score (R-GD-08), calculé en phase SCORING. Règle CORE §1.4
+-- (amende R-GD-46) : le butin du dépôt NE COMPTE QUE si l'équipe s'EXTRAIT ; anéantissement ou chrono = 0.
+-- L'issue est tranchée par MatchResolver (MatchSession.getIssue). Diffuse le récap à l'équipe (écran de fin).
+-- Runtime : require par instance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
-local ScoreCore = require(ReplicatedStorage.Shared.Core.ScoreCore)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
+local MatchIssue = require(ReplicatedStorage.Shared.Declarations.MatchIssue)
 local MatchController = require(script.Parent.MatchController)
+local MatchSession = require(script.Parent.MatchSession)
 local SecuredStore = require(script.Parent.SecuredStore)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 
@@ -21,24 +23,19 @@ local function computeAndBroadcast()
 	end
 	computed = true
 
+	local issue = MatchSession.getIssue() or ""
 	local securedValue = SecuredStore.get()
 	local deaths = PlayerStateService.deaths()
-	local result: string
-	if securedValue <= 0 then
-		result = "DEFEAT"
-	elseif deaths == 0 then
-		result = "PERFECT"
-	else
-		result = "NORMAL"
-	end
+	-- Seule l'extraction fait compter le butin (CORE §1.4) ; sinon total 0 quel que soit le dépôt.
+	local total = if MatchIssue.countsScore(issue) then securedValue else 0
 
-	local breakdown = ScoreCore.compute({
+	Net.event("Score"):FireAllClients({
+		issue = issue,
 		securedValue = securedValue,
-		relicBonus = 0, -- la valeur de la relique est déjà dans le sécurisé au dépôt
-		deaths = deaths,
-		result = result :: any,
+		resultBonus = 0,
+		deathPenalty = deaths, -- info (nombre de morts) ; pas de malus sur le total en v2
+		total = total,
 	})
-	Net.event("Score"):FireAllClients(breakdown)
 end
 
 function ScoreService.start()
