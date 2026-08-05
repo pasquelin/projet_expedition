@@ -9,7 +9,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local PortalService = require(script.Parent.PortalService)
+local MovementAuthority = require(script.Parent.MovementAuthority)
 local MatchSession = require(script.Parent.MatchSession)
 
 type Member = { player: Player, dest: string }
@@ -86,13 +88,15 @@ local function placeAtCamp(player: Player, campCFrame: CFrame?, dest: string)
 	end
 end
 
--- Gèle/dégèle un joueur pendant l'intro (ancrage du HumanoidRootPart). Setter idempotent.
+-- Gèle/dégèle un joueur pendant l'intro : bloque les contrôles (attribut Frozen lu par MovementAuthority)
+-- SANS ancrer -> la gravité reste active, le perso se pose au sol (pas de pose de chute). Idempotent.
 local function setFrozen(player: Player, frozen: boolean)
 	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		root.Anchored = frozen
+	if not char then
+		return
 	end
+	char:SetAttribute(Attr.Frozen, if frozen then true else nil)
+	MovementAuthority.apply(char)
 end
 
 -- Lance l'expédition pour l'équipe (photo prise par PrepFlow ; la phase est déjà EXPEDITION).

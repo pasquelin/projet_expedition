@@ -11,4 +11,5 @@ return {
 	CanSprint = "CanSprint", -- Vitesse > 0 : gate le bonus de sprint
 	CanCarry = "CanCarry", -- Endurance > 0 : gate la prise d'un objet
 	Downed = "Downed", -- BLESSÉ (§4.4) : le joueur rampe, ne porte pas, ne sprinte pas (R-GD-74)
+	Frozen = "Frozen", -- intro d'expédition : contrôles bloqués (WalkSpeed/saut 0), MAIS gravité active
 }

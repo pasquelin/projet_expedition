@@ -22,6 +22,16 @@ function MovementAuthority.apply(character: Instance)
 		return
 	end
 
+	-- GEL D'INTRO (ExpeditionStart) : contrôles bloqués mais SANS ancrage — la gravité reste active, le
+	-- perso se pose au sol au lieu de rester en pose de chute (bras en l'air). Prioritaire sur tout.
+	if character:GetAttribute(Attr.Frozen) == true then
+		humanoid.WalkSpeed = 0
+		humanoid.JumpPower = 0
+		humanoid.JumpHeight = 0
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
+		return
+	end
+
 	-- BLESSÉ (§4.4, R-GD-74) : le joueur rampe — prioritaire sur tout le reste. Ni saut, ni sprint,
 	-- ni escalade ; le portage est déjà lâché à la chute (PlayerStateService).
 	if character:GetAttribute(Attr.Downed) == true then
