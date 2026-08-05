@@ -45,6 +45,7 @@ local EVENT_NAMES: { string } = {
 	"ReqPortalChoice", -- {choice} : réponse au popup de portail ("JOIN" | "LEAVE" | "CANCEL")
 	"ReqAcceptInvite", -- {partyId} : accepter une invitation EN SERVEUR (mode LOCAL) -> rejoint l'équipe
 	"ReqKick", -- {userId} : le CHEF (créateur) exclut un équipier de l'équipe
+	"ReqWhisper", -- {userId} : ouvre un canal de chat privé 1v1 avec un équipier (TextChatService)
 }
 
 local Net = {}

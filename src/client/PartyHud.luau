@@ -82,7 +82,7 @@ local function rebuildRoster()
 		name.BackgroundTransparency = 1
 		name.AnchorPoint = Vector2.new(0, 0)
 		name.Position = UDim2.fromScale(0.04, 0.08)
-		name.Size = UDim2.fromScale(0.62, 0.5)
+		name.Size = UDim2.fromScale(0.55, 0.5)
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		name.TextYAlignment = Enum.TextYAlignment.Center
 		name.Font = Enum.Font.GothamBold
@@ -98,7 +98,7 @@ local function rebuildRoster()
 		loc.BackgroundTransparency = 1
 		loc.AnchorPoint = Vector2.new(0, 1)
 		loc.Position = UDim2.fromScale(0.04, 0.94)
-		loc.Size = UDim2.fromScale(0.62, 0.42)
+		loc.Size = UDim2.fromScale(0.55, 0.42)
 		loc.TextXAlignment = Enum.TextXAlignment.Left
 		loc.TextYAlignment = Enum.TextYAlignment.Center
 		loc.Font = Enum.Font.Gotham
@@ -110,12 +110,25 @@ local function rebuildRoster()
 		lMax.MaxTextSize = 13
 		lMax.Parent = loc
 
-		-- Exclure : seulement si JE suis chef et que la ligne n'est pas moi.
+		-- Chat privé 1v1 avec un équipier (autre que moi) : ouvre le canal (onglet dans le chat natif).
+		if m.userId ~= myUserId then
+			local chat = Theme.button("💬", c3(UI.INVITE_BG))
+			chat.AnchorPoint = Vector2.new(1, 0.5)
+			chat.Position = UDim2.fromScale(0.97, 0.5)
+			chat.Size = UDim2.fromScale(0.15, 0.72)
+			chat.Selectable = true
+			chat.Parent = row
+			local dmId = m.userId
+			chat.Activated:Connect(function()
+				Net.event("ReqWhisper"):FireServer({ userId = dmId })
+			end)
+		end
+		-- Exclure : seulement si JE suis chef et que la ligne n'est pas moi (à gauche du bouton chat).
 		if iAmLeader() and m.userId ~= myUserId then
 			local kick = Theme.button("Exclure", c3(UI.DANGER_BG))
 			kick.AnchorPoint = Vector2.new(1, 0.5)
-			kick.Position = UDim2.fromScale(0.97, 0.5)
-			kick.Size = UDim2.fromScale(0.3, 0.7)
+			kick.Position = UDim2.fromScale(0.8, 0.5)
+			kick.Size = UDim2.fromScale(0.15, 0.72)
 			kick.Selectable = true
 			kick.Parent = row
 			local targetId = m.userId

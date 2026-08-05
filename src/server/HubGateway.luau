@@ -14,6 +14,7 @@ local Transport = require(script.Parent.Transport)
 local Env = require(script.Parent.Env)
 local PrepFlow = require(script.Parent.PrepFlow)
 local Games = require(script.Parent.Games)
+local PartyChat = require(script.Parent.PartyChat)
 
 local HubGateway = {}
 
@@ -179,6 +180,9 @@ local function onPortalChoice(player: Player, choice: string)
 		Party.leave(player.UserId) -- quitte l'équipe puis part seul sur la map visée
 		pushToParty(pid)
 		pushState(player.UserId)
+		if pid then
+			PartyChat.sync(pid)
+		end
 		goToPrep({ player }, dest, nil)
 	end -- CANCEL : rien
 end
@@ -231,6 +235,7 @@ local function onArrival(player: Player)
 			Party.setHubJob(rec.partyId, game.JobId)
 		end
 		pushToParty(rec.partyId)
+		PartyChat.sync(rec.partyId)
 	end
 	pushState(player.UserId)
 	if joinedByInvite then
@@ -260,6 +265,7 @@ function HubGateway.start()
 			})
 		end
 		pushState(player.UserId)
+		PartyChat.sync(rec.partyId) -- canal d'équipe prêt dès la création (pour l'inviteur)
 		-- LOCAL (Studio) : l'invite NATIVE ne marche pas -> on PROPOSE l'équipe aux autres joueurs du serveur
 		-- (invitation « en serveur ») pour pouvoir tester la mécanique d'équipe avec plusieurs instances.
 		if not Env.isLive() then
@@ -275,6 +281,7 @@ function HubGateway.start()
 		:Connect(function(player: Player, p: { partyId: string })
 			if Party.join(p.partyId, player.UserId) then
 				pushToParty(p.partyId)
+				PartyChat.sync(p.partyId)
 				noticeJoinedTeam(player) -- ⛔ pas de téléport dans le match en cours : il attend au Hub
 			else
 				noticeTo(player, "Impossible de rejoindre l'équipe (pleine ou introuvable).")
@@ -286,6 +293,9 @@ function HubGateway.start()
 		Party.leave(player.UserId)
 		pushToParty(pid)
 		pushState(player.UserId)
+		if pid then
+			PartyChat.sync(pid)
+		end
 	end)
 	Net.event("ReqRejoinTeam").OnServerEvent:Connect(onRejoin)
 	-- Exclure un équipier : réservé au CHEF (créateur = 1ᵉʳ membre). L'exclu quitte l'équipe et est prévenu.
@@ -312,9 +322,18 @@ function HubGateway.start()
 		Party.leave(target)
 		pushToParty(pid)
 		pushState(target) -- l'exclu voit son roster vidé (redevient solo)
+		PartyChat.sync(pid)
 		local tp = Players:GetPlayerByUserId(target)
 		if tp then
 			noticeTo(tp, "Tu as été exclu de l'équipe.")
+		end
+	end)
+
+	-- Chat privé 1v1 avec un équipier (TextChatService) : le serveur ouvre/réutilise le canal de la paire.
+	Net.event("ReqWhisper").OnServerEvent:Connect(function(player: Player, p: { userId: number })
+		local target = if type(p) == "table" then p.userId else nil
+		if type(target) == "number" then
+			PartyChat.whisper(player, target)
 		end
 	end)
 
