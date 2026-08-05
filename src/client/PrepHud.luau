@@ -30,6 +30,8 @@ for role, rgb in Config.Roles.RGB do
 	ACCENT[role] = c3(rgb)
 end
 
+local CARD_RADIUS = UDim.new(0.09, 0) -- radius doux, PROPORTIONNEL (scale) -> cohérent carte + focus, toutes tailles
+
 -- État courant (piloté par les remotes ; le serveur tranche).
 local phase = GamePhase.LOBBY
 local present = 0
@@ -112,12 +114,27 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	ratio.AspectRatio = 0.72 -- cartes verticales, cohérentes de la montre au 4K
 	ratio.Parent = card
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
+	corner.CornerRadius = CARD_RADIUS
 	corner.Parent = card
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = c3(UI.CARD_STROKE)
 	stroke.Thickness = 1
 	stroke.Parent = card
+
+	-- Curseur de sélection manette SUR MESURE (même radius que la carte) : remplace le halo par défaut de
+	-- Roblox dont le radius ne colle pas. Un cadre arrondi lumineux, positionné par Roblox quand la carte a le focus.
+	local selFrame = Instance.new("Frame")
+	selFrame.Name = "Focus"
+	selFrame.BackgroundTransparency = 1
+	selFrame.Size = UDim2.fromScale(1, 1)
+	local selCorner = Instance.new("UICorner")
+	selCorner.CornerRadius = CARD_RADIUS
+	selCorner.Parent = selFrame
+	local selStroke = Instance.new("UIStroke")
+	selStroke.Color = Color3.fromRGB(255, 255, 255)
+	selStroke.Thickness = 3
+	selStroke.Parent = selFrame
+	card.SelectionImageObject = selFrame
 
 	-- Bandeau d'accent en haut (identité du rôle), avec la pastille dessus.
 	local header = Instance.new("Frame")
