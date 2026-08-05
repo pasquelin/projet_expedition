@@ -52,6 +52,25 @@ local function pushToParty(partyId: string?)
 	end
 end
 
+-- Un joueur vient de rejoindre une équipe (accept d'invite en LOCAL, ou arrivée par LaunchData en LIVE) : il
+-- est ajouté au carnet mais ⛔ JAMAIS téléporté dans un match en cours — il ATTEND au Hub. On l'informe, et
+-- il rejoindra via « Rejoindre mon équipe » quand l'équipe sera en préparation / de retour (règle onRejoin).
+local function noticeJoinedTeam(player: Player)
+	local rec = Party.of(player.UserId)
+	local g = rec and rec.currentGame
+	if g and g.phase == GamePhase.EXPEDITION then
+		noticeTo(
+			player,
+			"Tu as rejoint l'équipe — elle est en expédition. Tu la rejoindras à son retour (« Rejoindre mon équipe »)."
+		)
+	else
+		noticeTo(
+			player,
+			"Tu as rejoint l'équipe. Utilise « Rejoindre mon équipe » pour la retrouver."
+		)
+	end
+end
+
 -- TRANSPORT « aller en préparation sur `dest` » : LIVE réserve+téléporte ; LOCAL entre dans le sas local.
 local function goToPrep(players: { Player }, dest: string, rec: Party.Record?)
 	if Env.isLive() then
@@ -170,10 +189,13 @@ end
 
 -- Arrivée sur le serveur HUB : invitation (LaunchData) -> rejoint l'équipe ; note l'instance Hub.
 local function onArrival(player: Player)
+	local joinedByInvite = false
 	if Env.isLive() then
 		local arr = Transport.readArrival(player)
 		if arr.intent == "INVITE" and arr.partyId then
-			Party.join(arr.partyId, player.UserId)
+			-- L'invité atterrit TOUJOURS au Hub (les invites ne visent pas le serveur de match) : il rejoint le
+			-- carnet et attend ici, même si l'équipe est en expédition. Aucun téléport vers le match en cours.
+			joinedByInvite = Party.join(arr.partyId, player.UserId)
 		end
 	end
 	local rec = Party.of(player.UserId)
@@ -184,6 +206,9 @@ local function onArrival(player: Player)
 		pushToParty(rec.partyId)
 	end
 	pushState(player.UserId)
+	if joinedByInvite then
+		noticeJoinedTeam(player)
+	end
 end
 
 function HubGateway.start()
@@ -224,6 +249,7 @@ function HubGateway.start()
 		:Connect(function(player: Player, p: { partyId: string })
 			if Party.join(p.partyId, player.UserId) then
 				pushToParty(p.partyId)
+				noticeJoinedTeam(player) -- ⛔ pas de téléport dans le match en cours : il attend au Hub
 			else
 				noticeTo(player, "Impossible de rejoindre l'équipe (pleine ou introuvable).")
 			end
