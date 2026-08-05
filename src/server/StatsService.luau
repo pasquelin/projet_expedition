@@ -60,9 +60,11 @@ local function step(dt: number)
 		if not char then
 			continue
 		end
+		local humanoid = char:FindFirstChildOfClass("Humanoid")
 		local result = StatsCore.step(get(player), {
 			dt = dt,
 			sprinting = char:GetAttribute(Attr.Sprinting) == true,
+			moving = humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0, -- se déplace réellement
 			carryKind = char:GetAttribute(Attr.CarryKind) :: GameTypes.CarryKind?,
 			carryWeight = (char:GetAttribute(Attr.CarryWeight) :: number?)
 				or Config.Stats.carryRefWeight,

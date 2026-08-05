@@ -137,6 +137,13 @@ function ExpeditionIntro.init()
 	maxSize.MaxTextSize = 200
 	maxSize.Parent = countLabel
 
+	-- Respawn (retour Hub, respawn camp) : rendre la caméra au personnage (sauf pendant l'intro).
+	player.CharacterAdded:Connect(function()
+		if not introRunning then
+			restoreCamera()
+		end
+	end)
+
 	Net.event("ExpeditionIntro").OnClientEvent:Connect(function()
 		task.spawn(runIntro)
 	end)

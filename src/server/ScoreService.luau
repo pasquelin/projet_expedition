@@ -43,6 +43,8 @@ function ScoreService.start()
 	MatchController.onPhase(function(phase: string)
 		if phase == GamePhase.SCORING then
 			computeAndBroadcast()
+		else
+			computed = false -- réarme pour la partie suivante (retour Hub -> LOBBY)
 		end
 	end)
 end

@@ -64,6 +64,7 @@ export type StatsConfig = {
 export type StatsInput = {
 	dt: number,
 	sprinting: boolean,
+	moving: boolean?, -- le joueur se déplace réellement (nil = supposé oui) : la Vitesse ne draine qu'en mouvement
 	carryKind: CarryKind?, -- nil = mains libres ; HEAVY bloque le drain de sprint
 	carryWeight: number, -- poids de l'objet porté (× facteur de drain d'Endurance)
 }

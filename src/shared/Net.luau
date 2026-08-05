@@ -21,7 +21,7 @@ local EVENT_NAMES: { string } = {
 	"Charge", -- {tier, ratio, walkMul} (joueur local)
 	"Danger", -- {level}
 	"Stats", -- {speed, endurance} (barres 0-100, R-GD-83)
-	"Health", -- {hp} (Vie 0..maxHealth ; §4.4, R-GD-16)
+	"Health", -- {userId, hp} (Vie LOGIQUE 0..maxHealth, diffusée à tous : HUD local + OverheadTags des autres)
 	"Kits", -- {count} (kits de réanimation restants, R-GD-17)
 	"Secured", -- {total}
 	"Carry", -- {carrying, kind, twoHanded}

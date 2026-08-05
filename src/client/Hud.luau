@@ -57,8 +57,11 @@ function Hud.init()
 		end)
 	end
 
-	-- Vie utile (§4.4) : remplie par le serveur (remote Health) ; la chute peut la vider (R-GD-57).
-	Net.event("Health").OnClientEvent:Connect(function(p: { hp: number })
+	-- Vie utile (§4.4) : diffusée à tous ; le HUD local ne garde QUE la sienne (filtre par userId).
+	Net.event("Health").OnClientEvent:Connect(function(p: { userId: number, hp: number })
+		if p.userId ~= player.UserId then
+			return
+		end
 		vieFill.Size = UDim2.fromScale(math.clamp(p.hp / Config.Health.maxHealth, 0, 1), 1)
 	end)
 	-- État local (BLESSÉ / MORT) : le serveur diffuse PlayerState pour tous ; on ne réagit qu'au local.
@@ -88,6 +91,12 @@ function Hud.init()
 	end)
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phaseLine.Text = "Phase : " .. p.phase
+		if p.phase ~= "SCORING" then
+			local old = gui:FindFirstChild("EndScreen")
+			if old then
+				old:Destroy() -- l'écran de fin ne vit qu'en SCORING (retour Hub -> on le retire)
+			end
+		end
 	end)
 	Net.event("Notice").OnClientEvent:Connect(function(p: { text: string })
 		showToast(p.text)

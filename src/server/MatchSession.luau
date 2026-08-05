@@ -68,15 +68,20 @@ type ArmOpts = {
 	campCFrame: CFrame?,
 	exitPortal: BasePart?,
 	lives: number,
+	chrono: number,
 }
 
--- Ouvre une session (état seul — le CHRONO démarre après l'intro via startChrono). Photo de l'équipe + vies.
+-- Ouvre une session. Le CHRONO est fixé DÈS MAINTENANT (chronoLeft = chrono) — sinon le résolveur verrait
+-- chronoLeft=0 pendant l'intro et déclencherait un TIMEOUT immédiat. Le DÉCOMPTE, lui, démarre après l'intro
+-- (startChrono). Photo de l'équipe + vies.
 function MatchSession.arm(opts: ArmOpts)
 	active = true
 	issue = nil
 	dest = opts.dest
 	campCFrame = opts.campCFrame
 	exitPortal = opts.exitPortal
+	chronoLeft = opts.chrono
+	chronoToken += 1 -- invalide un décompte précédent éventuel
 	participants = {}
 	lives = {}
 	for _, member in ipairs(opts.team) do
@@ -85,11 +90,10 @@ function MatchSession.arm(opts: ArmOpts)
 	end
 end
 
--- Démarre le chrono (après l'intro). Diffuse chaque seconde ; à 0 diffuse 0 et laisse le résolveur trancher.
-function MatchSession.startChrono(seconds: number)
+-- Démarre le DÉCOMPTE (après l'intro), à partir du chronoLeft déjà fixé par arm. Diffuse chaque seconde.
+function MatchSession.startChrono()
 	chronoToken += 1
 	local myToken = chronoToken
-	chronoLeft = seconds
 	task.spawn(function()
 		while active and chronoToken == myToken do
 			Net.event("Chrono"):FireAllClients({ seconds = chronoLeft })

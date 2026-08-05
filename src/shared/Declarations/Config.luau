@@ -24,6 +24,7 @@ Config.Expedition = {
 	CAMP_SEAM = "SpawnCamp", -- couture du camp : arrivée en expédition + respawn
 	EXIT_SEAM = "ExitPortal", -- couture du PORTAIL DE SORTIE : zone d'extraction d'équipe (CORE §1.4/§3)
 	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de résolution de fin (présence au portail + chrono)
+	SCORE_SECONDS = 8, -- s : durée d'affichage de l'écran de fin avant le retour au Hub
 }
 
 -- Durée totale de gel = descente caméra + un tick par palier de décompte (dérivé, jamais dupliqué).
@@ -106,6 +107,7 @@ Config.Health = {
 	safeFallStuds = 12, -- chute en dessous : aucun dégât
 	damagePerStud = 5, -- au-delà : dégâts par stud
 	downedCrawlMul = 0.35, -- vitesse en BLESSÉ (rampe)
+	downedSeconds = 15, -- [À CALIBRER] fenêtre BLESSÉ->MORT (CORE §2.2 : « long, lisible » ; court pour tester)
 }
 
 -- Base de mouvement (R-GD-32). Vitesse effective = base × walkMul (charge) × malus (portage). [À CALIBRER].

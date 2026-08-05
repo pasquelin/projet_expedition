@@ -34,6 +34,11 @@ local function overviewCamp()
 end
 
 function SpectatorController.init()
+	-- Nouveau personnage (respawn camp / retour Hub) : on n'est plus spectateur (ré-arme le basculement).
+	player.CharacterAdded:Connect(function()
+		spectating = false
+	end)
+
 	-- Le joueur local « sorti » (SPECTATING/DEAD) -> vue d'ensemble sur le camp. Indépendant du mode
 	-- (le budget de vies décide qui devient spectateur, PlayerStateService).
 	Net.event("PlayerState").OnClientEvent:Connect(function(p: { userId: number, status: string })

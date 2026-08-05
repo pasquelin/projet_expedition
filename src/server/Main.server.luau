@@ -29,6 +29,7 @@ local StatsService = require(script.Parent.StatsService)
 local RoleService = require(script.Parent.RoleService)
 local MatchSession = require(script.Parent.MatchSession)
 local MatchResolver = require(script.Parent.MatchResolver)
+local MatchReturn = require(script.Parent.MatchReturn)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
 Net.init()
@@ -63,6 +64,7 @@ StatsService.start() -- barres Vitesse/Endurance (R-GD-83) + orbes
 ElevatorController.start() -- ascenseur (T-03)
 RoleService.start() -- choix de rôle en Préparation (CORE §2.3) — autorité serveur
 MatchResolver.start() -- fin de partie 3 issues (CORE §1.4) -> SCORING (après états + score)
+MatchReturn.start() -- retour au Hub après l'écran de fin (CORE §1.3)
 
 -- 4. Navigation : sas de préparation (PrepFlow) + portails du Hub. Marcher sur un portail du Hub → effet →
 -- entrée dans le sas `Preparation` (P-01) ; là, timer 60 s OU marcher dans le Portal de la prép → téléport

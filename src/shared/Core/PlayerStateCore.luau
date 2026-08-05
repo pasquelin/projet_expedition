@@ -3,11 +3,12 @@
 -- ALIVE -(HP=0)-> DOWNED -(timeout)-> DEAD -> SPECTATING ; DOWNED -(relève)-> ALIVE ;
 -- ALIVE -(extraction)-> EXTRACTED. Transitions pures.
 local Types = require("@Shared/Types/GameTypes")
+local Config = require("@Shared/Declarations/Config")
 
 type PlayerRecord = Types.PlayerRecord
 type StateEvent = Types.StateEvent
 
-local DOWNED_SECONDS = 60 -- [À CALIBRER] (R-GD, §4.4)
+local DOWNED_SECONDS = Config.Health.downedSeconds -- calibrable (source unique : Config.Health)
 
 local PlayerStateCore = {}
 PlayerStateCore.DOWNED_SECONDS = DOWNED_SECONDS

@@ -17,8 +17,11 @@ local DamageService = {}
 local health: { [Player]: number } = {}
 local fallFromY: { [Player]: number? } = {} -- altitude d'entrée en chute libre
 
+-- Diffuse la Vie LOGIQUE à TOUS (pas seulement au propriétaire) : le HUD local la lit pour SA barre, et
+-- OverheadTags pour la barre au-dessus des AUTRES (la Vie moteur reste pleine — source unique ici).
 local function broadcast(player: Player)
-	Net.event("Health"):FireClient(player, { hp = health[player] or Config.Health.maxHealth })
+	Net.event("Health")
+		:FireAllClients({ userId = player.UserId, hp = health[player] or Config.Health.maxHealth })
 end
 
 -- Réinitialise la Vie (au spawn) : plein, aucune chute en cours.

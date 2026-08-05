@@ -41,7 +41,9 @@ function StatsCore.step(stats: Stats, input: StatsInput, config: StatsConfig): S
 	local endurance =
 		math.min(config.maxEndurance, stats.endurance + config.enduranceRegenPerSec * input.dt)
 
-	if input.sprinting and input.carryKind ~= CarryKind.HEAVY then
+	-- La Vitesse ne se vide qu'en SPRINTANT EN MOUVEMENT (tenir Maj à l'arrêt ne draine pas). `moving`
+	-- nil = supposé en mouvement (compat tests). Le sprint ne draine pas en portage HEAVY (interdit).
+	if input.sprinting and input.moving ~= false and input.carryKind ~= CarryKind.HEAVY then
 		speed = math.max(0, speed - config.sprintDrainPerSec * input.dt)
 	end
 

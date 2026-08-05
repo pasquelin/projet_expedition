@@ -91,13 +91,15 @@ function ExpeditionStart.begin(team: { Member })
 	local dest = team[1].dest
 	local campCFrame = campCFrameOf(dest)
 
-	-- (0) Armer la session : camp, portail de sortie, budget de vies — AVANT tout respawn/résolution.
+	-- (0) Armer la session : camp, portail de sortie, budget de vies, CHRONO (fixé tout de suite) — AVANT
+	-- tout respawn/résolution.
 	MatchSession.arm({
 		team = team,
 		dest = dest,
 		campCFrame = campCFrame,
 		exitPortal = exitPortalOf(dest),
 		lives = livesOf(dest),
+		chrono = chronoOf(dest),
 	})
 
 	-- (1) Placer + geler + déclencher l'intro client, pour chacun.
@@ -113,7 +115,7 @@ function ExpeditionStart.begin(team: { Member })
 		for _, member in ipairs(team) do
 			setFrozen(member.player, false)
 		end
-		MatchSession.startChrono(chronoOf(dest))
+		MatchSession.startChrono() -- démarre le décompte (chronoLeft déjà fixé par arm)
 	end)
 end
 

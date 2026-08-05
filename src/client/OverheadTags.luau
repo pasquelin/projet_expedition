@@ -1,9 +1,8 @@
 --!strict
 -- PROJET EXPEDITION — OverheadTags : étiquette de tête des AUTRES joueurs (CORE §2.3) — RÔLE choisi + BARRE
--- DE VIE, au-dessus de leur personnage, JAMAIS au-dessus du mien (ne pas gêner ma vue). Le rôle vient de la
--- diffusion Net "PlayerRole" ; la vie se lit sur Humanoid.Health (RÉPLIQUÉ à tous les clients -> ZÉRO trafic
--- réseau) via l'event HealthChanged. 100 % event-driven, aucun polling par frame (perf). Couleurs = Config.
--- Require instance.
+-- DE VIE, au-dessus de leur personnage, JAMAIS au-dessus du mien (ne pas gêner ma vue). Rôle = Net "PlayerRole" ;
+-- Vie = Net "Health" (Vie LOGIQUE diffusée à tous par DamageService — la Vie moteur, elle, reste pleine).
+-- 100 % event-driven, aucun polling. Couleurs = Config. Require instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,9 +14,15 @@ local OverheadTags = {}
 
 local UI = Config.Ui
 local c3 = UiTemplate.color3
+local MAX_HP = Config.Health.maxHealth
+local HEALTH_HIGH = c3(UI.HEALTH_HIGH)
+local HEALTH_LOW = c3(UI.HEALTH_LOW)
+
 local localPlayer = Players.LocalPlayer
 local roleOf: { [number]: string } = {} -- userId -> rôle ("" = aucun)
-local roleLabelOf: { [Player]: TextLabel } = {} -- rafraîchi quand le rôle change (PlayerRole)
+local healthOf: { [number]: number } = {} -- userId -> Vie logique (dernière diffusée)
+local roleLabelOf: { [Player]: TextLabel } = {}
+local healthFillOf: { [Player]: Frame } = {}
 
 local function accentFor(role: string): Color3
 	local rgb = Config.Roles.RGB[role]
@@ -29,12 +34,18 @@ local function roleText(role: string): string
 	return if role ~= "" and label then label else ""
 end
 
--- Construit l'étiquette de tête d'un AUTRE joueur (rôle + vie). Yield (WaitForChild) -> lancé en task.spawn.
+local function applyHealth(fill: Frame, hp: number)
+	local ratio = math.clamp(hp / MAX_HP, 0, 1)
+	fill.Size = UDim2.fromScale(ratio, 1)
+	fill.BackgroundColor3 = HEALTH_LOW:Lerp(HEALTH_HIGH, ratio)
+	fill.Visible = ratio > 0
+end
+
+-- Construit l'étiquette d'un AUTRE joueur (rôle + vie). Yield (WaitForChild) -> lancé en task.spawn.
 local function build(player: Player, character: Model)
 	task.spawn(function()
 		local head = character:WaitForChild("Head", 5)
-		local humanoid = character:WaitForChild("Humanoid", 5)
-		if not (head and head:IsA("BasePart") and humanoid and humanoid:IsA("Humanoid")) then
+		if not (head and head:IsA("BasePart")) then
 			return
 		end
 
@@ -85,18 +96,9 @@ local function build(player: Player, character: Model)
 		fillCorner.CornerRadius = UDim.new(1, 0)
 		fillCorner.Parent = fill
 
-		local healthLow, healthHigh = c3(UI.HEALTH_LOW), c3(UI.HEALTH_HIGH)
-		local function refreshHealth()
-			local max = humanoid.MaxHealth
-			local ratio = if max > 0 then math.clamp(humanoid.Health / max, 0, 1) else 0
-			fill.Size = UDim2.fromScale(ratio, 1)
-			fill.BackgroundColor3 = healthLow:Lerp(healthHigh, ratio)
-			fill.Visible = ratio > 0
-		end
-		refreshHealth()
-		humanoid.HealthChanged:Connect(refreshHealth)
-
+		applyHealth(fill, healthOf[player.UserId] or MAX_HP)
 		roleLabelOf[player] = roleLabel
+		healthFillOf[player] = fill
 	end)
 end
 
@@ -113,6 +115,7 @@ function OverheadTags.init()
 		end
 		player.CharacterRemoving:Connect(function()
 			roleLabelOf[player] = nil -- le BillboardGui meurt avec le personnage (parenté à Head)
+			healthFillOf[player] = nil
 		end)
 	end
 
@@ -122,7 +125,9 @@ function OverheadTags.init()
 	Players.PlayerAdded:Connect(hook)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		roleOf[player.UserId] = nil
+		healthOf[player.UserId] = nil
 		roleLabelOf[player] = nil
+		healthFillOf[player] = nil
 	end)
 
 	Net.event("PlayerRole").OnClientEvent:Connect(function(p: { userId: number, role: string })
@@ -131,6 +136,16 @@ function OverheadTags.init()
 			if player.UserId == p.userId then
 				label.Text = roleText(p.role)
 				label.TextColor3 = accentFor(p.role)
+			end
+		end
+	end)
+
+	-- Vie LOGIQUE diffusée : mémoriser + rafraîchir la barre du joueur concerné (jamais la mienne — pas de tag).
+	Net.event("Health").OnClientEvent:Connect(function(p: { userId: number, hp: number })
+		healthOf[p.userId] = p.hp
+		for player, fill in healthFillOf do
+			if player.UserId == p.userId then
+				applyHealth(fill, p.hp)
 			end
 		end
 	end)

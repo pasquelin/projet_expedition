@@ -36,8 +36,22 @@ local present = 0
 local meReady = false
 local myRole: string? = nil
 local cards: { [string]: TextButton } = {}
+local picking = true -- true = cartes affichées ; false = rôle choisi, menu replié
 local gui: ScreenGui
 local banner: TextLabel
+local row: Frame
+local changeBtn: TextButton
+
+-- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu disparaît et « Change role » apparaît
+-- sous Invite ; en attente (meReady) tout est masqué.
+local function refreshCards()
+	local canPick = phase == GamePhase.PREPARATION and present > 0 and not meReady
+	row.Visible = canPick and picking
+	changeBtn.Visible = canPick and myRole ~= nil and not picking
+	if row.Visible and UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = cards[Role.ORDER[1]]
+	end
+end
 
 -- Applique l'aspect « soulevé » (hover PC / sélection manette) ou repos à une carte.
 local function setLifted(card: TextButton, lifted: boolean)
@@ -143,6 +157,8 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 		Net.event("ReqSelectRole"):FireServer({ role = role })
 		myRole = role
 		refreshSelection()
+		picking = false -- rôle choisi -> replier le menu, montrer « Change role »
+		refreshCards()
 	end)
 	-- « Soulever » au survol (PC) et à la sélection (manette/TV) — même feel sur tous les supports.
 	card.MouseEnter:Connect(function()
@@ -175,6 +191,7 @@ local function refreshVisible()
 	elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
 		GuiService.SelectedObject = nil
 	end
+	refreshCards() -- cartes vs « Change role » selon le rôle choisi / l'attente
 end
 
 function PrepHud.init()
@@ -204,7 +221,7 @@ function PrepHud.init()
 	local invite = Instance.new("TextButton")
 	invite.Name = "Invite"
 	invite.AnchorPoint = Vector2.new(0, 0.5)
-	invite.Position = UDim2.fromScale(0, 0.5)
+	invite.Position = UDim2.fromScale(0, 0.44)
 	invite.Size = UDim2.fromScale(0.16, 0.09)
 	invite.BackgroundColor3 = c3(UI.INVITE_BG)
 	invite.Text = "+ Invite"
@@ -231,8 +248,38 @@ function PrepHud.init()
 		end)
 	end)
 
+	-- (1bis) « Change role » — apparaît SOUS Invite une fois un rôle choisi ; ré-affiche les cartes.
+	changeBtn = Instance.new("TextButton")
+	changeBtn.Name = "ChangeRole"
+	changeBtn.AnchorPoint = Vector2.new(0, 0.5)
+	changeBtn.Position = UDim2.fromScale(0, 0.55)
+	changeBtn.Size = UDim2.fromScale(0.16, 0.09)
+	changeBtn.BackgroundColor3 = c3(UI.CARD_BG)
+	changeBtn.Text = "↻ Change role"
+	changeBtn.TextColor3 = WHITE
+	changeBtn.TextScaled = true
+	changeBtn.Font = Enum.Font.GothamBold
+	changeBtn.AutoButtonColor = true
+	changeBtn.Selectable = true
+	changeBtn.Visible = false
+	changeBtn.Parent = safe
+	local chCorner = Instance.new("UICorner")
+	chCorner.CornerRadius = UDim.new(0, 10)
+	chCorner.Parent = changeBtn
+	local chPad = Instance.new("UIPadding")
+	chPad.PaddingLeft = UDim.new(0, 10)
+	chPad.PaddingRight = UDim.new(0, 10)
+	chPad.Parent = changeBtn
+	local chMax = Instance.new("UITextSizeConstraint")
+	chMax.MaxTextSize = 20
+	chMax.Parent = changeBtn
+	changeBtn.Activated:Connect(function()
+		picking = true -- ré-ouvre le menu de cartes
+		refreshCards()
+	end)
+
 	-- (2) Rangée de 4 cartes de rôle, centrée.
-	local row = Instance.new("Frame")
+	row = Instance.new("Frame")
 	row.Name = "Roles"
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
