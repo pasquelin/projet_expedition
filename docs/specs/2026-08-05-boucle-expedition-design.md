@@ -192,7 +192,7 @@ Nouvelles coutures à **ajouter au catalogue `README.md`** (sinon l'édition cas
 | Nom / attribut | Reconnu par | Sens |
 |---|---|---|
 | `ExitPortal` | résolution de fin (§8) | zone de sortie du monde |
-| `CampSpawn` | budget de vies (§7) | point de respawn au camp |
+| `SpawnCamp` | budget de vies (§7) — **couture existante** (déjà lue par `SpectatorController`) | point de respawn au camp |
 | attr `Chrono` / `Vies` / `TeamSize` | config map (§9) | réglages de la carte |
 
 ---
