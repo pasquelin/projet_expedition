@@ -85,11 +85,16 @@ local function runIntro()
 	end
 	local char = player.Character or player.CharacterAdded:Wait()
 	local root = char:WaitForChild("HumanoidRootPart", 5)
-	local target = if root and root:IsA("BasePart") then root.Position else Vector3.zero
+	local charCF = if root and root:IsA("BasePart") then root.CFrame else CFrame.new()
+	local focus = charCF.Position + Vector3.new(0, 1.5, 0)
 
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.CFrame = CFrame.lookAt(target + Vector3.new(0, 130, 0.1), target) -- vue plongeante sur la map
-	-- La caméra DESCEND PENDANT le décompte (même durée) : les deux démarrent ensemble.
+	cam.CFrame = CFrame.lookAt(charCF.Position + Vector3.new(0, 130, 0.1), charCF.Position) -- plongée
+	-- La descente FINIT en vue 3e personne DERRIÈRE le perso (≈ la caméra joueur par défaut) : au GO, le
+	-- passage en caméra Custom se fait depuis quasiment la même position -> plus de saccade. Descente PENDANT
+	-- le décompte (même durée).
+	local endCF =
+		CFrame.lookAt(charCF.Position - charCF.LookVector * 13 + Vector3.new(0, 5, 0), focus)
 	TweenService:Create(
 		cam,
 		TweenInfo.new(
@@ -97,7 +102,7 @@ local function runIntro()
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.InOut
 		),
-		{ CFrame = CFrame.lookAt(target + Vector3.new(0, 9, 20), target) } -- proche du camp, léger angle
+		{ CFrame = endCF }
 	):Play()
 
 	overlay.Enabled = true
@@ -106,8 +111,9 @@ local function runIntro()
 		task.wait(1)
 	end
 	countLabel.Text = "GO"
-	restoreCamera() -- le serveur dégèle au même instant (introSeconds)
-	task.wait(0.4)
+	task.wait(0.12) -- laisse la descente se poser pile derrière le perso avant de rendre la caméra
+	restoreCamera() -- bascule Custom depuis une position déjà « derrière le perso » -> transition douce
+	task.wait(0.35)
 	overlay.Enabled = false
 	introRunning = false
 end

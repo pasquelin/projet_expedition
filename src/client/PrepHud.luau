@@ -242,8 +242,8 @@ function PrepHud.init()
 	invite = Instance.new("TextButton")
 	invite.Name = "Invite"
 	invite.AnchorPoint = Vector2.new(0, 0.5)
-	invite.Position = UDim2.fromScale(0, 0.44)
-	invite.Size = UDim2.fromScale(0.16, 0.09)
+	invite.Position = UDim2.fromScale(0.02, 0.14) -- haut-gauche (au-dessus des cartes) : pas de collision
+	invite.Size = UDim2.fromScale(0.16, 0.08)
 	invite.BackgroundColor3 = c3(UI.INVITE_BG)
 	invite.Text = "+ Invite"
 	invite.TextColor3 = WHITE
@@ -273,8 +273,8 @@ function PrepHud.init()
 	changeBtn = Instance.new("TextButton")
 	changeBtn.Name = "ChangeRole"
 	changeBtn.AnchorPoint = Vector2.new(0, 0.5)
-	changeBtn.Position = UDim2.fromScale(0, 0.55)
-	changeBtn.Size = UDim2.fromScale(0.16, 0.09)
+	changeBtn.Position = UDim2.fromScale(0.02, 0.24) -- juste sous Invite
+	changeBtn.Size = UDim2.fromScale(0.16, 0.08)
 	changeBtn.BackgroundColor3 = c3(UI.CARD_BG)
 	changeBtn.Text = "↻ Change role"
 	changeBtn.TextColor3 = WHITE
@@ -326,8 +326,8 @@ function PrepHud.init()
 	row.Name = "Roles"
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromScale(0.5, 0.52)
-	row.Size = UDim2.fromScale(0.7, 0.5)
+	row.Position = UDim2.fromScale(0.5, 0.58) -- centré, plus bas (sous les boutons top-gauche)
+	row.Size = UDim2.fromScale(0.68, 0.4)
 	row.Parent = safe
 	local total = #Role.ORDER
 	for i, role in ipairs(Role.ORDER) do

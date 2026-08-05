@@ -91,6 +91,9 @@ function Hud.init()
 	end)
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phaseLine.Text = "Phase : " .. p.phase
+		-- Le HUD de jeu (barres/Danger/Kits/Sécurisé) ne sert qu'en EXPEDITION (et SCORING pour l'écran de
+		-- fin) : masqué au Hub/en PRÉPARATION -> plus de chevauchement avec les cartes de rôle.
+		Hud.setVisible(p.phase == "EXPEDITION" or p.phase == "SCORING")
 		if p.phase ~= "SCORING" then
 			local old = gui:FindFirstChild("EndScreen")
 			if old then
