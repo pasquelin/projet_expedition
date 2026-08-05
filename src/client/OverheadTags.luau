@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 
 local OverheadTags = {}
@@ -23,6 +24,10 @@ local roleOf: { [number]: string } = {} -- userId -> rôle ("" = aucun)
 local healthOf: { [number]: number } = {} -- userId -> Vie logique (dernière diffusée)
 local roleLabelOf: { [Player]: TextLabel } = {}
 local healthFillOf: { [Player]: Frame } = {}
+local healthBarOf: { [Player]: Frame } = {} -- fond de la barre de vie -> togglé par la phase
+-- La BARRE DE VIE est une info de JEU : visible en EXPEDITION seulement (jamais dans le hub ni en prépa,
+-- où seul le RÔLE compte). Phase courante suivie via le remote MatchPhase.
+local phase = GamePhase.LOBBY
 
 local function accentFor(role: string): Color3
 	local rgb = Config.Roles.RGB[role]
@@ -84,6 +89,7 @@ local function build(player: Player, character: Model)
 		local bgCorner = Instance.new("UICorner")
 		bgCorner.CornerRadius = UDim.new(1, 0)
 		bgCorner.Parent = barBg
+		barBg.Visible = phase == GamePhase.EXPEDITION -- vie affichée en EXPEDITION seulement
 
 		local fill = Instance.new("Frame")
 		fill.Name = "Fill"
@@ -99,6 +105,7 @@ local function build(player: Player, character: Model)
 		applyHealth(fill, healthOf[player.UserId] or MAX_HP)
 		roleLabelOf[player] = roleLabel
 		healthFillOf[player] = fill
+		healthBarOf[player] = barBg
 	end)
 end
 
@@ -116,6 +123,7 @@ function OverheadTags.init()
 		player.CharacterRemoving:Connect(function()
 			roleLabelOf[player] = nil -- le BillboardGui meurt avec le personnage (parenté à Head)
 			healthFillOf[player] = nil
+			healthBarOf[player] = nil
 		end)
 	end
 
@@ -128,6 +136,7 @@ function OverheadTags.init()
 		healthOf[player.UserId] = nil
 		roleLabelOf[player] = nil
 		healthFillOf[player] = nil
+		healthBarOf[player] = nil
 	end)
 
 	Net.event("PlayerRole").OnClientEvent:Connect(function(p: { userId: number, role: string })
@@ -147,6 +156,15 @@ function OverheadTags.init()
 			if player.UserId == p.userId then
 				applyHealth(fill, p.hp)
 			end
+		end
+	end)
+
+	-- Phase : la barre de vie n'apparaît qu'en EXPEDITION (pas dans le hub ni en préparation).
+	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
+		phase = p.phase
+		local inExpedition = p.phase == GamePhase.EXPEDITION
+		for _, barBg in healthBarOf do
+			barBg.Visible = inExpedition
 		end
 	end)
 end
