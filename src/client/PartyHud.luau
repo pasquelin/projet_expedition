@@ -121,44 +121,11 @@ local function rebuildRoster()
 	end
 end
 
--- Met à jour le contenu de la popup ET le libellé du bouton Équipe.
-local function applyState()
-	local n = memberCount()
-	local inTeam = n >= 2
-	if rosterTitle then
-		rosterTitle.Text = if inTeam then "Équipe " .. n .. "/4" else "Équipe"
-	end
-	Theme.setText(teamBtn, if inTeam then "👥 Équipe " .. n .. "/4" else "👥 Équipe")
-	inviteBtn.Visible = n < 4 -- ⛔ un seul bouton Invite, ici ; caché à 4/4
-	local showRejoin = inTeam
-		and (teamPhase == GamePhase.PREPARATION or teamPhase == GamePhase.EXPEDITION)
-	leaveBtn.Visible = inTeam
-	rejoinBtn.Visible = showRejoin
-	leaveRow.Visible = inTeam or (n < 4)
-	if inTeam and showRejoin then
-		leaveBtn.Size = UDim2.fromScale(0.48, 1)
-		rejoinBtn.Size = UDim2.fromScale(0.48, 1)
-	elseif inTeam then
-		leaveBtn.Size = UDim2.fromScale(1, 1)
-	end
-	if rosterOpen() then
-		rebuildRoster()
-	end
-end
-
--- Le bouton Équipe est visible au Hub + en PRÉPARATION, CACHÉ en EXPÉDITION (place à l'HUD).
-local function refreshTeamButton()
-	teamBtn.Visible = phase ~= GamePhase.EXPEDITION
-	if phase == GamePhase.EXPEDITION and rosterOpen() then
-		rosterGui.Enabled = false
-	end
-end
-
 local function openRoster()
 	rebuildRoster()
 	rosterGui.Enabled = true
 	if UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = if inviteBtn.Visible then inviteBtn else teamBtn
+		GuiService.SelectedObject = if leaveBtn.Visible then leaveBtn else teamBtn
 	end
 end
 
@@ -166,6 +133,47 @@ local function closeRoster()
 	rosterGui.Enabled = false
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(rosterGui) then
 		GuiService.SelectedObject = nil
+	end
+end
+
+-- Boutons du haut-droite : « + Invite » (autonome, tant que <4) et « Équipe » (roster, SEULEMENT si équipe
+-- ≥ 2). Les deux cachés en EXPÉDITION (place à l'HUD). Empilés : Invite au-dessus, Équipe dessous.
+local function refreshButtons()
+	local n = memberCount()
+	local expedition = phase == GamePhase.EXPEDITION
+	inviteBtn.Visible = (n < 4) and not expedition
+	teamBtn.Visible = (n >= 2) and not expedition -- ⛔ pas de bouton Équipe en solo
+	inviteBtn.Position = UDim2.new(0.99, 0, 0, 8)
+	teamBtn.Position = if inviteBtn.Visible
+		then UDim2.new(0.99, 0, 0, 8 + Theme.BUTTON_HEIGHT + 6)
+		else UDim2.new(0.99, 0, 0, 8)
+	if expedition and rosterOpen() then
+		closeRoster()
+	end
+end
+
+-- Met à jour le contenu de la popup + le libellé du bouton Équipe + la visibilité des boutons.
+local function applyState()
+	local n = memberCount()
+	local inTeam = n >= 2
+	if rosterTitle then
+		rosterTitle.Text = "Équipe " .. n .. "/4"
+	end
+	Theme.setText(teamBtn, "👥 Équipe " .. n .. "/4")
+	local showRejoin = inTeam
+		and (teamPhase == GamePhase.PREPARATION or teamPhase == GamePhase.EXPEDITION)
+	leaveBtn.Visible = inTeam
+	rejoinBtn.Visible = showRejoin
+	leaveRow.Visible = inTeam
+	if showRejoin then
+		leaveBtn.Size = UDim2.fromScale(0.48, 1)
+		rejoinBtn.Size = UDim2.fromScale(0.48, 1)
+	else
+		leaveBtn.Size = UDim2.fromScale(1, 1)
+	end
+	refreshButtons()
+	if rosterOpen() then
+		rebuildRoster()
 	end
 end
 
@@ -210,6 +218,15 @@ function PartyHud.init()
 			openRoster()
 		end
 	end)
+
+	-- Bouton « + Invite » AUTONOME (⛔ JAMAIS dans la popup) : seul point d'invitation. Haut-droite.
+	inviteBtn = Theme.button("+ Invite", c3(UI.INVITE_BG))
+	inviteBtn.AnchorPoint = Vector2.new(1, 0)
+	inviteBtn.Position = UDim2.new(0.99, 0, 0, 8)
+	inviteBtn.Size = UDim2.new(0.2, 0, 0, Theme.BUTTON_HEIGHT)
+	inviteBtn.Selectable = true
+	inviteBtn.Parent = gui
+	inviteBtn.Activated:Connect(PartyClient.invite)
 
 	-- ===== Popup roster (kit, ScreenGui dédié) =====
 	rosterGui = Instance.new("ScreenGui")
@@ -301,12 +318,7 @@ function PartyHud.init()
 		Net.event("ReqRejoinTeam"):FireServer({})
 	end)
 
-	inviteBtn = Theme.button("+ Invite", c3(UI.INVITE_BG))
-	inviteBtn.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
-	inviteBtn.LayoutOrder = 2
-	inviteBtn.Selectable = true
-	inviteBtn.Parent = actions
-	inviteBtn.Activated:Connect(PartyClient.invite)
+	-- ⛔ PAS de bouton Invite dans la popup — l'invite est le bouton autonome (créé plus haut).
 
 	-- ROND (Keys.BACK) ferme la popup roster (sortie).
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
@@ -386,11 +398,11 @@ function PartyHud.init()
 
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		phase = p.phase
-		refreshTeamButton()
+		refreshButtons()
 	end)
 
 	applyState()
-	refreshTeamButton()
+	refreshButtons()
 end
 
 return PartyHud
