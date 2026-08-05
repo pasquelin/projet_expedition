@@ -1,24 +1,78 @@
 # État courant & reprise
 
-> **Fichier léger, écrasé à chaque session** (on n'empile plus l'historique — il est dans git). Le
-> **« quoi fait / quoi reste »** vit dans la **roadmap** du CORE : `docs/EXPEDITION_CORE.md` § PARTIE IV.
-> À lire en premier avec `CLAUDE.md`.
+> **Fichier léger, écrasé à chaque session** (l'historique est dans git). Le **« quoi fait / quoi reste »**
+> détaillé vit dans la **roadmap** du CORE : `docs/EXPEDITION_CORE.md` § PARTIE IV. À lire en premier avec
+> `CLAUDE.md`.
 
 ---
 
-## Focus courant (2026-08-04)
+## Focus courant (2026-08-05)
 
-**Le CORE vient d'être refondu** (grande simplification : plus de procédural, plus de modèle
-d'états/validateur, plus d'ennemis ni d'effondrement ; fin par **portail de sortie**, **rôles**, **reliques**,
-**stats/classements**). La roadmap à cocher est dans le CORE (PARTIE IV). `docs/superpowers/` (specs/plans
-de l'ancienne vision) a été **supprimé** — l'historique reste dans git.
+**La vraie boucle de jeu est branchée et jouable de bout en bout**, et l'UI a été refondue (façon jeu vidéo).
+La **prochaine étape immédiate** = fournir les **7 asset IDs d'icônes** du HUD (voir plus bas). Ensuite :
+calibrage feel + items de roadmap restants (zone de score Hub, boussole, effets des rôles, contenu).
 
-**Prochain gros chantier** (le propriétaire tranche l'ordre) : **brancher la vraie boucle EXPEDITION** à
-l'arrivée sur un monde — chrono + Danger + budget de vies + **fin de partie 3 issues** (extraction équipe /
-anéantissement / chrono) + **portail de sortie**. Voir la section « Boucle de jeu » de la roadmap.
+**Boucle en place** : HUB → **PRÉPARATION** (salle d'équipe, choix de rôle, GO) → **EXPÉDITION** (chrono +
+Danger + budget de vies) → **FIN 3 issues** (extraction `ExitPortal` d'équipe / anéantissement / chrono) →
+**SCORING** (écran de fin) → **RETOUR HUB** (`MatchReturn`), rejouable. En **brique 2** : un seul serveur pour
+tout le monde (Hub/prép/expédition = cartes de `Workspace.Maps` + téléports). L'isolation par serveurs
+réservés = **brique 3** (à venir). Réf. `docs/specs/2026-08-05-boucle-expedition-design.md`.
 
-**Déjà en place** : Hub + 12 mondes + Entraînement + Préparation (portails + sas), gameplay bac à sable
-(portage universel, 3 barres, aura, dépôt zone, sprint, BLESSÉ/kits), bibliothèque de contenu de base.
+---
+
+## ⏭️ PROCHAINE ÉTAPE — icônes du HUD
+
+Le HUD attend **7 asset IDs** (pastilles de couleur en repli tant que vides). Le propriétaire importe dans
+**Studio → Asset Manager → Images → Add** les variantes **« White 256px »** de `assets/icons/` :
+
+| Stat | Fichier (`assets/icons/…`) |
+|---|---|
+| VIE | `Main/Heart/256px/Heart White 256px.png` |
+| ENDURANCE | `Player/Arm/256px/Arm White 256px.png` |
+| VITESSE | `Main/Lighting/256px/Lighting White 256px.png` |
+| DANGER | `Player/Skull/256px/Skull White 256px.png` |
+| KITS | `Item/Potion/256px/Potion White 256px.png` |
+| SECURED | `Item/Chest/256px/Chest White 256px.png` |
+| CHRONO | `Item/Clock/256px/Clock White 256px.png` |
+
+Puis remplir `src/shared/Declarations/Config.luau` → **`Config.Icons`** au format `"rbxassetid://<id>"`.
+Ensuite : ajuster tailles/positions du HUD au playtest (tout est en `Scale`).
+
+---
+
+## Déjà en place (cette session)
+
+- **Serveur** : `MatchSession` (état de partie), `MatchResolver` (fin 3 issues, `MatchEndCore` pur testé),
+  `ExpeditionStart` (placement camp + intro), `MatchReturn` (retour Hub), `RoleService` (choix de rôle).
+  **Budget de vies** (respawn au camp via les `SpawnLocation` du monde, drop au sol, spectateur à 0 vie) ;
+  gel d'intro = attribut **`Frozen`** (contrôles bloqués, gravité active — plus de flottement) ; score =
+  dépôt si EXTRACTION, sinon 0.
+- **Dette faite** : validateur + orphelins (`PlayLoop`/`Session`/`ExtractionService`/`CollapseSequencer`)
+  **supprimés** ; enums nettoyés (`GamePhase` = PREPARATION/EXPEDITION/SCORING ; plus d'`EXTRACTED`/
+  `COLLAPSE`) ; **CORE amendé**.
+- **Config UNIQUE** : `src/shared/Declarations/Config.luau` (Prep/Expedition/Roles/Ui/Carry/Danger/Health/
+  Movement/Stats/Lives/**Icons**). Couleurs en RGB → client via `UiTemplate.color3`.
+- **UI** : `PrepHud` (4 cartes de rôle épurées + boutons Invite/Change habillés du kit `ItemShopUI`, focus
+  manette **sur-mesure**, **reset entre parties**, bascule menu manette = **Triangle/ButtonY**) ;
+  `ExpeditionIntro` (caméra descente + décompte **3-2-1 synchro**, handoff doux au GO) ; **HUD reconstruit
+  EN CODE**, responsive, **façon jeu vidéo** (3 barres en ligne top-centre + pastilles d'icônes teintées,
+  chrono dessous, puces Danger/Kits/Sécurisé ; barres **animées**). `ChronoHud` fusionné dans `Hud`.
+
+## Reste à faire (roadmap CORE PARTIE IV)
+
+- **Zone de score du Hub** (panneau) ; **boussole** (joueurs + camp).
+- **Effets des 4 rôles** (dépendent du contenu : pièges/mécanismes) ; **Momentum (Élan)**.
+- **Contenu** : pièges à agressivité croissante, mécanismes (pont/vanne/levier), **reliques**, peupler les
+  12 mondes.
+- **Autour** : stats/télémétrie + persistance, **Level/XP** (accès mondes), classements, musée.
+- **BRIQUE 3** : Hub public + **serveurs réservés** par équipe (`TeleportService:ReserveServer`).
+- **Divers** : `CarryHud` encore sur l'ancien asset UI ; `assets/ui/Hud.rbxmx` obsolète (supprimable).
+
+## Prérequis contenu PAR CARTE (couture — cf. `README.md` § « Éditer une carte »)
+
+Chaque monde : **`SpawnLocation`(s)** au camp (arrivée + respawn), **`ExitPortal`** (BasePart-zone, sinon pas
+d'extraction possible), attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la carte. Défauts :
+chrono 600 s, vies 3.
 
 ---
 
@@ -29,25 +83,24 @@ export PATH="$HOME/.rokit/bin:$PATH"     # si outils introuvables
 ./tools/dev                              # DÉV LIVE (défaut) : watch + rojo serve → Studio « Connect »
 ```
 
-- **NE PAS lancer `lune run tools/build`** pendant que `./tools/dev` tourne (il efface `.build/processed`
-  que le watch utilise). Pour valider : `stylua src/ tests/ tools/` + `selene src/` (+ zones pures) +
-  `lune run tools/run-tests` + `darklua process src/<zone> <scratch>` (garde-fou requires).
-- **Un commit par tâche.** Assets `.rbxm`/`.rbxmx` édités via **Lune** (`roblox.serialize/deserializeModel`).
+- Valider : `stylua src/ tests/ tools/` puis **`lune run tools/ci`** (doit rester VERTE). Un commit par tâche.
+- **NE PAS** lancer `lune run tools/build` pendant que `./tools/dev` tourne (il efface `.build/processed`).
 
 ## Règles absolues (le propriétaire y tient)
 
-1. **Le propriétaire édite en MODE ÉDITION** → toute modif visuelle **bakée dans l'asset**, jamais
-   runtime-only (sinon invisible en édition).
-2. **Non destructif** : ne jamais détruire la déco / le contenu du pack ; backup + confirmer avant tout
-   destructif ; **une chose à la fois**, vérifier en Studio.
+1. **Édition en MODE ÉDITION** : toute modif visuelle **bakée dans l'asset**, jamais runtime-only.
+2. **Non destructif** : backup + confirmer avant tout destructif ; **une chose à la fois**, vérifier en Studio.
 3. **Ne pas toucher** `Galaxy` / `SpacePortal` / `EpicPortal`.
-4. **Ne pas gaspiller de tokens** : agir quand l'info suffit ; **proposer avant** de générer un asset lourd.
+4. **⛔ ZÉRO duplication** : un réglage/valeur = une seule source (`Config`, un cœur pur, un helper).
+5. Ne pas gaspiller de tokens : agir quand l'info suffit ; **proposer avant** de générer un asset lourd.
 
-## Pièges Lune / Rojo (assets)
+## Pièges (à connaître)
 
-- Lune **ne relit pas** `WorldPivot`/`Anchored` (mais les **écrit**) → vérifier via sérialisation XML + grep.
-- Lune **ne peut pas ÉCRASER** un `WorldPivot` déjà posé → pour corriger un pivot, **rebuild fresh**.
-- **Extension ≠ format** : `serializeModel(m, true)` = XML (`.rbxmx`), `false` = binaire (`.rbxm`).
-- **Rojo ne DÉPLACE PAS** une instance déjà synchronisée quand le fichier change → supprimer dans Studio,
-  puis Disconnect/Connect (Rojo la recrée du fichier).
-- Prefabs : **recentrés à l'origine, pivot au centre**. Cartes : `WorldPivotData` **centré** (jamais `(0,0,0)`).
+- **⚠️ Rojo/darklua désync (récurrent)** : AJOUTER/SUPPRIMER des fichiers désynchronise `darklua --watch` →
+  Studio garde un script périmé (« X is not a valid member », perso ancré, portails morts…). **Correctif :
+  plugin Rojo → Disconnect puis Connect** (repull frais) ; si insuffisant, relancer `./tools/dev`. Les
+  éditions de fichiers EXISTANTS se syncent seules.
+- **Icônes** : Roblox n'affiche que des `rbxassetid` (uploadés) — pas de PNG local ; `assets/icons/` n'est pas
+  monté dans l'arbre. D'où l'étape « asset IDs » ci-dessus.
+- **Manette PS5** : `ButtonSelect`/Options sont réservés par Roblox (absorbés) → on utilise **Triangle (ButtonY)**.
+- Lune : n'écrase pas un `WorldPivot` déjà posé (rebuild fresh) ; `serializeModel(m, true)` = XML.
