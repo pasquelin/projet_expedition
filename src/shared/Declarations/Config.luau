@@ -113,13 +113,13 @@ Config.Ui = {
 -- après import dans Studio (source : assets/icons/, prendre les PNG « White »). Tant que vide (""), l'UI
 -- affiche une pastille de couleur en repli (rien ne casse). Format : "rbxassetid://<id>".
 Config.Icons = {
-	VIE = "", -- Main/Heart White
-	ENDURANCE = "", -- Player/Arm White (force / portage)
-	VITESSE = "", -- Main/Lighting White (éclair)
-	DANGER = "", -- Player/Skull White
-	KITS = "", -- Item/Potion White
-	SECURED = "", -- Item/Chest White (butin)
-	CHRONO = "", -- Item/Clock White
+	VIE = "rbxassetid://120693327525767", -- Main/Heart White
+	ENDURANCE = "rbxassetid://82734421646256", -- Player/Arm White (force / portage)
+	VITESSE = "rbxassetid://79384191722474", -- Main/Lighting White (éclair)
+	DANGER = "rbxassetid://97423855631036", -- Player/Skull White
+	KITS = "rbxassetid://87647487644668", -- Item/Potion White
+	SECURED = "rbxassetid://102279668597223", -- Item/Chest White (butin)
+	CHRONO = "", -- Item/Clock White (plus utilisé : le chrono est devenu du texte)
 	CAMP = "", -- Main/Flag White (repère du camp sur la boussole) — repli pastille tant que vide
 }
 
