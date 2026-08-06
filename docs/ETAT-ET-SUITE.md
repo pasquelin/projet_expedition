@@ -88,6 +88,28 @@ camp. Reste PAR CARTE : le contenu (butin/orbes) et les attributs `Chrono`/`Vies
 
 ---
 
+## ⏱️ À TESTER EN JEU (la boucle de sortie n'a été validée QUE côté serveur)
+
+Vérifié en playtest, **ne pas re-tester** : dépôt au coffre → butin dans `g.secured` ; sortie par le portail
+→ `SPECTATING` + marqué sorti ; issue `EXTRACTION` avec le butin conservé ; retour au Hub, game détruite,
+caméra rendue au joueur. Le reste demande un œil humain.
+
+**Avant de tester** : plugin Rojo → **Connect** (il se déconnecte à chaque `Play` — sinon tu testes du code
+périmé, c'est arrivé deux fois).
+
+| # | À vérifier | Comment | Attendu |
+|---|---|---|---|
+| 1 | **Le récap au Hub** | Entrer en expédition, sortir par le portail | L'écran de fin s'affiche, **reste affiché après le retour au Hub**, et se ferme à la croix **ou au Rond manette** |
+| 2 | **Arrivée au camp** | Lancer une expédition | On apparaît **au sol** (pas de chute) et **tourné vers le centre de la carte**, pas face à un mur |
+| 3 | **Arrivée par portail** ⚠️ | Passer par le sas de préparation | On tombe encore de ~5 studs — **bug connu** (`ARRIVAL_LIFT`), à corriger |
+| 4 | **Remplir le coffre** | Ramasser un `Loot_*`, marcher dans le coffre | Le butin sécurisé monte dans le HUD, l'objet disparaît |
+| 5 | **Spectateur** | `multiplayer_playtest` 2 clients : l'un sort, l'autre reste | Le sorti suit **le joueur resté**, et bascule sur le camp quand il n'y a plus personne |
+| 6 | **Le dernier sorti clôt** | 2 clients : les deux sortent | La partie se termine **au 2ᵉ**, pas au 1ᵉʳ |
+| 7 | **Échec au chrono** | Poser l'attribut `Chrono = 60` sur une carte dans Studio, rester dedans | À 00:00 : **échec, 0 point** même si le coffre est plein |
+| 8 | **Placement du portail** | Regarder où il est (16 studs du camp) | Est-il **trop près** ? On peut sortir par accident en arrivant — à juger |
+
+---
+
 ## Workflow
 
 ```bash
