@@ -36,9 +36,18 @@ local function ensure(player: Player): PlayerRecord
 	return rec
 end
 
+-- Diffuse le statut. ⛔ CIBLÉ SUR LA GAME (comme tout état de partie, cf. en-tête de Games) : en brique 2
+-- plusieurs parties tournent dans le même serveur, et un spectateur qui recevrait les statuts d'une AUTRE
+-- game finirait par suivre un joueur d'une autre carte. Hors game (bac à sable / Hub), seul l'intéressé est
+-- concerné (son propre toast).
 local function broadcast(player: Player)
-	Net.event("PlayerState")
-		:FireAllClients({ userId = player.UserId, status = ensure(player).status })
+	local payload = { userId = player.UserId, status = ensure(player).status }
+	local g = Games.ofPlayer(player)
+	if g then
+		Games.fireToGame(g, "PlayerState", payload)
+	else
+		Net.event("PlayerState"):FireClient(player, payload)
+	end
 	for _, fn in ipairs(changedListeners) do
 		fn()
 	end

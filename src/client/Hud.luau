@@ -26,6 +26,8 @@ local c3 = UiTemplate.color3
 local player = Players.LocalPlayer
 
 local screenGui: ScreenGui? = nil
+local endGui: ScreenGui? = nil -- ⛔ écran de fin SÉPARÉ du HUD : le retour au Hub désactive le HUD, et le
+-- récap doit justement survivre à ce retour (c'est au Hub qu'on le lit).
 local hudRoot: CanvasGroup? = nil -- conteneur du HUD haut (barres/chrono/puces) -> fondu d'apparition (GroupTransparency)
 local fadeConn: RBXScriptConnection? = nil -- pilotage manuel du fondu d'apparition (frame par frame)
 local fills: { [string]: Frame } = {} -- barre -> Fill
@@ -191,24 +193,32 @@ local function showToast(text: string)
 	end)
 end
 
-local function showEndScreen(
-	gui: ScreenGui,
-	p: {
-		issue: string?,
-		securedValue: number,
-		deathPenalty: number,
-		total: number,
-	}
-)
-	local existing = gui:FindFirstChild("EndScreen")
-	if existing then
-		existing:Destroy()
+local function closeEndScreen()
+	if endGui then
+		endGui:Destroy()
+		endGui = nil
 	end
+end
+
+local function showEndScreen(p: {
+	issue: string?,
+	securedValue: number,
+	deathPenalty: number,
+	total: number,
+})
+	closeEndScreen()
+	-- Écran DÉDIÉ (au-dessus du HUD) : il doit rester affiché quand le HUD s'éteint au retour au Hub.
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "EndScreen"
+	gui.ResetOnSpawn = false -- le retour au Hub fait un LoadCharacter : sans ça, l'écran disparaîtrait
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 6
+	gui.Parent = player:WaitForChild("PlayerGui")
+	endGui = gui
+
 	-- Overlay plein écran (voile sombre, même convention que Popup/PartyHud) + DIALOGUE du kit (Theme.dialog)
 	-- centré : le TITRE = l'issue (header FredokaOne du kit), le CORPS = le score. ⛔ plus de panneau bricolé.
-	-- Voile plein écran = handle unique de l'écran de fin (⛔ un seul Frame : destroy = tout retiré).
 	local screen = Theme.dimOverlay(gui)
-	screen.Name = "EndScreen"
 
 	local dialog = Theme.dialog(Loc.get(ISSUE_TITLE_KEY[p.issue or ""] or "end_over"))
 	local panel = dialog.panel
@@ -224,19 +234,17 @@ local function showEndScreen(
 	-- à la croix du kit ou au ROND manette (Keys.BACK — convention projet : Rond = fermer une popup).
 	if dialog.close then
 		dialog.close.Visible = true
-		dialog.close.Activated:Connect(function()
-			screen:Destroy()
-		end)
+		dialog.close.Activated:Connect(closeEndScreen)
 	end
 	local backConn: RBXScriptConnection? = nil
 	backConn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if not processed and input.KeyCode == Keys.BACK then
-			screen:Destroy()
+			closeEndScreen()
 		end
 	end)
-	screen.Destroying:Connect(function()
+	gui.Destroying:Connect(function()
 		if backConn then
-			backConn:Disconnect()
+			backConn:Disconnect() -- ⛔ jamais d'écouteur d'input orphelin après fermeture
 		end
 	end)
 
@@ -423,10 +431,7 @@ function Hud.init()
 		-- ⛔ ne balaie le récap QUE si une NOUVELLE partie démarre : au retour au Hub (LOBBY) il reste
 		-- affiché, c'est là que le joueur le lit (§1.4 amendé : tout le monde rentre avec le récap).
 		if p.phase == GamePhase.PREPARATION or p.phase == GamePhase.EXPEDITION then
-			local old = gui:FindFirstChild("EndScreen")
-			if old then
-				old:Destroy()
-			end
+			closeEndScreen()
 		end
 	end)
 	player
@@ -440,7 +445,7 @@ function Hud.init()
 		deathPenalty: number,
 		total: number,
 	})
-		showEndScreen(gui, p)
+		showEndScreen(p)
 	end)
 end
 
