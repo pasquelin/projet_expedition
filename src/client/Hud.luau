@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
@@ -23,6 +24,7 @@ local player = Players.LocalPlayer
 
 local screenGui: ScreenGui? = nil
 local hudRoot: CanvasGroup? = nil -- conteneur du HUD haut (barres/chrono/puces) -> fondu d'apparition (GroupTransparency)
+local fadeConn: RBXScriptConnection? = nil -- pilotage manuel du fondu d'apparition (frame par frame)
 local fills: { [string]: Frame } = {} -- barre -> Fill
 local values: { [string]: TextLabel } = {} -- puce -> valeur
 local chronoLabel: TextLabel
@@ -39,17 +41,42 @@ function Hud.setVisible(visible: boolean)
 	if not screenGui then
 		return
 	end
-	screenGui.Enabled = visible
-	-- Apparition DOUCE (pas brutale) : fondu d'opacité + léger glissé vers le haut, ré-animés à chaque affichage
-	-- (ex. au GO). GroupTransparency + Position du CanvasGroup tweenés ensemble (easing Quad Out).
-	if visible and hudRoot then
-		hudRoot.GroupTransparency = 1
-		hudRoot.Position = UDim2.fromOffset(0, 14) -- part un peu plus bas
-		TweenService:Create(
-			hudRoot,
-			TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ GroupTransparency = 0, Position = UDim2.fromScale(0, 0) }
-		):Play()
+	if not visible then
+		if fadeConn then
+			fadeConn:Disconnect()
+			fadeConn = nil
+		end
+		screenGui.Enabled = false
+		return
+	end
+	local root = hudRoot
+	if root then
+		-- État invisible AVANT d'afficher (aucun flash à pleine opacité).
+		root.GroupTransparency = 1
+		root.Position = UDim2.fromOffset(0, 14)
+	end
+	screenGui.Enabled = true
+	-- Apparition DOUCE : fondu d'opacité + léger glissé, pilotés À LA MAIN frame par frame (⛔ TweenService
+	-- n'anime pas fiablement GroupTransparency d'un CanvasGroup -> on écrit la propriété nous-mêmes chaque frame).
+	if root then
+		if fadeConn then
+			fadeConn:Disconnect()
+		end
+		local dur = 0.6
+		local t = 0
+		fadeConn = RunService.RenderStepped:Connect(function(dt: number)
+			t = math.min(t + dt, dur)
+			local e =
+				TweenService:GetValue(t / dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			root.GroupTransparency = 1 - e
+			root.Position = UDim2.fromOffset(0, 14 * (1 - e))
+			if t >= dur then
+				if fadeConn then
+					fadeConn:Disconnect()
+					fadeConn = nil
+				end
+			end
+		end)
 	end
 end
 

@@ -123,6 +123,11 @@ Config.Icons = {
 	CAMP = "", -- Main/Flag White (repère du camp sur la boussole) — repli pastille tant que vide
 }
 
+-- Sons (rbxassetid). SOURCE UNIQUE ; "" = pas de son (rien ne casse).
+Config.Sounds = {
+	COUNTDOWN = "rbxassetid://85526796161062", -- décompte d'intro « 3-2-1 » (joué au début du compte à rebours)
+}
+
 -- Portage HEAVY/DOWNED (CORE §2.1, R-GD-13/14/15/73/74). Offsets en composantes brutes (Vector3/CFrame
 -- construits au runtime : ici, zone pure = pas de types Roblox). [À CALIBRER].
 Config.Carry = {

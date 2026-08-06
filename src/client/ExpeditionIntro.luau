@@ -25,6 +25,7 @@ local waiting = false
 local introRunning = false
 local overlay: ScreenGui
 local countLabel: TextLabel
+local countdownSound: Sound? = nil -- son « 3-2-1 » joué au début du décompte (ambiance)
 
 -- Émis avec `true` au DÉBUT de l'intro (cinématique + décompte) et `false` à la FIN (après le « GO »). Le HUD
 -- s'y abonne pour n'apparaître qu'APRÈS le GO (pas pendant l'intro).
@@ -135,6 +136,10 @@ local function runIntro()
 	end)
 
 	overlay.Enabled = true
+	if countdownSound then
+		countdownSound.TimePosition = 0
+		countdownSound:Play() -- ambiance « 3-2-1 » synchronisée avec le décompte visuel
+	end
 	for n = Config.Expedition.COUNTDOWN_FROM, 1, -1 do
 		countLabel.Text = tostring(n)
 		task.wait(1)
@@ -168,6 +173,15 @@ function ExpeditionIntro.init()
 	countLabel.Size = UDim2.fromScale(0.4, 0.4)
 	countLabel.TextStrokeTransparency = 0.3
 	countLabel.Parent = overlay
+
+	-- Son du décompte (2D, joué au « 3-2-1 »). Repli silencieux si l'ID est vide.
+	if Config.Sounds.COUNTDOWN ~= "" then
+		local snd = Instance.new("Sound")
+		snd.Name = "Countdown"
+		snd.SoundId = Config.Sounds.COUNTDOWN
+		snd.Parent = overlay
+		countdownSound = snd
+	end
 
 	-- Respawn (retour Hub, respawn camp) : rendre la caméra au personnage (sauf pendant l'intro).
 	player.CharacterAdded:Connect(function()
