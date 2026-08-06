@@ -52,6 +52,41 @@ end
 local BADGE_STROKE = Color3.fromRGB(15, 16, 22)
 local WHITE = Color3.fromRGB(255, 255, 255)
 
+-- Barre-jauge « pilule » stylée du jeu : fond arrondi sombre + remplissage coloré arrondi + REFLET (gloss).
+-- ⛔ SOURCE UNIQUE du style de barre (zéro duplication : HUD Endurance/Vie/Vitesse ET mini-barre de vie au
+-- dessus des joueurs). L'appelant place `barBg` (Anchor/Position/Size) et anime `fill.Size` (Scale X 0..1).
+function UiTemplate.bar(parent: Instance, fillColor: Color3): (Frame, Frame)
+	local barBg = Instance.new("Frame")
+	barBg.Name = "BarBg"
+	barBg.BackgroundColor3 = UiTemplate.color3(Config.Ui.BAR_BG)
+	barBg.BorderSizePixel = 0
+	barBg.ClipsDescendants = true
+	local bgCorner = Instance.new("UICorner")
+	bgCorner.CornerRadius = UDim.new(1, 0)
+	bgCorner.Parent = barBg
+	barBg.Parent = parent
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.AnchorPoint = Vector2.new(0, 0.5)
+	fill.Position = UDim2.fromScale(0, 0.5)
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = fillColor
+	fill.BorderSizePixel = 0
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(1, 0)
+	fillCorner.Parent = fill
+	local gloss = Instance.new("UIGradient")
+	gloss.Rotation = 90
+	gloss.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.new(0.78, 0.78, 0.78)),
+	})
+	gloss.Parent = fill
+	fill.Parent = barBg
+	return barBg, fill
+end
+
 function UiTemplate.badge(parent: Instance, iconId: string, color: Color3): Frame
 	local badge = Instance.new("Frame")
 	badge.Name = "Badge"

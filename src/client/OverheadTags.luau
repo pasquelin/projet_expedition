@@ -92,31 +92,14 @@ local function build(player: Player, character: Model)
 		roleLabel.TextStrokeTransparency = 0.4
 		roleLabel.Parent = bb
 
-		local barBg = Instance.new("Frame")
+		-- Mini-barre de vie au MÊME style que les barres du HUD (source unique UiTemplate.bar : pilule + reflet) ;
+		-- la couleur suit la vie (applyHealth : rouge -> vert selon le ratio).
+		local barBg, fill = UiTemplate.bar(bb, HEALTH_HIGH)
 		barBg.Name = "HealthBg"
 		barBg.AnchorPoint = Vector2.new(0.5, 1)
 		barBg.Position = UDim2.fromScale(0.5, 1)
-		barBg.Size = UDim2.fromScale(0.8, 0.28)
-		barBg.BackgroundColor3 = c3(UI.BAR_BG)
-		barBg.BackgroundTransparency = 0.25
-		barBg.BorderSizePixel = 0
-		barBg.Parent = bb
-		local bgCorner = Instance.new("UICorner")
-		bgCorner.CornerRadius = UDim.new(1, 0)
-		bgCorner.Parent = barBg
+		barBg.Size = UDim2.fromScale(0.8, 0.24)
 		barBg.Visible = phase == GamePhase.EXPEDITION -- vie affichée en EXPEDITION seulement
-
-		local fill = Instance.new("Frame")
-		fill.Name = "Fill"
-		fill.AnchorPoint = Vector2.new(0, 0.5)
-		fill.Position = UDim2.fromScale(0, 0.5)
-		fill.Size = UDim2.fromScale(1, 1)
-		fill.BorderSizePixel = 0
-		fill.Parent = barBg
-		local fillCorner = Instance.new("UICorner")
-		fillCorner.CornerRadius = UDim.new(1, 0)
-		fillCorner.Parent = fill
-
 		applyHealth(fill, healthOf[player.UserId] or MAX_HP)
 		roleLabelOf[player] = roleLabel
 		healthFillOf[player] = fill

@@ -56,36 +56,10 @@ local function buildStatBar(
 	unit.Size = UDim2.fromScale(0.31, 1)
 	unit.Parent = parent
 
-	local barBg = Instance.new("Frame")
+	local barBg, fill = UiTemplate.bar(unit, col) -- pilule + reflet stylés (source unique UiTemplate.bar)
 	barBg.AnchorPoint = Vector2.new(1, 0.5)
 	barBg.Position = UDim2.fromScale(1, 0.5)
 	barBg.Size = UDim2.fromScale(0.72, 0.44)
-	barBg.BackgroundColor3 = c3(UI.BAR_BG)
-	barBg.BorderSizePixel = 0
-	barBg.ClipsDescendants = true
-	barBg.Parent = unit
-	local bgCorner = Instance.new("UICorner")
-	bgCorner.CornerRadius = UDim.new(1, 0)
-	bgCorner.Parent = barBg
-
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.AnchorPoint = Vector2.new(0, 0.5)
-	fill.Position = UDim2.fromScale(0, 0.5)
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = col
-	fill.BorderSizePixel = 0
-	fill.Parent = barBg
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(1, 0)
-	fillCorner.Parent = fill
-	local gloss = Instance.new("UIGradient")
-	gloss.Rotation = 90
-	gloss.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(1, Color3.new(0.78, 0.78, 0.78)),
-	})
-	gloss.Parent = fill
 	fills[statKey] = fill
 
 	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur).
