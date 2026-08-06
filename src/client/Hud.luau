@@ -139,12 +139,12 @@ local function buildChip(
 	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center -- icône + valeur GROUPÉES (collées) au centre
 	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	rowLayout.Padding = UDim.new(0, 4) -- « collé » : petit écart icône <-> valeur
+	rowLayout.Padding = UDim.new(0, 7) -- petit écart icône <-> valeur (pas collé)
 	rowLayout.Parent = chip
 
 	local badge = UiTemplate.badge(chip, iconId, badgeColor, 0.62) -- icône plus petite dans le rond (droite)
 	badge.LayoutOrder = 0
-	badge.Size = UDim2.fromScale(0.57, 0.57) -- ⛔ MÊME fraction que les barres -> les 6 ronds ont la MÊME taille
+	badge.Size = UDim2.fromScale(0.5, 0.5) -- ronds des puces un peu plus petits que ceux des barres
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
