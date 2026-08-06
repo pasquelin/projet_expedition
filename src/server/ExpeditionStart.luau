@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local ReviveCore = require(ReplicatedStorage.Shared.Core.ReviveCore)
 local PortalService = require(script.Parent.PortalService)
+local PortalScan = require(script.Parent.PortalScan)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local Games = require(script.Parent.Games)
 
@@ -51,10 +52,11 @@ local function campSpawns(map: Instance?): { CFrame }
 	return out
 end
 
--- Zone du PORTAIL DE SORTIE (couture ExitPortal) de la carte, ou nil (extraction impossible tant qu'absent).
+-- Zone de SORTIE de la carte : le Model de couture (EXIT_SEAM, visuel = coffre) et son `Ground` — même
+-- contrat qu'un `Portal`, même lecteur (PortalScan). nil = extraction impossible sur cette carte.
 local function exitPortalOf(map: Instance?): BasePart?
-	local exit = map and map:FindFirstChild(Config.Expedition.EXIT_SEAM, true)
-	return if exit and exit:IsA("BasePart") then exit else nil
+	local chest = map and map:FindFirstChild(Config.Expedition.EXIT_SEAM, true)
+	return if chest then PortalScan.groundOf(chest) else nil
 end
 
 -- Chrono de la carte (attribut Chrono, secondes), défaut sûr (CORE §8, config par map).

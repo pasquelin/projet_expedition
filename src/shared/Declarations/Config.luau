@@ -30,7 +30,9 @@ Config.Expedition = {
 	CAMP_SEAM = "SpawnPoint", -- couture du CAMP (part invisible, POSÉE AU SOL) : arrivée par portail,
 	-- arrivée en expédition, respawn, cible de la boussole, cadrage du spectateur. UN SEUL objet par carte
 	-- (⛔ pas de doublon `SpawnCamp` : le point d'arrivée du pack EST le camp).
-	EXIT_SEAM = "ExitPortal", -- couture du PORTAIL DE SORTIE : zone d'extraction d'équipe (CORE §1.4/§3)
+	EXIT_SEAM = "ExtractionChest", -- couture de la SORTIE (CORE §1.4/§3) : Model posé dans la carte (visuel =
+	-- coffre, prefab Assets.Models.ExtractionChest) + enfant `Ground` = la zone où l'équipe vivante se regroupe.
+	-- Même contrat qu'un `Portal` : un Model, un `Ground`.
 	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de résolution de fin (présence au portail + chrono)
 	SCORE_SECONDS = 8, -- s : durée d'affichage de l'écran de fin avant le retour au Hub
 }

@@ -9,6 +9,15 @@ local PortalScan = {}
 
 PortalScan.PORTAL_NAME = "Portal" -- nom du Model (prefab Assets.Models.Portal)
 PortalScan.DEST_ATTR = "Destination" -- attribut « où ça emmène » posé sur le Model
+PortalScan.GROUND_NAME = "Ground" -- enfant DÉCLENCHEUR d'un Model de couture
+
+-- L'enfant `Ground` (BasePart) d'un Model de couture, sinon nil. SOURCE UNIQUE de ce contrat, partagée par
+-- le portail (arche) ET le coffre d'extraction (Config.Expedition.EXIT_SEAM) : le VISUEL est libre, c'est
+-- `Ground` qui porte la zone. Changer le modèle 3D ne touche donc aucune logique.
+function PortalScan.groundOf(model: Instance): BasePart?
+	local ground = model:FindFirstChild(PortalScan.GROUND_NAME)
+	return if ground and ground:IsA("BasePart") then ground :: BasePart else nil
+end
 
 function PortalScan.each(container: Instance, onPortal: (BasePart, string, Instance) -> ()): number
 	local count = 0
@@ -17,11 +26,11 @@ function PortalScan.each(container: Instance, onPortal: (BasePart, string, Insta
 			continue
 		end
 		local dest = model:GetAttribute(PortalScan.DEST_ATTR)
-		local ground = model:FindFirstChild("Ground")
-		if typeof(dest) ~= "string" or dest == "" or not (ground and ground:IsA("BasePart")) then
+		local ground = PortalScan.groundOf(model)
+		if typeof(dest) ~= "string" or dest == "" or not ground then
 			continue
 		end
-		onPortal(ground :: BasePart, dest :: string, model)
+		onPortal(ground, dest :: string, model)
 		count += 1
 	end
 	return count

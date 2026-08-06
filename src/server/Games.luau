@@ -31,6 +31,7 @@ export type Game = {
 	danger: Danger, -- palier de Danger de CETTE game
 	dangerLastBroadcast: number, -- dirty-check du palier diffusé
 	secured: number, -- butin sécurisé d'équipe
+	securedBy: { [Player]: number }, -- ce que CHACUN a déposé (l'abandon reprend sa part, CORE §11)
 	kits: number, -- kits de réanimation d'équipe
 	deaths: number, -- morts cumulées (pour le score)
 	scoreComputed: boolean, -- garde : score déjà calculé
@@ -57,6 +58,7 @@ function Games.create(dest: string): Game
 		danger = { level = 0, elapsed = 0 },
 		dangerLastBroadcast = -1,
 		secured = 0,
+		securedBy = {},
 		kits = 0,
 		deaths = 0,
 		scoreComputed = false,
@@ -85,6 +87,7 @@ function Games.removePlayer(player: Player)
 	if g then
 		g.participants[player] = nil
 		g.lives[player] = nil
+		g.securedBy[player] = nil -- son ardoise ne sert plus (l'abandon l'a déjà reprise, cf. SecuredStore)
 	end
 	playerGame[player] = nil
 end

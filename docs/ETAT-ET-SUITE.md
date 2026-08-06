@@ -70,16 +70,23 @@ Ensuite : ajuster tailles/positions du HUD au playtest (tout est en `Scale`).
 
 ## Prérequis contenu PAR CARTE (couture — cf. `README.md` § « Éditer une carte »)
 
-Chaque monde : **`SpawnPoint`** AU SOL (le camp — arrivée, respawn, boussole, spectateur ; `Config.CAMP_SEAM`),
-**`ExitPortal`** (BasePart-zone, sinon pas d'extraction possible), un **`Portal`** `Destination="Hub"` (= abandon,
-retour Hub seul et sans malus), attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la carte.
-Défauts : chrono 600 s, vies 3.
+Chaque monde, **trois objets** : **`SpawnPoint`** AU SOL (le camp — arrivée, respawn, boussole, spectateur ;
+`Config.CAMP_SEAM`), un **`Portal`** `Destination="Hub"` (= abandon : retour Hub seul, sans malus, et le
+partant EMPORTE SA MISE — son dépôt sort du butin d'équipe), un **`ExtractionChest`** (prefab coffre + son
+`Ground` = la sortie d'équipe). Plus les attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la
+carte. Défauts : chrono 600 s, vies 3.
+
+⚠️ **MANQUE ENCORE, sur les 15 cartes** : aucune n'a de **`DepositPad`** (prefab `Assets.Models.DepositPoint`).
+Sans lui, impossible de sécuriser du butin — donc l'extraction rapporte 0. À poser au camp de chaque carte.
+Chaque carte de match n'a par ailleurs qu'**un seul `Loot_*`** et **aucune `Orb_*`** : le contenu reste à peupler.
 
 ✅ **Fait (13 cartes de match : Entrainement + Map01..Map12)** : `SpawnPoint` descendu AU SOL (il flottait de
 ~10 studs → on arrivait en chute) et devenu la couture UNIQUE du camp (`SpawnCamp` supprimé) ; arrivée toujours
-**tournée vers le centre de la carte** ; `ExitPortal` 14×10×14 à 215–344 studs du camp sur un sol marchable et
-dégagé ; `Portal`→Hub à 16 studs du camp. Reste PAR CARTE : les attributs `Chrono`/`Vies` (défauts en attendant)
-et le calibrage à la main des emplacements (placés par mesure, pas par intention de level design).
+**tournée vers le centre de la carte** ; `ExtractionChest` (coffre visible, 20 studs) posé au sol à 226–341 studs
+du camp, sur un sol marchable, dégagé et **entouré de géométrie** (filtre anti-mer : la première passe avait posé
+des zones invisibles en pleine eau) ; `Portal`→Hub à 16 studs du camp. Reste PAR CARTE : `DepositPad`, le
+contenu (butin/orbes), les attributs `Chrono`/`Vies`, et le calibrage À LA MAIN des emplacements — ils sont
+placés par MESURE, pas par intention de level design.
 
 ---
 

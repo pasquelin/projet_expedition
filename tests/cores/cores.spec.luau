@@ -96,6 +96,15 @@ return function()
 			check.equal(out.total, 150)
 			check.equal(src.total, 100) -- source intacte
 		end)
+		test.case("abandon : le partant reprend SA mise (amendement R-GD-40)", function()
+			local src = { total = 150 }
+			local out = DepositCore.forfeit(src, 50)
+			check.equal(out.total, 100)
+			check.equal(src.total, 150) -- source intacte
+		end)
+		test.case("le total ne descend jamais sous zéro", function()
+			check.equal(DepositCore.forfeit({ total = 20 }, 50).total, 0)
+		end)
 	end)
 
 	test.suite("DangerCore (§6)", function()
