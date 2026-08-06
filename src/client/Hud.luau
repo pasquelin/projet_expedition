@@ -40,12 +40,16 @@ function Hud.setVisible(visible: boolean)
 		return
 	end
 	screenGui.Enabled = visible
-	-- Apparition en FONDU (pas brutale) : on ré-anime la transparence du groupe à chaque affichage (ex. au GO).
+	-- Apparition DOUCE (pas brutale) : fondu d'opacité + léger glissé vers le haut, ré-animés à chaque affichage
+	-- (ex. au GO). GroupTransparency + Position du CanvasGroup tweenés ensemble (easing Quad Out).
 	if visible and hudRoot then
 		hudRoot.GroupTransparency = 1
-		TweenService:Create(hudRoot, TweenInfo.new(0.45, Enum.EasingStyle.Quad), {
-			GroupTransparency = 0,
-		}):Play()
+		hudRoot.Position = UDim2.fromOffset(0, 14) -- part un peu plus bas
+		TweenService:Create(
+			hudRoot,
+			TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ GroupTransparency = 0, Position = UDim2.fromScale(0, 0) }
+		):Play()
 	end
 end
 
@@ -101,7 +105,7 @@ local function buildChip(
 	chip.Name = statKey
 	chip.LayoutOrder = order
 	chip.BackgroundTransparency = 1
-	chip.Size = UDim2.fromScale(0.24, 1) -- puce étroite (proche du contenu) -> peu de marge = puces resserrées
+	chip.Size = UDim2.fromScale(0.28, 1) -- puce étroite (proche du contenu) -> puces resserrées mais pas collées
 	chip.Parent = parent
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -283,7 +287,7 @@ function Hud.init()
 	chips.Name = "Chips"
 	chips.AnchorPoint = Vector2.new(1, 0)
 	chips.Position = UDim2.fromScale(0.98, BAND_Y)
-	chips.Size = UDim2.fromScale(0.2, ROW_H)
+	chips.Size = UDim2.fromScale(0.24, ROW_H)
 	chips.BackgroundTransparency = 1
 	chips.Parent = root
 	local chipsList = Instance.new("UIListLayout")
@@ -291,7 +295,7 @@ function Hud.init()
 	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0, 4)
+	chipsList.Padding = UDim.new(0, 10)
 	chipsList.Parent = chips
 	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
