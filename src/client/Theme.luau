@@ -75,7 +75,7 @@ end
 -- (la PRÉPARATION et le HUD in-game utilisent le MÊME composant -> chrono identique PARTOUT). L'appelant ne fait
 -- que le placer/dimensionner (Anchor/Position/Size) et poser le texte via `mmss`.
 function Theme.chrono(): TextLabel
-	local lbl = Theme.label({ font = Theme.FONT_TITLE, color = c3(UI.HIGHLIGHT), maxSize = 64 })
+	local lbl = Theme.label({ font = Theme.FONT_TITLE, color = c3(UI.HIGHLIGHT), maxSize = 120 })
 	lbl.Name = "Chrono"
 	Theme.outline(lbl, 3)
 	return lbl

@@ -67,7 +67,7 @@ local function buildStatBar(
 	local badge = UiTemplate.badge(unit, iconId, col)
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.fromScale(0, 0.5)
-	badge.Size = UDim2.fromScale(0.85, 0.85) -- ⛔ MÊME fraction que les puces -> les 6 ronds ont la MÊME taille
+	badge.Size = UDim2.fromScale(0.57, 0.57) -- ⛔ MÊME fraction que les puces -> les 6 ronds ont la MÊME taille
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -99,7 +99,7 @@ local function buildChip(
 
 	local badge = UiTemplate.badge(chip, iconId, badgeColor)
 	badge.LayoutOrder = 0
-	badge.Size = UDim2.fromScale(0.85, 0.85) -- ⛔ MÊME fraction que les barres -> les 6 ronds ont la MÊME taille
+	badge.Size = UDim2.fromScale(0.57, 0.57) -- ⛔ MÊME fraction que les barres -> les 6 ronds ont la MÊME taille
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -249,7 +249,7 @@ function Hud.init()
 	chronoLabel = Theme.chrono()
 	chronoLabel.AnchorPoint = Vector2.new(0.5, 0)
 	chronoLabel.Position = UDim2.fromScale(0.5, BAND_Y + ROW_H + 0.005)
-	chronoLabel.Size = UDim2.fromScale(0.16, 0.06)
+	chronoLabel.Size = UDim2.fromScale(0.26, 0.12) -- boîte plus grande -> chrono ~2x plus gros (bien visible)
 	chronoLabel.Text = "--:--"
 	chronoLabel.Parent = gui
 
@@ -259,7 +259,7 @@ function Hud.init()
 	chips.Name = "Chips"
 	chips.AnchorPoint = Vector2.new(1, 0)
 	chips.Position = UDim2.fromScale(0.98, BAND_Y)
-	chips.Size = UDim2.fromScale(0.22, ROW_H)
+	chips.Size = UDim2.fromScale(0.26, ROW_H)
 	chips.BackgroundTransparency = 1
 	chips.Parent = gui
 	local chipsList = Instance.new("UIListLayout")
@@ -267,7 +267,7 @@ function Hud.init()
 	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0, 10)
+	chipsList.Padding = UDim.new(0, 14)
 	chipsList.Parent = chips
 	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
