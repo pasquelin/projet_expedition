@@ -22,7 +22,7 @@ local ExpeditionStart = {}
 local FEET_TO_HRP = 3 -- hauteur du centre du HumanoidRootPart au-dessus des pieds (pose le perso AU SOL)
 
 local function destMap(dest: string): Instance?
-	local maps = Workspace:FindFirstChild("Maps")
+	local maps = Workspace:FindFirstChild(Config.Maps.FOLDER)
 	return maps and maps:FindFirstChild(dest)
 end
 
@@ -35,17 +35,22 @@ local function campSpawns(map: Instance?): { CFrame }
 	if not map then
 		return out
 	end
+	local center = PortalService.centerOf(map) -- ⛔ une seule bounding-box, pas une par point d'apparition
+	-- Pose les pieds au SOMMET du pad (+ demi-hauteur) et tourne vers le centre : même formule pour les deux
+	-- sources de camp.
+	local function groundedAt(part: BasePart): CFrame
+		local cf = CFrame.new(part.Position + Vector3.new(0, part.Size.Y / 2 + FEET_TO_HRP, 0))
+		return PortalService.facing(center, cf)
+	end
 	for _, inst in ipairs(map:GetDescendants()) do
 		if inst:IsA("SpawnLocation") then
-			local cf = inst.CFrame + Vector3.new(0, inst.Size.Y / 2 + FEET_TO_HRP, 0)
-			out[#out + 1] = PortalService.facing(map, cf)
+			out[#out + 1] = groundedAt(inst)
 		end
 	end
 	if #out == 0 then
 		local camp = map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
 		if camp and camp:IsA("BasePart") then
-			local cf = CFrame.new(camp.Position + Vector3.new(0, camp.Size.Y / 2 + FEET_TO_HRP, 0))
-			out[1] = PortalService.facing(map, cf)
+			out[1] = groundedAt(camp)
 		end
 	end
 	return out
@@ -105,7 +110,7 @@ function ExpeditionStart.begin(g: Games.Game, team: { Member })
 	local spawns = campSpawns(map)
 	local campCFrame = spawns[1] -- point primaire (respawn au camp)
 
-	-- (0) Armer la game : camp, portail de sortie, budget de vies, kits, CHRONO (fixé tout de suite) — AVANT
+	-- (0) Armer la game : camp, budget de vies, kits, CHRONO (fixé tout de suite) — AVANT
 	-- tout respawn/résolution.
 	Games.arm(g, {
 		campCFrame = campCFrame,

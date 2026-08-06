@@ -12,6 +12,7 @@ local PlayerStateCore = require(ReplicatedStorage.Shared.Core.PlayerStateCore)
 local LivesCore = require(ReplicatedStorage.Shared.Core.LivesCore)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
+local MatchEndCore = require(ReplicatedStorage.Shared.Core.MatchEndCore)
 local Games = require(script.Parent.Games)
 local CarryService = require(script.Parent.CarryService)
 local MovementAuthority = require(script.Parent.MovementAuthority)
@@ -81,6 +82,12 @@ local function respawnAtCamp(player: Player, campCFrame: CFrame?)
 	end
 end
 
+-- Ce joueur a-t-il déjà quitté la carte (mort ou sorti) ? Garde d'idempotence partagée par la mort et la
+-- sortie — même partition que MatchEndCore.isResolved, appliquée à l'enregistrement serveur.
+local function hasLeft(rec: PlayerRecord): boolean
+	return MatchEndCore.isResolved(rec.status)
+end
+
 -- Passage spectateur (DEAD -> SPECTATING) + diffusion.
 local function toSpectator(player: Player, rec: PlayerRecord)
 	records[player] = PlayerStateCore.transition(rec, "DIED", 0)
@@ -89,11 +96,19 @@ local function toSpectator(player: Player, rec: PlayerRecord)
 	broadcast(player)
 end
 
+-- SÉQUENCE UNIQUE « ce joueur quitte la carte » (⛔ zéro duplication) : vies épuisées ET sortie volontaire
+-- par le portail y passent. Spectateur + figé sur place, sans mort moteur (donc aucun auto-respawn).
+-- L'appelant garde ce qui lui est propre (le Notify, le drapeau `exited` de la game).
+local function retire(player: Player, rec: PlayerRecord)
+	toSpectator(player, rec)
+	freeze(player)
+end
+
 -- Mort réelle (chute / plus tard pièges). En EXPÉDITION : consomme une VIE (respawn camp) ou passe
 -- spectateur si épuisées (CORE §2.2). Le butin porté est TOUJOURS lâché au sol là où on meurt (récupérable).
 local function applyDeath(player: Player)
 	local rec = ensure(player)
-	if rec.status == "DEAD" or rec.status == "SPECTATING" then
+	if hasLeft(rec) then
 		return
 	end
 	CarryService.drop(player) -- l'objet porté retombe au sol là où on meurt (R-GD-82 ; récupérable)
@@ -114,8 +129,7 @@ local function applyDeath(player: Player)
 			respawnAtCamp(player, game.campCFrame) -- onCharacter remet ALIVE + Vie pleine ; puis téléport au camp
 			return
 		end
-		toSpectator(player, rec)
-		freeze(player) -- vies épuisées : spectateur figé, SANS mort moteur (pas d'auto-respawn)
+		retire(player, rec) -- vies épuisées : spectateur figé, SANS mort moteur (pas d'auto-respawn)
 		Notify.to(player, "notice_lives_out")
 		return
 	end
@@ -135,12 +149,11 @@ end
 -- l'équipe, comme s'il l'avait lâché). Idempotent. Autorité serveur.
 function PlayerStateService.exit(player: Player)
 	local rec = ensure(player)
-	if rec.status == "DEAD" or rec.status == "SPECTATING" then
+	if hasLeft(rec) then
 		return -- déjà sorti (ou mort)
 	end
 	CarryService.drop(player)
-	toSpectator(player, rec)
-	freeze(player)
+	retire(player, rec)
 end
 
 -- BLESSÉ (§4.4, R-GD-74) : ALIVE -> DOWNED. Le porté retombe, le joueur rampe (attribut Downed lu par

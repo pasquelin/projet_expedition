@@ -196,7 +196,7 @@ function PrepFlow.start()
 	-- Câbler les portails de la salle Preparation SANS BLOQUER le boot (la map peut arriver après). Le départ
 	-- par chrono fonctionne de toute façon. HOMOGÈNE AVEC LE HUB (PortalScan, couture unique).
 	task.spawn(function()
-		local maps = Workspace:FindFirstChild("Maps")
+		local maps = Workspace:FindFirstChild(Config.Maps.FOLDER)
 		local prep = maps and maps:WaitForChild(Config.Prep.MAP, 20)
 		if not prep then
 			warn("[PrepFlow] map " .. Config.Prep.MAP .. " absente — lancement par chrono seul.")

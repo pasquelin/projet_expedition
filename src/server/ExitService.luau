@@ -14,7 +14,6 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
-local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local ExitCore = require(ReplicatedStorage.Shared.Core.ExitCore)
 local Games = require(script.Parent.Games)
 local PlayerStateService = require(script.Parent.PlayerStateService)
@@ -23,23 +22,22 @@ local StepTrigger = require(script.Parent.StepTrigger)
 
 local ExitService = {}
 
-local RETRIGGER_COOLDOWN = 2 -- s : évite un re-déclenchement immédiat (arrivée / rebond)
-
--- Ce joueur est-il en EXPÉDITION sur CETTE carte ? (état par-joueur / par-game, résolu au contact)
-local function inExpeditionOn(player: Player, mapName: string): boolean
-	local g = Games.ofPlayer(player)
-	return g ~= nil and g.active and g.phase == GamePhase.EXPEDITION and g.dest == mapName
-end
-
 -- Marcher sur ce portail → le joueur QUITTE la carte : spectateur des restants, marqué « sorti » dans sa
 -- game. MatchResolver fait le reste (carte vide -> fin de partie).
-local function wirePortal(ground: BasePart, dest: string, mapName: string)
-	StepTrigger.on(ground, RETRIGGER_COOLDOWN, function(player: Player)
-		if not ExitCore.shouldExit(inExpeditionOn(player, mapName), dest, Config.Hub.MAP) then
-			return
-		end
+local function wirePortal(ground: BasePart, mapName: string)
+	StepTrigger.on(ground, Config.Expedition.PORTAL_COOLDOWN, function(player: Player)
 		local g = Games.ofPlayer(player)
-		if not g then
+		if
+			not (
+				g
+				and ExitCore.shouldExit({
+					active = g.active,
+					phase = g.phase,
+					gameDest = g.dest,
+					mapName = mapName,
+				})
+			)
+		then
 			return
 		end
 		g.exited[player] = true -- sorti VIVANT : compte pour l'issue (le butin du coffre est validé)
@@ -51,14 +49,18 @@ end
 -- déjà leurs propres consommateurs : HubPortals et PrepFlow).
 function ExitService.start()
 	task.spawn(function()
-		local maps = Workspace:WaitForChild("Maps")
+		local maps = Workspace:WaitForChild(Config.Maps.FOLDER)
 		local count = 0
 		for _, map in ipairs(maps:GetChildren()) do
 			if map.Name == Config.Hub.MAP or map.Name == Config.Prep.MAP then
 				continue
 			end
-			count += PortalScan.each(map, function(ground: BasePart, dest: string, _model: Instance)
-				wirePortal(ground, dest, map.Name)
+			PortalScan.each(map, function(ground: BasePart, dest: string, _model: Instance)
+				if dest ~= Config.Hub.MAP then
+					return -- ce portail mène ailleurs : il ne fait pas sortir de l'expédition
+				end
+				wirePortal(ground, map.Name)
+				count += 1
 			end)
 		end
 		print(

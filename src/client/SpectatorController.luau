@@ -2,9 +2,12 @@
 -- PROJET EXPEDITION — SpectatorController : SPECTATEUR (§1.4 amendé, R-GD-58). Dès que le joueur local est
 -- « sorti » — il a franchi le portail de sortie, ou il a épuisé ses vies (MatchEndCore.isResolved) — la
 -- caméra se détache et SUIT LES JOUEURS ENCORE DANS LA CARTE : on regarde son équipe finir la partie. La
--- cible est choisie parmi les joueurs encore actifs (ALIVE/DOWNED, appris via le remote `PlayerState`
--- diffusé à tous) et change toute seule quand elle sort à son tour ou disparaît. Plus personne d'actif :
--- repli sur le camp (CampRef). Lecture seule (le client ne fait jamais autorité). Require par instance.
+-- cible est choisie parmi les joueurs encore actifs (statuts appris via le remote `PlayerState`) et change
+-- toute seule quand elle sort à son tour, meurt ou se déconnecte. Plus personne d'actif : repli sur le camp.
+--
+-- ⚠️ La cible est RECALCULÉE SUR ÉVÉNEMENT (statut, arrivée/départ, nouveau personnage), jamais par frame :
+-- la boucle de rendu ne fait plus que lire une position déjà résolue. Lecture seule (le client ne fait
+-- jamais autorité). Runtime : require par instance.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -17,53 +20,54 @@ local CampRef = require(script.Parent.CampRef)
 local SpectatorController = {}
 
 local player = Players.LocalPlayer
-local spectating = false
 local statuses: { [number]: string } = {} -- userId -> statut (diffusé par le serveur)
-local target: Player? = nil
+local targetRoot: BasePart? = nil -- position suivie, résolue sur événement
 local connection: RBXScriptConnection? = nil
+local charConnections: { [Player]: RBXScriptConnection } = {}
 
 local BEHIND = Vector3.new(0, 12, 22) -- recul de la caméra derrière l'épaule de la cible
 local OVERVIEW = Vector3.new(0, 55, 55) -- vue plongeante de repli (le camp)
 
--- Un joueur encore DANS la carte : statut actif ET personnage présent.
-local function isWatchable(other: Player): boolean
-	if other == player then
-		return false
+-- Le HumanoidRootPart d'un joueur ENCORE DANS LA CARTE (statut actif), sinon nil.
+local function activeRootOf(other: Player): BasePart?
+	if other == player or MatchEndCore.isResolved(statuses[other.UserId] or "") then
+		return nil
 	end
-	local character = other.Character
-	if not (character and character:FindFirstChild("HumanoidRootPart")) then
-		return false
-	end
-	local status = statuses[other.UserId]
-	return status ~= nil and not MatchEndCore.isResolved(status)
+	local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
 end
 
--- Choisit une cible à regarder (la première encore active). nil = plus personne dans la carte.
-local function pickTarget(): Player?
-	if target and isWatchable(target :: Player) then
-		return target
-	end
-	for _, other in ipairs(Players:GetPlayers()) do
-		if isWatchable(other) then
-			return other
+-- (Re)choisit qui regarder. Garde la cible courante tant qu'elle tient ; sinon prend le premier actif.
+local function refreshTarget()
+	if targetRoot and targetRoot.Parent then
+		local owner = Players:GetPlayerFromCharacter(targetRoot.Parent)
+		if owner and activeRootOf(owner) then
+			return
 		end
 	end
-	return nil
+	targetRoot = nil
+	for _, other in ipairs(Players:GetPlayers()) do
+		local root = activeRootOf(other)
+		if root then
+			targetRoot = root
+			return
+		end
+	end
 end
 
--- Une frame de caméra spectateur : derrière la cible, sinon vue plongeante sur le camp.
+-- Une frame de caméra : derrière la cible, sinon vue plongeante sur le camp (aucune recherche ici).
 local function frame()
 	local camera = Workspace.CurrentCamera
 	if not camera then
 		return
 	end
-	target = pickTarget()
-	local watched = target and (target :: Player).Character
-	local root = watched and watched:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		local pos = root.Position
-		camera.CFrame = CFrame.lookAt(pos + BEHIND, pos)
+	local root = targetRoot
+	if root and root.Parent then
+		camera.CFrame = CFrame.lookAt(root.Position + BEHIND, root.Position)
 		return
+	end
+	if root then
+		refreshTarget() -- la cible vient de disparaître (personnage détruit / streaming)
 	end
 	local camp = CampRef.get()
 	local base = (camp and camp.Position) or Vector3.new(0, 0, 0)
@@ -71,23 +75,30 @@ local function frame()
 end
 
 local function stopSpectating()
-	spectating = false
-	target = nil
-	if connection then
-		connection:Disconnect()
-		connection = nil
+	if not connection then
+		return
+	end
+	connection:Disconnect()
+	connection = nil
+	targetRoot = nil
+	-- Rendre la caméra au joueur : sans ça elle reste figée sur la dernière image du spectateur.
+	local camera = Workspace.CurrentCamera
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if camera then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.CameraSubject = humanoid
 	end
 end
 
 local function startSpectating()
-	if spectating then
+	if connection then
 		return
 	end
-	spectating = true
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera.CameraType = Enum.CameraType.Scriptable
 	end
+	refreshTarget()
 	frame()
 	connection = RunService.RenderStepped:Connect(frame)
 end
@@ -101,11 +112,34 @@ function SpectatorController.init()
 		statuses[p.userId] = p.status
 		if p.userId == player.UserId and MatchEndCore.isResolved(p.status) then
 			startSpectating()
+		elseif connection then
+			refreshTarget() -- quelqu'un vient de sortir/mourir : la cible a peut-être changé
 		end
 	end)
 
+	-- Un coéquipier qui respawne au camp redevient regardable : sa nouvelle racine doit être reprise.
+	local function watchCharacters(other: Player)
+		charConnections[other] = other.CharacterAdded:Connect(function()
+			if connection then
+				refreshTarget()
+			end
+		end)
+	end
+	for _, other in ipairs(Players:GetPlayers()) do
+		watchCharacters(other)
+	end
+	Players.PlayerAdded:Connect(watchCharacters)
+
 	Players.PlayerRemoving:Connect(function(other: Player)
 		statuses[other.UserId] = nil
+		local conn = charConnections[other]
+		if conn then
+			conn:Disconnect()
+			charConnections[other] = nil
+		end
+		if connection then
+			refreshTarget()
+		end
 	end)
 end
 

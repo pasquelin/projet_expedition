@@ -83,9 +83,8 @@ vies 3.
 ~10 studs → on arrivait en chute) et devenu la couture UNIQUE du camp (`SpawnCamp` supprimé) ; arrivée toujours
 **tournée vers le centre de la carte** ; `ExtractionChest` (coffre visible, 20 studs) posé au sol à 226–341 studs
 du camp, sur un sol marchable, dégagé et **entouré de géométrie** (filtre anti-mer : la première passe avait posé
-des zones invisibles en pleine eau) ; `Portal`→Hub à 16 studs du camp. Reste PAR CARTE : `DepositPad`, le
-contenu (butin/orbes), les attributs `Chrono`/`Vies`, et le calibrage À LA MAIN des emplacements — ils sont
-placés par MESURE, pas par intention de level design.
+des zones invisibles en pleine eau), puis REPLACÉS À LA MAIN par le propriétaire ; `Portal`→Hub à 16 studs du
+camp. Reste PAR CARTE : le contenu (butin/orbes) et les attributs `Chrono`/`Vies`.
 
 ---
 

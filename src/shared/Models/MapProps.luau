@@ -43,7 +43,7 @@ function MapProps.applyOrb(part: BasePart, kind: string)
 	CollectionService:AddTag(part, "ResourceOrb")
 end
 
--- Zone de dépôt (R-GD-85) = le `Ground` du COFFRE (Config.Expedition.EXIT_SEAM) : le tag est lu par
+-- Zone de dépôt (R-GD-85) = le `Ground` du COFFRE (Config.Expedition.CHEST_SEAM) : le tag est lu par
 -- DepositService (GetTagged). Y entrer en portant un objet le sécurise, autant de fois qu'on veut.
 function MapProps.applyDepositPad(part: BasePart)
 	CollectionService:AddTag(part, "DepositVolume")

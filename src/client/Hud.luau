@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local MatchIssue = require(ReplicatedStorage.Shared.Declarations.MatchIssue)
+local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Loc = require(script.Parent.Loc)
 local Theme = require(script.Parent.Theme)
@@ -421,7 +422,7 @@ function Hud.init()
 		refreshHudVisible()
 		-- ⛔ ne balaie le récap QUE si une NOUVELLE partie démarre : au retour au Hub (LOBBY) il reste
 		-- affiché, c'est là que le joueur le lit (§1.4 amendé : tout le monde rentre avec le récap).
-		if p.phase == "PREPARATION" or p.phase == "EXPEDITION" then
+		if p.phase == GamePhase.PREPARATION or p.phase == GamePhase.EXPEDITION then
 			local old = gui:FindFirstChild("EndScreen")
 			if old then
 				old:Destroy()

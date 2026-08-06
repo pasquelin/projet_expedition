@@ -25,9 +25,9 @@ local function applySeam(root: Instance)
 		elseif string.sub(name, 1, 4) == "Orb_" then
 			MapProps.applyOrb(inst, string.sub(name, 5))
 		elseif
-			name == "Ground"
+			name == Config.Maps.GROUND
 			and inst.Parent
-			and inst.Parent.Name == Config.Expedition.EXIT_SEAM
+			and inst.Parent.Name == Config.Expedition.CHEST_SEAM
 		then
 			-- Le COFFRE est la zone de dépôt : on le remplit en y apportant du butin (CORE §3 amendé —
 			-- il n'y a plus de pad séparé au camp, le coffre est le seul point de collecte).
@@ -44,7 +44,7 @@ end
 -- la couture par nom SUR PLACE (pas de clone : la carte reste où l'auteur l'a posée) et renvoie le Model.
 -- Une seule source d'activation pour toute carte (⛔ zéro duplication).
 function MapLoader.activate(mapName: string): Model
-	local maps = Workspace:WaitForChild("Maps")
+	local maps = Workspace:WaitForChild(Config.Maps.FOLDER)
 	local map = maps:WaitForChild(mapName) :: Model
 	applySeam(map)
 	return map

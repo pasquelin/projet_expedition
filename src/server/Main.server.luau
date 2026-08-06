@@ -46,7 +46,7 @@ Players.CharacterAutoLoads = false
 
 -- 2. Coudre TOUTES les cartes présentes dans Workspace.Maps : la couture (tags/attributs/prompts) est
 -- posée par nom, donc le gameplay de chaque carte marche quand on y est (butin, dépôt, orbes, ascenseur…).
-local maps = Workspace:WaitForChild("Maps")
+local maps = Workspace:WaitForChild(Config.Maps.FOLDER)
 for _, map in ipairs(maps:GetChildren()) do
 	pcall(function()
 		MapLoader.activate(map.Name)

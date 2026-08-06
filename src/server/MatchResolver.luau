@@ -27,9 +27,10 @@ local function resolveGame(g: Games.Game)
 		if g.exited[player] then
 			exitedAlive += 1
 		else
-			local status = PlayerStateService.getStatus(player)
-			if status == "ALIVE" or status == "DOWNED" then
-				inMap += 1 -- encore dedans : la partie continue (et le chrono peut le condamner)
+			-- « encore dans la carte » = joueur ACTIF : MatchEndCore.isResolved est la source unique de
+			-- cette partition (⛔ ne jamais retester ALIVE/DOWNED à la main).
+			if not MatchEndCore.isResolved(PlayerStateService.getStatus(player)) then
+				inMap += 1 -- la partie continue (et le chrono peut le condamner)
 			end
 		end
 	end

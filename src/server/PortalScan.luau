@@ -5,18 +5,21 @@
 -- Pour chaque portail VALIDE sous `container`, appelle `onPortal(ground, dest, model)` ; renvoie le nombre
 -- câblé. Chaque appelant ne garde que SON comportement (Hub : effet+entrée sas ; prép : sortie/retour).
 -- Require instance.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
+
 local PortalScan = {}
 
 PortalScan.PORTAL_NAME = "Portal" -- nom du Model (prefab Assets.Models.Portal)
 PortalScan.DEST_ATTR = "Destination" -- attribut « où ça emmène » posé sur le Model
-PortalScan.GROUND_NAME = "Ground" -- enfant DÉCLENCHEUR d'un Model de couture
-
--- L'enfant `Ground` (BasePart) d'un Model de couture, sinon nil. SOURCE UNIQUE de ce contrat, partagée par
--- le portail (arche) ET le coffre d'extraction (Config.Expedition.EXIT_SEAM) : le VISUEL est libre, c'est
--- `Ground` qui porte la zone. Changer le modèle 3D ne touche donc aucune logique.
+-- L'enfant `Ground` (BasePart) d'un Model de couture, sinon nil. Le NOM vit dans Config.Maps.GROUND (zone
+-- partagée) : `MapLoader` (shared) le lit aussi, un module serveur ne peut pas lui servir de source.
+-- Le VISUEL est libre (arche, coffre…), c'est `Ground` qui porte la zone : changer le modèle 3D ne touche
+-- aucune logique.
 function PortalScan.groundOf(model: Instance): BasePart?
-	local ground = model:FindFirstChild(PortalScan.GROUND_NAME)
-	return if ground and ground:IsA("BasePart") then ground :: BasePart else nil
+	local ground = model:FindFirstChild(Config.Maps.GROUND)
+	return if ground and ground:IsA("BasePart") then ground else nil
 end
 
 function PortalScan.each(container: Instance, onPortal: (BasePart, string, Instance) -> ()): number

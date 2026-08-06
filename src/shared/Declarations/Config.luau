@@ -8,6 +8,12 @@ local Role = require("@Shared/Declarations/Role")
 
 local Config = {}
 
+-- Cartes : SOURCE UNIQUE des noms d'arbre partagés par tous les lecteurs (⛔ zéro littéral dispersé).
+Config.Maps = {
+	FOLDER = "Maps", -- Workspace.<FOLDER> : le dossier où vivent toutes les cartes
+	GROUND = "Ground", -- enfant DÉCLENCHEUR d'un Model de couture (portail, coffre) : c'est lui la zone
+}
+
 -- Hub (hall central, CORE §1.3) : SOURCE UNIQUE du nom de la carte — lu par les portails (HubPortals) et
 -- par la SORTIE (ExitService : un portail `Destination = MAP` posé dans une carte de match = « je m'en vais »).
 Config.Hub = {
@@ -30,10 +36,11 @@ Config.Expedition = {
 	CAMP_SEAM = "SpawnPoint", -- couture du CAMP (part invisible, POSÉE AU SOL) : arrivée par portail,
 	-- arrivée en expédition, respawn, cible de la boussole, cadrage du spectateur. UN SEUL objet par carte
 	-- (⛔ pas de doublon `SpawnCamp` : le point d'arrivée du pack EST le camp).
-	EXIT_SEAM = "ExtractionChest", -- couture de la SORTIE (CORE §1.4/§3) : Model posé dans la carte (visuel =
-	-- coffre, prefab Assets.Models.ExtractionChest) + enfant `Ground` = la zone où l'équipe vivante se regroupe.
-	-- Même contrat qu'un `Portal` : un Model, un `Ground`.
-	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de résolution de fin (présence au portail + chrono)
+	CHEST_SEAM = "ExtractionChest", -- couture du COFFRE (CORE §5) : Model posé dans la carte (visuel = coffre,
+	-- prefab Assets.Models.ExtractionChest) + enfant `Ground` = la zone de DÉPÔT (y entrer en portant un objet
+	-- le sécurise). ⛔ ce n'est PAS la sortie : la sortie est le `Portal` vers Config.Hub.MAP.
+	PORTAL_COOLDOWN = 2, -- s : anti-rebond d'un portail (arrivée / re-contact) — Hub, prépa, sortie
+	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de fin (le chrono tombe tout seul, aucun event ne le dit)
 	SCORE_SECONDS = 8, -- s : durée d'affichage de l'écran de fin avant le retour au Hub
 }
 

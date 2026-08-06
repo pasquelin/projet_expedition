@@ -20,7 +20,6 @@ local HubGateway = require(script.Parent.HubGateway)
 
 local HubPortals = {}
 
-local RETRIGGER_COOLDOWN = 2 -- s : évite un re-déclenchement immédiat (arrivée / rebond)
 local EFFECT_LEAD = 0.35 -- s : laisse l'effet démarrer avant l'entrée dans le sas
 
 -- Couleur d'effet par défaut d'une carte (depuis MapCatalog), sinon blanc.
@@ -52,7 +51,7 @@ end
 
 -- Marcher sur le Ground → (cooldown, StepTrigger) effet + ENTRÉE DANS LE SAS vers `dest` (PrepFlow).
 local function wireTouch(ground: BasePart, dest: string, color: Color3)
-	StepTrigger.on(ground, RETRIGGER_COOLDOWN, function(player: Player)
+	StepTrigger.on(ground, Config.Expedition.PORTAL_COOLDOWN, function(player: Player)
 		playEffect(ground, color)
 		task.wait(EFFECT_LEAD)
 		-- Brique 3 : la porte d'entrée décide (solo/référent/rejoindre/popup). En LOCAL, revient à PrepFlow.enter.
@@ -62,7 +61,7 @@ end
 
 -- Câble tout Model du Hub portant l'attribut `Portal`. À appeler après le montage de Workspace.Maps.
 function HubPortals.setup()
-	local maps = Workspace:WaitForChild("Maps")
+	local maps = Workspace:WaitForChild(Config.Maps.FOLDER)
 	local hub = maps:FindFirstChild(Config.Hub.MAP)
 	if not hub then
 		warn("[HubPortals] Carte '" .. Config.Hub.MAP .. "' introuvable dans Workspace.Maps.")
