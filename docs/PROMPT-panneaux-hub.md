@@ -1,138 +1,163 @@
-# Prompt de session — LES PANNEAUX DE SCORE DU HUB
+# Prompt de session — LES PANNEAUX DU HUB : 10 tableaux, 10 scores
 
-> À lire avec `CLAUDE.md`, `docs/EXPEDITION_CORE.md` (§10, §9), `docs/ETAT-ET-SUITE.md` et
-> `docs/PROMPT-scores.md` (dont cette session est la **façade visible**).
-> Tout ce qui suit a été **mesuré dans la place** (`Workspace.Maps.Hub.Boards`), pas supposé.
-
----
-
-## 1. Ce qui existe déjà dans le Hub (inventaire exact)
-
-`Workspace.Maps.Hub.Boards` contient **10 panneaux** du kit acheté. Chacun suit le même schéma :
-un `Text` (Part) portant un **`BillboardGui`** = le titre flottant, et un **`GUIHolder`** = la surface
-d'affichage. Les noms viennent du jeu d'origine du kit (un clicker à pets) : **ils ne veulent rien dire
-pour Expedition**.
-
-| Panneau | Surface | Ce qu'il sait déjà faire | Titre actuel |
-|---|---|---|---|
-| **`TotalClicks`** | `SurfaceGui` Front (50 px/stud) avec **4 `ScrollingFrame` : `Daily` / `Weekly` / `Monthly` / `AllTime`** | un **classement à 4 périodes**, déjà découpé | « Total Taps » |
-| **`LiveLB`** | `SurfaceGui` **Back** : `ScrollingFrame` + un **`Template`** (avatar `rbxthumb`, pseudo, texte d'action, image d'objet, rareté, heure) | un **fil d'actualité en direct**, ligne par ligne | « LIVE HATCHING BOARD » |
-| `GlobalLuckBoost` | `SurfaceGui` Front + `Holder` (Frame) | une **valeur globale** mise en avant | — |
-| `GlobalTapBoost` | idem | idem | — |
-| `PetPower`, `RobuxSpent`, `SecretHatched`, `TotalRebirths`, `TotalGems`, `TimePlayed` | `GUIHolder` **sans SurfaceGui** | rien : la surface est à créer | « Total Gems », « Time Played »… |
-
-Autrement dit : **le classement multi-périodes et le fil en direct sont déjà bâtis** (structure + gabarit
-de ligne). Six panneaux n'ont qu'un socle et un titre.
-
-Aucun code ne lit `Boards` aujourd'hui — `grep` : zéro occurrence dans `src/`.
+> À lire avec `CLAUDE.md`, `docs/EXPEDITION_CORE.md` (§10, §9, §6.2), `docs/ETAT-ET-SUITE.md` et
+> `docs/PROMPT-scores.md` (le moteur ; ceci en est la vitrine).
+> L'inventaire ci-dessous a été **mesuré dans la place**, pas supposé.
 
 ---
 
-## 2. Ce que le CORE demande (§10)
+## 1. Ce qui existe (inventaire exact + géographie)
 
-- Le score est **calculé exclusivement côté serveur**.
-- Il s'affiche sur l'écran de fin **et dans la ZONE DE SCORE du Hub** (roadmap PARTIE IV, non cochée).
-- Données à tracker, **arrêtées** : meilleur butin, meilleur temps, parties jouées, rôle le plus joué,
-  nombre de morts — **agrégées par jour et par semaine**.
-- **Classement global compétitif** : le meilleur du jour et de la semaine gagnent une récompense
-  **cosmétique / honorifique**. La **formule exacte reste à définir** (le CORE l'assume).
-- Garde-fou : « un joueur DOIT pouvoir expliquer pourquoi une course a mieux valu qu'une autre ».
+`Workspace.Maps.Hub.Boards` contient **10 panneaux du kit acheté**, groupés en trois zones. Chacun a un
+`Text` (Part + `BillboardGui`) = le titre flottant, et une surface d'affichage. Les noms et titres
+viennent du clicker à pets d'origine : **ils ne veulent rien dire pour Expedition**.
 
----
+| Zone | Panneau | Position | Surface | Titre actuel |
+|---|---|---|---|---|
+| **Ouest, isolé** | `LiveLB` | (-632, -500) | `SurfaceGui` **Back** : `ScrollingFrame` + un **`Template`** complet (avatar `rbxthumb`, pseudo, texte d'action, image d'objet, rareté, heure) | « LIVE HATCHING BOARD » |
+| **Centre-ouest, les 2 grands** | `GlobalTapBoost` | (-506, -488) | `SurfaceGui` Front + `Holder` (Frame) — **37 studs de haut** | aucun |
+| | `GlobalLuckBoost` | (-552, -472) | idem — 29 studs | aucun |
+| **Est, grappe « records »** | `TotalClicks` | (-472, -234) | `SurfaceGui` Front (50 px/stud) avec **4 `ScrollingFrame` : `Daily` / `Weekly` / `Monthly` / `AllTime`** | « Total Taps » |
+| | `TotalRebirths` | (-450, -237) | `GUIHolder` **sans SurfaceGui** | « Total Rebirths » |
+| | `TimePlayed` | (-429, -228) | idem | « Time Played » |
+| | `PetPower` | (-412, -208) | idem | « Pet Power » |
+| **Est, grappe voisine** | `SecretHatched` | (-500, -190) | idem | « Total Secrets Hatched » |
+| | `RobuxSpent` | (-493, -169) | idem | « Total Robux Spent » |
+| | `TotalGems` | (-476, -155) | idem | « Total Gems » |
 
-## 3. Le blocage à connaître AVANT de commencer
-
-**Il n'y a aucune persistance dans le dépôt** (`grep DataStore` sur `src/` : 0 résultat). Conséquence
-directe sur ce qu'on peut afficher :
-
-| Panneau | Marche SANS persistance ? |
-|---|---|
-| `LiveLB` (fil des extractions) | ✅ oui — événements du serveur courant, en mémoire |
-| Valeurs globales (`GlobalTapBoost`…) | ✅ oui si c'est « du serveur courant » ; ❌ si c'est « de tous les temps » |
-| Classement `Daily` / `Weekly` / `AllTime` | ❌ **non** — exige `OrderedDataStore` |
-
-→ **Deux stratégies possibles**, à trancher avec le propriétaire :
-**(A)** faire d'abord ce qui vit sans persistance (fil en direct + panneaux du serveur courant), pour voir
-le Hub s'animer tout de suite ; **(B)** faire la persistance d'abord (`docs/PROMPT-scores.md` étape B),
-puis brancher les panneaux dessus. **(A) est recommandé** : c'est immédiatement visible, ça valide les
-gabarits du kit, et ça ne jette rien — les mêmes vues se rebrancheront sur les vraies données.
+Deux panneaux sont **déjà bâtis** pour ce qu'on veut : `TotalClicks` (classement à 4 périodes) et
+`LiveLB` (fil d'actualité avec gabarit de ligne). Six n'ont qu'un socle. Aucun code ne lit `Boards`
+aujourd'hui (`grep` : 0 occurrence dans `src/`).
 
 ---
 
-## 4. À trancher avec le propriétaire
+## 2. La proposition : 10 panneaux, 10 scores
 
-1. **Quel panneau montre quoi ?** Proposition, alignée sur les données arrêtées du CORE §10 :
-   `TotalClicks` (4 périodes) → **classement du meilleur butin extrait** · `LiveLB` → **fil des
-   extractions** (« @Joueur a extrait 12 400 · il y a 2 min ») · `TotalGems` → butin total extrait ·
-   `TimePlayed` → meilleur temps d'expédition · `TotalRebirths` → parties jouées · `SecretHatched` →
-   reliques rapportées (§6.2) · `PetPower` / `RobuxSpent` / `GlobalLuckBoost` / `GlobalTapBoost` → à
-   attribuer ou à **masquer** tant qu'ils n'ont pas de sens.
-2. **Renommer les panneaux, ou table de correspondance ?**
-   **(A)** les renommer en Studio selon la convention du dépôt (`Board_<Stat>`, comme `Loot_<id>`,
-   `Orb_<KIND>`, `Portal_<Map>`) : cohérent avec le catalogue, mais c'est **ton travail à la souris** sur
-   10 modèles. **(B)** garder les noms du kit et déclarer la correspondance dans un fichier de données.
-   ⚠️ (B) laisse des noms mensongers dans l'Explorer pour toujours ; **(A) est recommandé**.
-3. **Un panneau « MOI »** (mon total, mon Level, mon meilleur run) en plus des panneaux globaux ? Le CORE
-   parle de la « zone de score » sans trancher. Un `SurfaceGui` par joueur n'est pas possible sur une
-   surface partagée : il faudrait un panneau personnel (affichage local) ou un écran 2D à l'approche.
-4. **Les titres sont en anglais et en dur** (« Total Taps », « LIVE HATCHING BOARD »). Le projet a une
-   localisation (`Loc`, `Languages/fr|en`) : tous les libellés doivent passer par des **clés**, pas du
-   texte. Confirmer les intitulés français.
-5. **Fréquence de rafraîchissement** : le fil en direct est événementiel (à chaque extraction) ; les
-   classements, eux, n'ont pas besoin de plus d'un rafraîchissement par minute. À confirmer, ça décide de
-   la charge réseau.
+L'idée directrice vient du CORE §1.2 : la tension du jeu, c'est **« on pousse ou on sort ? »**. Les
+tableaux les plus intéressants sont ceux qui **dramatisent ce choix** — pas ceux qui empilent des
+compteurs. Et la géographie du Hub tombe bien : on traverse **la communauté**, puis **les records**,
+puis **soi-même**.
 
----
+### A. Le fil — `LiveLB` → **« EXTRACTIONS EN DIRECT »**
+Une ligne à chaque fin de partie, sur le serveur : avatar + pseudo + résultat + heure.
+- succès : « **@Joueur** a extrait **12 400** » ;
+- échec : « **@Joueur** n'est **jamais ressorti** » (ligne rouge).
+Afficher **aussi les échecs** est ce qui rend le tableau vivant : on lit la difficulté du jeu en passant.
+Le gabarit `Template` a déjà tout (avatar, pseudo, texte, rareté = à recycler en couleur de résultat, heure).
 
-## 5. Plan proposé (TDD, ⛔ zéro duplication, kit obligatoire)
+### B. Les deux grands panneaux — la communauté
+- `GlobalTapBoost` (le plus haut) → **« BUTIN EXTRAIT PAR LA COMMUNAUTÉ »** : un compteur cumulé qui
+  monte à chaque extraction. C'est le chiffre « on construit quelque chose ensemble ».
+- `GlobalLuckBoost` → **« TAUX D'EXTRACTION »** : le pourcentage d'expéditions qui reviennent, avec le
+  compte des échecs en sous-titre. C'est le chiffre « ce jeu est dur », et il bouge tous les jours.
 
-**A. Couture + déclaration**
-- Une déclaration unique (`src/shared/Declarations/Boards.luau`, zone PURE) : pour chaque panneau, sa
-  **clé de stat**, son **type d'affichage** (`FEED` / `RANKING` / `VALUE`) et sa **clé de libellé** (`Loc`).
-- Le loader de carte pose la couture par nom, comme pour tout le reste (`MapLoader` → `MapProps`) :
-  ⛔ ne pas inventer un second mécanisme de reconnaissance.
-- **Ajouter la ligne au catalogue du `README.md`** — règle explicite de `CLAUDE.md`, et c'est la doc que
-  le propriétaire suit pour éditer le Hub.
+### C. La grappe « RECORDS » (est)
+- `TotalClicks` (4 périodes) → **« MEILLEURES EXTRACTIONS »** : le top des plus gros butins extraits,
+  onglets **Jour / Semaine / Mois / Tous temps**. C'est le classement compétitif du CORE §10.
+- `TimePlayed` → **« SORTIE AU BUZZER »** : l'extraction réussie avec le **moins de secondes restantes**
+  au chrono. Célèbre exactement le joueur qui a poussé trop loin et s'en est sorti.
+- `TotalRebirths` → **« EXPÉDITIONS MENÉES »** : le nombre de parties terminées, toutes issues confondues.
+- `PetPower` → **« ÉQUIPE DU JOUR »** : les avatars de l'équipe qui a extrait le plus gros butin
+  aujourd'hui. Le jeu est coopératif — un tableau doit récompenser une **équipe**, pas un solo.
 
-**B. Source de vérité serveur**
-- Un service unique (`BoardService`) qui **agrège** et **diffuse** ; le calcul de ce qui vaut quoi reste
-  dans un **cœur pur** testable, jamais dans le service.
-- Le fil : `ScoreService` émet déjà un récap en fin de partie — **s'y abonner** plutôt que de recompter.
-- Autorité serveur totale : les panneaux sont **en lecture seule**, le client ne calcule rien.
-
-**C. Rendu**
-- Réutiliser les gabarits DÉJÀ dans le kit : le `Template` de `LiveLB` (avatar + pseudo + texte + heure)
-  et les 4 `ScrollingFrame` de `TotalClicks`. ⛔ ne pas redessiner ce qui existe.
-- Pour les 6 panneaux sans surface : créer le `SurfaceGui` via `Theme`/`UiTemplate` (seul repli autorisé),
-  avec la même typographie que le kit (`FredokaOne`, contour noir).
-- `rbxthumb://type=AvatarBust&id=<userId>` est déjà utilisé par le gabarit : c'est la bonne façon
-  d'afficher un avatar, sans appel HTTP.
-
-**D. Vérification**
-`multiplayer_playtest` 2 clients : finir une partie, voir la ligne apparaître dans le fil et les
-compteurs bouger. Puis `stylua` + `lune run tools/ci` verte.
+### D. La grappe « TOI » (est, voisine) — panneaux **personnels**
+Techniquement : une `SurfaceGui` parentée au **`PlayerGui`** avec `Adornee` = la surface du panneau n'est
+vue que par **son** joueur. Chacun lit donc ses propres chiffres sur le même mur.
+- `TotalGems` → **« TON BUTIN TOTAL »** (cumul de tout ce que tu as extrait).
+- `RobuxSpent` → **« TON MEILLEUR RUN »** (butin + carte + date).
+- `SecretHatched` → **« TES RELIQUES »** (CORE §6.2/§9 — la vitrine du musée, le « pilier » de la méta).
 
 ---
 
-## 6. Pièges de ce dépôt (coûteux si oubliés)
+## 3. Ce que chaque panneau exige comme données
 
-- **Les cartes ne sont plus live-syncées.** Le Hub vit dans `map.rbxl`. Une modification côté fichier
-  n'apparaît **pas** dans la place : la pousser via le MCP (`import_rbxm`) ou rouvrir la place. Dans
-  l'autre sens **`Ctrl+S` suffit** (`save-maps --watch` réécrit `assets/maps/Hub.rbxm` tout seul).
+⚠️ **Il n'y a aucune persistance dans le dépôt** (`grep DataStore` sur `src/` : 0 résultat).
+
+| Panneau | Source | Marche AUJOURD'HUI ? |
+|---|---|---|
+| `LiveLB` (fil) | événements de fin de partie du serveur courant | ✅ oui, rien d'autre à faire |
+| `GlobalLuckBoost` (taux) | compteur en mémoire du serveur | ✅ oui (« depuis l'ouverture du serveur ») |
+| `TotalRebirths` (parties) | idem | ✅ oui |
+| `TimePlayed` (buzzer) | idem | ✅ oui |
+| `GlobalTapBoost` (cumul communauté) | `DataStore` incrémental | ❌ |
+| `TotalClicks` (classement 4 périodes) | `OrderedDataStore` × 4 | ❌ |
+| `PetPower` (équipe du jour) | `DataStore` du jour | ❌ |
+| `TotalGems`, `RobuxSpent`, `SecretHatched` (personnels) | profil joueur persistant | ❌ |
+
+→ **4 panneaux sur 10 fonctionnent immédiatement.** Les 6 autres attendent `docs/PROMPT-scores.md`
+étape B (persistance).
+**Recommandation : faire la phase 1 (les 4) d'abord** — le Hub s'anime tout de suite, les gabarits du kit
+sont validés en vrai, et rien n'est jeté : les mêmes vues se rebranchent ensuite sur les vraies données.
+En attendant, les 6 autres affichent **« — »** avec un sous-titre honnête (« bientôt »), ⛔ jamais des
+chiffres factices.
+
+---
+
+## 4. Les titres : à changer par le CODE, pas à la main
+
+Les titres actuels sont du texte anglais figé dans l'asset. Le projet a une localisation (`Loc`,
+`Languages/fr|en`) : chaque panneau doit recevoir son titre depuis une **clé**, posée au chargement.
+Conséquence pratique : **tu n'as rien à retaper dans Studio**, et le Hub se traduit tout seul.
+Le `TextLabel` du `BillboardGui` existe déjà dans chaque panneau — on écrit dedans, on n'en crée pas.
+
+---
+
+## 5. À trancher avec le propriétaire
+
+1. **La répartition ci-dessus te convient-elle ?** Notamment : les 3 panneaux personnels (grappe est) et
+   « ÉQUIPE DU JOUR » sur `PetPower`.
+2. **Renommer les modèles ?** `Board_Feed`, `Board_BestRuns`, `Board_MyLoot`… serait cohérent avec la
+   convention du dépôt (`Loot_<id>`, `Orb_<KIND>`, `Portal_<Map>`) et rendrait l'Explorer lisible. Mais
+   c'est **10 renommages à la souris**, côté propriétaire. À défaut : une table de correspondance en
+   données, avec des noms de kit qui resteront mensongers pour toujours. **Renommer est recommandé.**
+3. **Le fil montre-t-il les échecs ?** Je le recommande (c'est ce qui donne du relief), mais ça expose
+   publiquement les défaites.
+4. **Périmètre du « taux d'extraction »** : depuis l'ouverture du serveur (simple, ✅ tout de suite) ou
+   global tous serveurs (exige la persistance) ?
+
+---
+
+## 6. Plan proposé (TDD, ⛔ zéro duplication, kit obligatoire)
+
+**Phase 1 — la couture et les 4 panneaux qui marchent déjà**
+- `src/shared/Declarations/Boards.luau` (zone PURE) : pour chaque panneau, sa **clé de stat**, son **type
+  d'affichage** (`FEED` / `RANKING` / `VALUE` / `TEAM` / `PERSONAL`), sa **clé de titre** (`Loc`), son
+  **format** (nombre, pourcentage, durée).
+- La couture se pose par nom **via `MapLoader`/`MapProps`**, comme tout le reste — ⛔ ne pas inventer un
+  second mécanisme de reconnaissance. **Ajouter la ligne au catalogue du `README.md`** (règle `CLAUDE.md`).
+- `BoardService` (serveur, autorité) : s'abonne à la fin de partie — `ScoreService` **émet déjà** le récap,
+  s'y brancher plutôt que recompter — agrège en mémoire, diffuse aux clients du Hub.
+- Les règles d'agrégation (taux, record, buzzer) vont dans un **cœur pur testé**, pas dans le service.
+- Rendu : remplir le `Template` de `LiveLB` et les `ScrollingFrame` de `TotalClicks` **tels quels** ;
+  pour les surfaces manquantes, `Theme`/`UiTemplate` uniquement (typo `FredokaOne` + contour, comme le kit).
+
+**Phase 2 — les 6 panneaux persistants**, une fois `PROMPT-scores.md` étape B faite.
+
+**Vérification** : `multiplayer_playtest` 2 clients → finir une partie → la ligne apparaît dans le fil, le
+taux et les compteurs bougent. Puis `stylua` + `lune run tools/ci` verte.
+
+---
+
+## 7. Pièges de ce dépôt (coûteux si oubliés)
+
+- **Le Hub n'est plus live-syncé** : il vit dans `map.rbxl`. Une modif côté fichier n'apparaît **pas**
+  dans la place (la pousser via le MCP `import_rbxm`, ou rouvrir la place) ; dans l'autre sens **`Ctrl+S`
+  suffit**, `save-maps --watch` réécrit `assets/maps/Hub.rbxm` tout seul.
 - **Un agent ne peut pas faire `Ctrl+S`** : toute édition faite dans Studio est perdue au rechargement
   tant que le propriétaire n'a pas sauvegardé.
 - **Rojo se déconnecte à chaque `Play`** : reconnecter avant de conclure quoi que ce soit d'un test.
-- **⛔ GUI custom interdite** : tout composant doit venir du kit (`ReplicatedStorage.Assets.UI.ItemShopUI`)
-  via `Theme`/`UiTemplate`. Ici, une grande partie du travail visuel est **déjà faite dans les panneaux** :
-  le réflexe doit être de remplir les gabarits, pas d'en créer.
+- **⛔ GUI custom interdite** : tout vient du kit via `Theme`/`UiTemplate`. Ici l'essentiel du travail
+  visuel est **déjà fait dans les panneaux** — le réflexe doit être de **remplir les gabarits**.
+- `rbxthumb://type=AvatarBust&id=<userId>` est déjà utilisé par le gabarit de `LiveLB` : c'est la bonne
+  façon d'afficher un avatar, sans appel HTTP.
 - Le Hub porte un **pivot décalé de 43 studs** (antérieur) : ne pas s'appuyer sur `GetPivot()` pour
-  positionner quoi que ce soit dans le Hub, prendre la bounding-box ou les parts elles-mêmes.
+  positionner quoi que ce soit dedans.
 
 ---
 
-## 7. Dépendance à ne pas oublier
+## 8. Dépendance à ne pas oublier
 
-Ce chantier **montre** des données ; il n'en produit pas. Tant que `docs/PROMPT-scores.md` n'est pas fait :
+Ces tableaux **montrent** ; ils ne produisent rien. Tant que `docs/PROMPT-scores.md` n'est pas fait :
 `ScoreCore` reste débranché (le total affiché est le butin brut, sans morts ni bonus), il n'y a ni XP ni
-Level, et rien ne survit à la partie. Les panneaux « jour / semaine / all-time » resteront donc vides ou
-factices jusqu'à la persistance — **c'est acceptable si c'est assumé**, pas si on l'oublie en route.
+Level, et rien ne survit à la partie. **6 panneaux sur 10 resteront donc à « — » — c'est acceptable si
+c'est assumé, pas si on l'oublie en route.**
