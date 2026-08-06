@@ -26,25 +26,26 @@ assets/                VISUEL éditable            src/                  LOGIQUE
 ```bash
 ./tools/dev        # (ou : bash tools/dev)
 ```
-Puis dans Studio : plugin **Rojo → « Connect »**. **Tout apparaît et se met à jour en direct** — le code
-(`ServerScriptService.Server`, `ReplicatedStorage.Shared`, `StarterPlayerScripts.Client`) **et** les
-cartes/UI (`Workspace.Maps`, `ReplicatedStorage.Assets`), livrés depuis `assets/`. **Aucun import manuel.**
+Puis dans Studio : plugin **Rojo → « Connect »**. Le **code** se met à jour en direct
+(`ServerScriptService.Server`, `ReplicatedStorage.Shared`, `StarterPlayerScripts.Client`), ainsi que les
+props/UI/Lighting (`ReplicatedStorage.Assets`). **Aucun import manuel.**
 
 `tools/dev` = `rojo sourcemap --watch` + `darklua process --watch` (conversion auto des `@Shared`) +
-`rojo serve build.project.json`. **Ctrl-C** arrête tout.
+`rojo serve dev.project.json` + `save-maps --watch`. **Ctrl-C** arrête tout.
 
-### 🗺️ Cartes & visuel : « je te livre → ça surgit »
+### 🗺️ Les cartes : elles t'appartiennent, rien ne les écrase
 
-Je génère les cartes/props/UI en **fichiers** dans `assets/` → ils **apparaissent tout seuls** dans ta
-place (le code les lit par nom : `Workspace.Maps.<Nom>`, `Assets.UI.<Écran>`).
+⛔ **`Workspace.Maps` n'est PAS live-syncé** (`dev.project.json` ne le sert pas). C'est volontaire : Rojo
+ne pousse que fichiers → Studio, donc tant qu'il servait les cartes, il **effaçait** toute retouche faite
+dans la place (à la souris ou par un agent via le MCP) au premier re-sync.
 
-Grâce à **`$ignoreUnknownInstances`** (dans `build.project.json`), **tout ce que TU ajoutes** dans la place
-(déco, blocs, un Baseplate supprimé, de nouveaux objets) **PERSISTE** (`Ctrl+S`) et **n'est jamais
-écrasé**. Seules les cartes/écrans **que je livre** se re-synchronisent depuis leurs fichiers.
+Le seul sens qui circule est donc **Studio → fichiers** : tu édites une carte à la souris, tu fais
+**`Ctrl+S`**, et `save-maps --watch` (lancé par `tools/dev`) réécrit **toutes** les `assets/maps/*.rbxm`
+d'un coup — pour git, le build et la publication. Plus besoin de « Save to File » carte par carte.
 
-> Pour **retoucher une carte que j'ai livrée** de façon permanente : soit tu me le dis (je mets le fichier
-> à jour → ça re-surgit), soit **clic droit sur la carte → « Save to File »** pour écraser son `.rbxmx`.
-> Sauvegarde ta place une fois (`Ctrl+S`) et **rouvre celle-là** (pas « New ») pour garder tes ajouts.
+> **Quand JE modifie une carte** (fichier `.rbxm`), elle n'apparaît **pas** toute seule : je la pousse dans
+> ta place via le **MCP Roblox Studio** (import direct), ou tu rouvres la place. `build.project.json`, lui,
+> garde les cartes : c'est l'arbre du **build publiable** (`lune run tools/build`, CI).
 
 ### 📛 Catalogue des objets — la couture (à respecter)
 
@@ -58,10 +59,11 @@ traité comme du **décor** (aucune couture).
 | `Orb_<KIND>` | Consommable ramassé au contact (`R-GD-84`) | `<KIND>` ∈ `SPEED`, `ENDURANCE`. Reçoit le tag `ResourceOrb` + attributs. |
 | `DepositPad` | Zone de dépôt (`R-GD-85`) | Reçoit le tag `DepositVolume` : marcher dessus sécurise l'objet porté. |
 | `ElevatorCar` | Cabine d'ascenseur (`T-03`) | Attributs `LowY` / `HighY` (bornes basse/haute) + un `ElevatorPrompt`. |
-| `SpawnLocation`(s) | **Camp** d'un monde : arrivée en expédition + respawn | `ExpeditionStart` répartit l'équipe (jusqu'à 4) sur les **`SpawnLocation`** de la carte (déjà bien placées). Ajouter des spawns = plus de points d'arrivée. Repli : couture `SpawnCamp` (`BasePart`, **posée sur toutes les cartes de match** — c'est elle qui donne le camp à la boussole et au spectateur), sinon l'arrivée générique. `SpectatorController` cadre le spectateur sur `SpawnCamp`. |
+| `SpawnPoint` | **CAMP** d'un monde — l'objet unique du point d'arrivée (`Config.Expedition.CAMP_SEAM`) | `BasePart` **invisible, POSÉE AU SOL** (le perso apparaît dessus, pas 10 studs au-dessus). Sert à TOUT : arrivée par portail (`PortalService`), arrivée en expédition et respawn au camp (`ExpeditionStart`), marqueur camp de la boussole, cadrage du spectateur. On arrive toujours **tourné vers le centre de la carte** (`PortalService.facing`) — jamais le nez au mur. ⛔ un seul par carte, et **pas de `SpawnCamp`** (fusionné ici). |
+| `SpawnLocation`(s) | Répartition de l'équipe au camp (facultatif) | S'il y en a, `ExpeditionStart` répartit l'équipe (jusqu'à 4) dessus **au lieu** du `SpawnPoint` — ajouter des spawns = plus de points d'arrivée. Tous désactivés au runtime sauf celui du Hub (`Main.server`) : aucun spawn parasite. |
 | attr `Chrono` *(sur la carte)* | Durée de la partie en secondes (config par map, CORE §8) | Attribut posé sur le **Model de la carte** (`Workspace.Maps.<Map>`). Lu par `ExpeditionStart` au départ de l'expédition ; défaut `600` si absent. |
 | `ExitPortal` | **Portail de sortie** d'un monde (extraction d'équipe, CORE §1.4) | `BasePart` (zone), **présent sur toutes les cartes de match**. Quand **tous les vivants** de l'équipe y sont ensemble (aucun blessé), la partie se termine en **succès** (score = dépôt). Lu par `MatchResolver`. Sans lui, l'extraction est impossible sur la carte. |
-| attr `Vies` *(sur la carte)* | Budget de vies par joueur (config par map, CORE §2.2/§8) | Attribut sur le **Model de la carte**. À la mort : respawn au `SpawnCamp` tant qu'il en reste, sinon spectateur. Lu par `ExpeditionStart` ; défaut `3` si absent. |
+| attr `Vies` *(sur la carte)* | Budget de vies par joueur (config par map, CORE §2.2/§8) | Attribut sur le **Model de la carte**. À la mort : respawn au camp (`SpawnPoint`) tant qu'il en reste, sinon spectateur. Lu par `ExpeditionStart` ; défaut `3` si absent. |
 | `Portal_<Map>` | **Bloc portail** du hall (navigation physique) | Reçoit un **prompt « PortalPrompt »** (action **carré** manette / **E** clavier, pression) + un **label flottant** (= le nom de la map). Le presser téléporte vers `Workspace.Maps.<Map>`. Ex. `Portal_Entrainement`, `Portal_Jouer`, `Portal_Score`, `Portal_Launch`. `<Map>` = **nom exact** d'une carte. Lu par `PortalService`. |
 | `Portal` *(Model)* | **Portail à effet** — sens donné par son attribut `Destination` | `Model` nommé `Portal` (prefab `Assets.Models.Portal`) + attribut **`Destination`** (nom exact d'une carte, ou `@CHOISI` en prépa) + enfant **`Ground`** (`BasePart`, le déclencheur : on marche dessus). Attribut optionnel `PortalColor` (Color3). Lecteur unique : `PortalScan`. **Trois consommateurs selon la carte où il est posé** — dans le **Hub** : entrée dans le sas de préparation (`HubPortals`) ; dans **`Preparation`** : `@CHOISI` = « je suis prêt », `Hub` = retour direct (`PrepFlow`) ; dans une **carte de match** : `Destination = "Hub"` = **ABANDON** — le joueur en expédition quitte sa partie et rentre au Hub, seul, sans malus (`AbandonService`, CORE §11). |
 | `Arrivee` | Point d'arrivée d'une carte (facultatif) | Où l'on atterrit en arrivant par un portail. Sinon : le `SpawnLocation` de la carte, sinon son pivot. |

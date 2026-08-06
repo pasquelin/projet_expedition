@@ -160,8 +160,8 @@ function Games.arm(g: Game, opts: ArmOpts)
 		Games.fireToGame(g, "Camp", { cf = g.campCFrame })
 	else
 		warn(
-			"[Camp][serveur] campCFrame NIL à l'armement — la carte n'a ni SpawnLocation ni couture SpawnCamp : "
-				.. "la boussole n'aura pas de camp."
+			"[Camp][serveur] campCFrame NIL à l'armement — la carte n'a ni SpawnLocation ni couture de camp "
+				.. "(SpawnPoint) : la boussole n'aura pas de camp."
 		)
 	end
 	g.exitPortal = opts.exitPortal

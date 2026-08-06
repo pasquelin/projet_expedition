@@ -27,21 +27,25 @@ local function destMap(dest: string): Instance?
 end
 
 -- Points d'apparition au CAMP du monde `dest` : on PRÉFÈRE les SpawnLocation de la carte (déjà bien
--- positionnées à la bonne hauteur par l'auteur), sinon repli sur la couture SpawnCamp. Le perso est posé
--- au SOMMET du pad + demi-hauteur (pieds au sol, pas en l'air). Liste ordonnée -> répartition de l'équipe.
+-- positionnées à la bonne hauteur par l'auteur), sinon repli sur la couture de camp (Config.CAMP_SEAM).
+-- Le perso est posé au SOMMET du pad + demi-hauteur (pieds au sol, pas en l'air) et TOURNÉ VERS LE CENTRE
+-- de la carte (PortalService.facing — jamais le nez au mur). Liste ordonnée -> répartition de l'équipe.
 local function campSpawns(map: Instance?): { CFrame }
 	local out: { CFrame } = {}
-	if map then
-		for _, inst in ipairs(map:GetDescendants()) do
-			if inst:IsA("SpawnLocation") then
-				out[#out + 1] = inst.CFrame + Vector3.new(0, inst.Size.Y / 2 + FEET_TO_HRP, 0)
-			end
+	if not map then
+		return out
+	end
+	for _, inst in ipairs(map:GetDescendants()) do
+		if inst:IsA("SpawnLocation") then
+			local cf = inst.CFrame + Vector3.new(0, inst.Size.Y / 2 + FEET_TO_HRP, 0)
+			out[#out + 1] = PortalService.facing(map, cf)
 		end
 	end
 	if #out == 0 then
-		local camp = map and map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
+		local camp = map:FindFirstChild(Config.Expedition.CAMP_SEAM, true)
 		if camp and camp:IsA("BasePart") then
-			out[1] = CFrame.new(camp.Position + Vector3.new(0, camp.Size.Y / 2 + FEET_TO_HRP, 0))
+			local cf = CFrame.new(camp.Position + Vector3.new(0, camp.Size.Y / 2 + FEET_TO_HRP, 0))
+			out[1] = PortalService.facing(map, cf)
 		end
 	end
 	return out

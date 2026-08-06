@@ -32,7 +32,7 @@ ne sont pas trouvés : ouvrir un nouveau terminal, ou `export PATH="$HOME/.rokit
 | `lune run tools/ci` | **la porte de qualité** : selene (par zone) → stylua --check → tests |
 | `lune run tools/run-tests` | tests seuls (frktest sous Lune) |
 | `lune run src/atelier/cli/harness -- 10000` | harnais validateur (10 000 seeds, 0 violation) |
-| `./tools/dev` | **DÉV LIVE** (le workflow par défaut) : `rojo sourcemap --watch` + `darklua --watch` + `rojo serve build.project.json`. Une place, tout visible (cartes/UI/scripts), mise à jour en direct. Studio → plugin Rojo → **Connect**. Voir `README.md`. |
+| `./tools/dev` | **DÉV LIVE** (le workflow par défaut) : `rojo sourcemap --watch` + `darklua --watch` + `rojo serve dev.project.json` + `save-maps --watch`. Le **code** est live-syncé ; les **cartes NON** (elles vivent dans `map.rbxl` et repartent vers `assets/maps/` au `Ctrl+S`). Studio → plugin Rojo → **Connect**. Voir `README.md`. |
 | `lune run tools/build` | build jouable (pipeline darklua) → `.build/ProjetExpedition.rbxl`. **Seulement pour la CI et la publication** — plus le loop de dev. |
 
 **Un bloc n'est « fini » que si `lune run tools/ci` est vert.** Toujours `stylua src/ tests/ tools/`
@@ -41,10 +41,12 @@ avant la CI (un hook d'éditeur peut reformater — reformater puis relancer si 
 ## Lancer / tester le jeu
 
 **Workflow par défaut = DÉV LIVE** : `./tools/dev` (une fois) puis dans Studio → plugin Rojo → **Connect**
-→ **Play**. Tout est visible et **live-synced** (aucun `lune run tools/build`, aucun fermer/rouvrir). Le
-live-sync sert `.build/processed` (scripts darklua-convertis, requires `@Shared` résolus) + `assets/`
-(cartes/UI/props éditables). Édition asset à la souris → **clic droit → « Save to File »** pour persister
-(Rojo synchronise fichiers → Studio, pas l'inverse). Menu unique **« Entraînement »** / bouton **« Jouer »**
+→ **Play**. Le **code** est live-syncé (aucun `lune run tools/build`, aucun fermer/rouvrir) : le serve
+pousse `.build/processed` (scripts darklua-convertis) + `assets/models|ui|lighting`. ⛔ **Les cartes ne
+sont plus servies** (`dev.project.json` sans `Workspace.Maps`) : Rojo ne synchronise que fichiers → Studio,
+il effaçait donc toute retouche de carte faite dans la place. Les cartes vivent dans `map.rbxl` ; **`Ctrl+S`**
++ `save-maps --watch` les réécrit dans `assets/maps/*.rbxm`. Une carte modifiée côté fichier se pousse dans
+la place via le **MCP Roblox Studio** (import), pas par Rojo. Menu unique **« Entraînement »** / bouton **« Jouer »**
 actif ; caméra **Roblox native** ; **M** rouvre le menu. Contrôles : porter = prompt maintenu, lâcher =
 **G / X manette**, sprint = **Maj / L3**, dépôt = marcher sur le pad jaune.
 > Le build « one-shot » (`lune run tools/build` → `.rbxl`) reste pour la CI et la publication uniquement.

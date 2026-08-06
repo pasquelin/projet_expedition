@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local CompassCore = require(ReplicatedStorage.Shared.Core.CompassCore)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Theme = require(script.Parent.Theme)
+local CampRef = require(script.Parent.CampRef)
 
 local Compass = {}
 
@@ -23,7 +24,6 @@ local player = Players.LocalPlayer
 local band: Frame? = nil
 local markers: { [string]: Frame } = {} -- clé "camp" | tostring(userId) -> marqueur
 local roleColor: { [number]: Color3 } = {} -- userId -> couleur de rôle (coéquipiers)
-local campPos: Vector3? = nil
 local active = false
 
 -- Cap (radians) d'une direction projetée sur le plan XZ. Repère absolu indifférent : seul l'écart compte.
@@ -108,10 +108,11 @@ local function update()
 	end
 	local origin = hrp.Position
 
-	-- Camp (une cible fixe, si connue).
-	if campPos then
+	-- Camp (une cible fixe, si connue) — état partagé, CampRef (⛔ pas de second écouteur du remote).
+	local camp = CampRef.get()
+	if camp then
 		local m = ensureMarker("camp", Config.Icons.CAMP, CAMP_COLOR)
-		placeMarker(m, origin, campPos, cameraYaw)
+		placeMarker(m, origin, camp.Position, cameraYaw)
 	else
 		removeMarker("camp")
 	end
@@ -194,10 +195,6 @@ function Compass.init()
 		cardinalLabels[#cardinalLabels + 1] = lbl
 	end
 
-	-- Position du camp (diffusée à l'armement, CORE §7).
-	Net.event("Camp").OnClientEvent:Connect(function(p: { cf: CFrame })
-		campPos = p.cf.Position
-	end)
 	-- Couleur de rôle des coéquipiers (remote existant) — repli neutre si rôle vide (source unique : roleColor).
 	Net.event("PlayerRole").OnClientEvent:Connect(function(p: { userId: number, role: string })
 		roleColor[p.userId] = UiTemplate.roleColor(p.role)
@@ -209,9 +206,6 @@ function Compass.init()
 		local inExp = player:GetAttribute(Config.Expedition.IN_EXPEDITION_ATTR) == true
 		local show = inExp and currentPhase == "EXPEDITION"
 		Compass.setVisible(show)
-		if not show then
-			campPos = nil
-		end
 	end
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		currentPhase = p.phase

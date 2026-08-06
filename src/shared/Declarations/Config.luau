@@ -27,7 +27,9 @@ Config.Expedition = {
 	CHRONO_ATTR = "Chrono", -- attribut (secondes) posé sur le Model de la carte (config par map)
 	CHRONO_DEFAULT = 600, -- [À CALIBRER] : 10 min si la carte ne porte pas l'attribut
 	IN_EXPEDITION_ATTR = "InExpedition", -- attribut PAR JOUEUR (serveur) : ce joueur est-il DANS l'expédition
-	CAMP_SEAM = "SpawnCamp", -- couture du camp : arrivée en expédition + respawn
+	CAMP_SEAM = "SpawnPoint", -- couture du CAMP (part invisible, POSÉE AU SOL) : arrivée par portail,
+	-- arrivée en expédition, respawn, cible de la boussole, cadrage du spectateur. UN SEUL objet par carte
+	-- (⛔ pas de doublon `SpawnCamp` : le point d'arrivée du pack EST le camp).
 	EXIT_SEAM = "ExitPortal", -- couture du PORTAIL DE SORTIE : zone d'extraction d'équipe (CORE §1.4/§3)
 	RESOLVE_TICK = 0.4, -- s : cadence de la boucle de résolution de fin (présence au portail + chrono)
 	SCORE_SECONDS = 8, -- s : durée d'affichage de l'écran de fin avant le retour au Hub

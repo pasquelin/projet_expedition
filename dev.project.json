@@ -1,0 +1,46 @@
+{
+	"name": "ProjetExpedition",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$ignoreUnknownInstances": true,
+			"Shared": { "$path": ".build/processed/shared" },
+			"Assets": {
+				"$className": "Folder",
+				"$ignoreUnknownInstances": true,
+				"Models": { "$path": "assets/models" },
+				"UI": { "$path": "assets/ui" }
+			}
+		},
+		"ServerScriptService": {
+			"$ignoreUnknownInstances": true,
+			"Server": { "$path": ".build/processed/server" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"$ignoreUnknownInstances": true,
+				"Client": { "$path": ".build/processed/client" }
+			}
+		},
+		"Workspace": {
+			"$properties": {
+				"StreamingEnabled": true
+			},
+			"$ignoreUnknownInstances": true
+		},
+		"Lighting": {
+			"$properties": {
+				"Ambient": [0.2745098, 0.2745098, 0.2745098],
+				"OutdoorAmbient": [0.2745098, 0.2745098, 0.2745098],
+				"Brightness": 3,
+				"FogColor": [0.7529412, 0.7529412, 0.7529412],
+				"FogEnd": 100000
+			},
+			"Atmosphere": { "$path": "assets/lighting/Atmosphere.rbxm" },
+			"Bloom": { "$path": "assets/lighting/Bloom.rbxm" },
+			"ColorCorrection": { "$path": "assets/lighting/ColorCorrection.rbxm" },
+			"DepthOfField": { "$path": "assets/lighting/DepthOfField.rbxm" },
+			"SunRays": { "$path": "assets/lighting/SunRays.rbxm" }
+		}
+	}
+}

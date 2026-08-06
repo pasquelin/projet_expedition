@@ -5,20 +5,24 @@
 #   1. rojo sourcemap --watch  -> maintient sourcemap.json (topologie DataModel) à jour.
 #   2. darklua process --watch -> reconvertit les requires @Shared en requires par instance
 #      (src/{shared,server,client} -> .build/processed/*), automatiquement à chaque changement.
-#   3. rojo serve build.project.json -> LIVE-SYNC (scripts convertis + cartes/UI depuis assets/).
-#   4. lune run tools/save-maps --watch -> SAUVEGARDE AUTO des cartes : surveille map.rbxl (ta place). À
+#   3. rojo serve dev.project.json -> LIVE-SYNC du CODE (scripts convertis) + models/UI/Lighting.
+#      ⛔ PAS les cartes : `Workspace.Maps` n'est PAS servi. Sinon Rojo repousse les fichiers dans Studio
+#      et EFFACE tout ce que tu (ou un agent via le MCP) viens d'éditer sur une carte. Les cartes vont
+#      désormais dans l'autre sens uniquement : Studio -> fichiers, par le point 4.
+#   4. lune run tools/save-maps --watch -> SAUVEGARDE AUTO des cartes (le SEUL sens qui circule) :
+#      surveille map.rbxl (ta place). À
 #      chaque Ctrl+S dans Studio, découpe Workspace.Maps et réécrit TOUTES les assets/maps/*.rbxm d'un coup
 #      (fini le « clic droit -> Save to File » carte par carte). Détails : en-tête de tools/save-maps.luau.
 #
 # UTILISATION :
 #   ./tools/dev            (ou : bash tools/dev)
-#   puis dans Studio : plugin Rojo -> « Connect ». Le code ET les cartes/UI apparaissent EN DIRECT
-#   (aucun import manuel). Plus besoin de « lune run tools/build » ni de fermer/rouvrir un .rbxl.
+#   puis dans Studio : plugin Rojo -> « Connect ». Le CODE apparaît EN DIRECT (aucun import manuel).
+#   Plus besoin de « lune run tools/build » ni de fermer/rouvrir un .rbxl.
 #
-# Je livre les cartes/props/UI en fichiers (assets/) -> ils SURGISSENT dans ta place. Grâce à
-# $ignoreUnknownInstances (build.project.json), tout ce que TU ajoutes (déco, blocs, Baseplate supprimé)
-# PERSISTE (Ctrl+S) et n'est jamais écrasé. Pour retoucher une carte que J'AI livrée : dis-le moi (je mets
-# le fichier à jour) ou « clic droit -> Save to File » sur la carte.
+# LES CARTES vivent dans TA place (map.rbxl) et sont à toi : tu les édites à la souris, Ctrl+S les
+# réécrit dans assets/maps/*.rbxm (point 4) — pour git, le build et la publication. Rien ne les écrase
+# jamais. Quand JE livre une carte modifiée en fichier, elle n'apparaît PAS toute seule : je la pousse
+# dans ta place via le MCP Roblox Studio (import), ou tu rouvres la place.
 #
 # Ctrl-C arrête TOUT (sourcemap, darklua, serve).
 set -euo pipefail
@@ -27,9 +31,9 @@ cd "$(dirname "$0")/.."
 
 SOURCEMAP="sourcemap.json"
 PROJECT="default.project.json"     # topologie canonique (source de la sourcemap)
-SERVE="build.project.json"         # arbre servi : code (.build/processed/*) + cartes/UI (assets/). Les
-                                   # cartes apparaissent toutes seules ; $ignoreUnknownInstances protège
-                                   # tout ce que TU ajoutes (déco, blocs, Baseplate supprimé) — jamais écrasé.
+SERVE="dev.project.json"           # arbre servi : CODE (.build/processed/*) + models/UI/Lighting. ⛔ SANS
+                                   # Workspace.Maps (les cartes appartiennent à la place, cf. en-tête).
+                                   # build.project.json, lui, garde les cartes : c'est le build publiable.
 PROCESSED=".build/processed"
 PLACE="map.rbxl"                   # ta place Studio (Ctrl+S l'écrit) — surveillée par tools/save-maps.
 

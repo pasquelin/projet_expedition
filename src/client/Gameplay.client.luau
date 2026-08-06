@@ -13,6 +13,7 @@ local PrepHud = require(script.Parent.PrepHud)
 local OverheadTags = require(script.Parent.OverheadTags)
 local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
 local Compass = require(script.Parent.Compass)
+local CampRef = require(script.Parent.CampRef)
 local DangerVisual = require(script.Parent.DangerVisual)
 local PartyHud = require(script.Parent.PartyHud)
 local PartyClient = require(script.Parent.PartyClient)
@@ -30,6 +31,7 @@ end
 LoadingScreen.init() -- voile plein écran d'emblée -> évite l'attente « dans le ciel », retiré quand tout est prêt
 
 safe("Inputs", Inputs.init) -- sprint (Maj/L3) + lâcher statue (G/X)
+safe("CampRef", CampRef.init) -- camp de MA game (source unique : boussole + spectateur)
 safe("SpectatorController", SpectatorController.init) -- spectateur minimal
 safe("Popup", Popup.start) -- composant modal réutilisable (kit)
 safe("PartyClient", PartyClient.start) -- logique d'invite UNIQUE (Hub + prépa)
