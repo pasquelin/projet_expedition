@@ -4,8 +4,7 @@
 -- Hub devient un RETOUR AU HUB : marcher sur son `Ground` en EXPÉDITION sort le joueur de sa game et le
 -- renvoie au Hub. Sans malus et SANS nouvelle issue (MatchIssue reste fermé) : le partant est simplement
 -- retiré des comptes, et MatchResolver (Heartbeat) re-tranche tout seul — un DOWNED qui abandonne débloque
--- donc l'EXTRACTION de ses coéquipiers vivants (§1.4). Il EMPORTE SA MISE : ce qu'il avait déposé sort du
--- butin sécurisé de l'équipe (SecuredStore.forfeit — amendement de R-GD-40, décision propriétaire).
+-- donc l'EXTRACTION de ses coéquipiers vivants (§1.4).
 --
 -- ⛔ zéro duplication : la couture portail est lue par PortalScan (lecteur unique), le motif touch+cooldown
 -- vient de StepTrigger, les règles sont dans AbandonCore (pur) et le retour Hub est la séquence unique
@@ -19,7 +18,6 @@ local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local AbandonCore = require(ReplicatedStorage.Shared.Core.AbandonCore)
 local Games = require(script.Parent.Games)
 local MatchReturn = require(script.Parent.MatchReturn)
-local SecuredStore = require(script.Parent.SecuredStore)
 local PortalScan = require(script.Parent.PortalScan)
 local StepTrigger = require(script.Parent.StepTrigger)
 
@@ -40,9 +38,6 @@ local function wirePortal(ground: BasePart, dest: string, mapName: string)
 			return
 		end
 		local g = Games.ofPlayer(player)
-		if g then
-			SecuredStore.forfeit(g, player) -- il emporte sa mise : son dépôt quitte le butin d'équipe
-		end
 		Games.removePlayer(player) -- sort de la game AVANT le retour : ne fausse plus les comptes de fin
 		MatchReturn.returnPlayer(player) -- chemin unique du retour au Hub
 		if g and AbandonCore.shouldClose(#Games.connectedParticipants(g)) then

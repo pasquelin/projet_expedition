@@ -4,10 +4,11 @@
 -- carte SUR PLACE : il route chaque instance nommée vers la couche de couture MapProps (R-RBX-15) — la
 -- LOGIQUE (tags, attributs, prompts) est posée par nom, sans jamais cloner ni déplacer la carte. Les
 -- autres cartes de Workspace.Maps ne sont pas touchées (décors inertes à côté). Conventions de nom :
--- Loot_<id>, Orb_<KIND>, DepositPad, ElevatorCar, Portal_<Map>. Autorité serveur (R-GD-19). La
+-- Loot_<id>, Orb_<KIND>, ElevatorCar, Portal_<Map>, et le `Ground` du coffre. Autorité serveur (R-GD-19). La
 -- géométrie n'est pas la source de vérité (R-EN-09). Runtime : require par instance.
 local Workspace = game:GetService("Workspace")
 
+local Config = require(script.Parent.Parent.Declarations.Config)
 local MapProps = require(script.Parent.MapProps)
 
 local MapLoader = {}
@@ -23,7 +24,13 @@ local function applySeam(root: Instance)
 			MapProps.applyLoot(inst, string.sub(name, 6))
 		elseif string.sub(name, 1, 4) == "Orb_" then
 			MapProps.applyOrb(inst, string.sub(name, 5))
-		elseif name == "DepositPad" then
+		elseif
+			name == "Ground"
+			and inst.Parent
+			and inst.Parent.Name == Config.Expedition.EXIT_SEAM
+		then
+			-- Le COFFRE est la zone de dépôt : on le remplit en y apportant du butin (CORE §3 amendé —
+			-- il n'y a plus de pad séparé au camp, le coffre est le seul point de collecte).
 			MapProps.applyDepositPad(inst)
 		elseif name == "ElevatorCar" then
 			MapProps.applyElevator(inst)

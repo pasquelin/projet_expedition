@@ -28,7 +28,7 @@ function DepositService.secure(player: Player): boolean
 	if part then
 		part:Destroy()
 	end
-	SecuredStore.add(g, player, value)
+	SecuredStore.add(g, value)
 	Notify.to(player, "notice_secured", { value = value })
 	return true
 end
