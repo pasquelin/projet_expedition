@@ -9,11 +9,11 @@ local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
-local DangerCore = require(ReplicatedStorage.Shared.Core.DangerCore)
 local MatchIssue = require(ReplicatedStorage.Shared.Declarations.MatchIssue)
 local UiTemplate = require(script.Parent.UiTemplate)
 local Loc = require(script.Parent.Loc)
 local Theme = require(script.Parent.Theme)
+local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
 
 local Hud = {}
 
@@ -67,7 +67,7 @@ local function buildStatBar(
 	local badge = UiTemplate.badge(unit, iconId, col)
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.fromScale(0, 0.5)
-	badge.Size = UDim2.fromScale(0.57, 0.57) -- ⛔ MÊME fraction que les puces -> les 6 ronds ont la MÊME taille
+	badge.Size = UDim2.fromScale(0.72, 0.72) -- un peu plus gros : le rond COIFFE le début de la barre (pas de trou)
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -267,7 +267,7 @@ function Hud.init()
 	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0, 14)
+	chipsList.Padding = UDim.new(0, 8)
 	chipsList.Parent = chips
 	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
@@ -308,7 +308,7 @@ function Hud.init()
 		values.Secured.Text = tostring(p.total)
 	end)
 	Net.event("Danger").OnClientEvent:Connect(function(p: { level: number })
-		values.Danger.Text = p.level .. "/" .. DangerCore.MAX_LEVEL
+		values.Danger.Text = tostring(p.level) -- juste la valeur (même format que Kits/Sécurisé)
 	end)
 	Net.event("Kits").OnClientEvent:Connect(function(p: { count: number })
 		values.Kits.Text = tostring(p.count)
@@ -332,10 +332,17 @@ function Hud.init()
 	-- Visible seulement si JE suis participant (attribut serveur InExpedition) ET phase EXPEDITION/SCORING —
 	-- pas la phase globale partagée (sinon un joueur du Hub verrait le HUD du match d'un autre en LOCAL).
 	local currentPhase = ""
+	local introActive = false
 	local function refreshHudVisible()
 		local inExp = player:GetAttribute(Config.Expedition.IN_EXPEDITION_ATTR) == true
-		Hud.setVisible(inExp and (currentPhase == "EXPEDITION" or currentPhase == "SCORING"))
+		local playing = currentPhase == "EXPEDITION" or currentPhase == "SCORING"
+		-- Masqué PENDANT l'intro (cinématique + décompte) : le HUD (dont le chrono) n'apparaît qu'APRÈS le « GO ».
+		Hud.setVisible(inExp and playing and not introActive)
 	end
+	ExpeditionIntro.runningChanged:Connect(function(running: boolean)
+		introActive = running
+		refreshHudVisible()
+	end)
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		currentPhase = p.phase
 		refreshHudVisible()

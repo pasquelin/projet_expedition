@@ -26,6 +26,16 @@ local introRunning = false
 local overlay: ScreenGui
 local countLabel: TextLabel
 
+-- Émis avec `true` au DÉBUT de l'intro (cinématique + décompte) et `false` à la FIN (après le « GO »). Le HUD
+-- s'y abonne pour n'apparaître qu'APRÈS le GO (pas pendant l'intro).
+local runningEvent = Instance.new("BindableEvent")
+ExpeditionIntro.runningChanged = runningEvent.Event
+
+local function setRunning(v: boolean)
+	introRunning = v
+	runningEvent:Fire(v)
+end
+
 local function camera(): Camera?
 	return Workspace.CurrentCamera
 end
@@ -79,11 +89,11 @@ local function runIntro()
 	if introRunning then
 		return
 	end
-	introRunning = true
+	setRunning(true)
 	stopOverview()
 	local cam = camera()
 	if not cam then
-		introRunning = false
+		setRunning(false)
 		return
 	end
 	local char = player.Character or player.CharacterAdded:Wait()
@@ -118,7 +128,7 @@ local function runIntro()
 	restoreCamera() -- bascule Custom depuis une position déjà « derrière le perso » -> transition douce
 	task.wait(0.35)
 	overlay.Enabled = false
-	introRunning = false
+	setRunning(false)
 end
 
 function ExpeditionIntro.init()
