@@ -1,72 +1,69 @@
 # État courant & reprise
 
-> **Fichier léger, écrasé à chaque session** (l'historique est dans git). Le **« quoi fait / quoi reste »**
-> détaillé vit dans la **roadmap** du CORE : `docs/EXPEDITION_CORE.md` § PARTIE IV. À lire en premier avec
-> `CLAUDE.md`.
+> **Fichier léger, écrasé à chaque session** (l'historique est dans git). À lire **en premier**, avec
+> `CLAUDE.md`. Le « quoi fait / quoi reste » détaillé vit dans la roadmap du CORE
+> (`docs/EXPEDITION_CORE.md` § PARTIE IV).
 
 ---
 
-## Focus courant (2026-08-05)
+## Focus courant (2026-08-06)
 
-**La vraie boucle de jeu est branchée et jouable de bout en bout**, et l'UI a été refondue (façon jeu vidéo).
-La **prochaine étape immédiate** = fournir les **7 asset IDs d'icônes** du HUD (voir plus bas). Ensuite :
-calibrage feel + items de roadmap restants (zone de score Hub, boussole, effets des rôles, contenu).
+**La boucle de jeu a été refondue et simplifiée.** Une carte = **trois objets** : on arrive sur le
+`SpawnPoint`, on remplit le **coffre** (`ExtractionChest`), on s'en va par le **portail** (`Portal`).
+Sortir rend **spectateur** de ceux qui restent ; le **dernier sorti termine la partie** ; rester dans la
+carte quand le chrono atteint 00:00 = **échec, 0 point**. Tout le monde rentre au Hub avec un **récap**
+qui reste affiché jusqu'à ce qu'on le ferme.
 
-**Boucle en place** : HUB → **PRÉPARATION** (salle d'équipe, choix de rôle, GO) → **EXPÉDITION** (chrono +
-Danger + budget de vies) → **FIN 3 issues** (extraction `ExitPortal` d'équipe / anéantissement / chrono) →
-**SCORING** (écran de fin) → **RETOUR HUB** (`MatchReturn`), rejouable. En **brique 2** : un seul serveur pour
-tout le monde (Hub/prép/expédition = cartes de `Workspace.Maps` + téléports). L'isolation par serveurs
-réservés = **brique 3** (à venir). Réf. `docs/specs/2026-08-05-boucle-expedition-design.md`.
-
----
-
-## ⏭️ PROCHAINE ÉTAPE — icônes du HUD
-
-Le HUD attend **7 asset IDs** (pastilles de couleur en repli tant que vides). Le propriétaire importe dans
-**Studio → Asset Manager → Images → Add** les variantes **« White 256px »** de `assets/icons/` :
-
-| Stat | Fichier (`assets/icons/…`) |
-|---|---|
-| VIE | `Main/Heart/256px/Heart White 256px.png` |
-| ENDURANCE | `Player/Arm/256px/Arm White 256px.png` |
-| VITESSE | `Main/Lighting/256px/Lighting White 256px.png` |
-| DANGER | `Player/Skull/256px/Skull White 256px.png` |
-| KITS | `Item/Potion/256px/Potion White 256px.png` |
-| SECURED | `Item/Chest/256px/Chest White 256px.png` |
-| CHRONO | `Item/Clock/256px/Clock White 256px.png` |
-
-Puis remplir `src/shared/Declarations/Config.luau` → **`Config.Icons`** au format `"rbxassetid://<id>"`.
-Ensuite : ajuster tailles/positions du HUD au playtest (tout est en `Scale`).
+**Boucle complète** : HUB → **PRÉPARATION** (équipe, rôle, GO) → **EXPÉDITION** (chrono + Danger + vies +
+coffre) → **fin** (extraction / anéantissement / chrono) → **SCORING** → **RETOUR HUB**, rejouable.
+Brique 2 : un seul serveur pour tout le monde. L'isolation par serveurs réservés = brique 3.
 
 ---
 
-## Déjà en place (cette session)
+## ⏭️ PROCHAINE SESSION — trois chantiers prêts, dans cet ordre
 
-- **Serveur** : `MatchSession` (état de partie), `MatchResolver` (fin 3 issues, `MatchEndCore` pur testé),
-  `ExpeditionStart` (placement camp + intro), `MatchReturn` (retour Hub), `RoleService` (choix de rôle).
-  **Budget de vies** (respawn au camp via les `SpawnLocation` du monde, drop au sol, spectateur à 0 vie) ;
-  gel d'intro = attribut **`Frozen`** (contrôles bloqués, gravité active — plus de flottement) ; score =
-  dépôt si EXTRACTION, sinon 0.
-- **Dette faite** : validateur + orphelins (`PlayLoop`/`Session`/`ExtractionService`/`CollapseSequencer`)
-  **supprimés** ; enums nettoyés (`GamePhase` = PREPARATION/EXPEDITION/SCORING ; plus d'`EXTRACTED`/
-  `COLLAPSE`) ; **CORE amendé**.
-- **Config UNIQUE** : `src/shared/Declarations/Config.luau` (Prep/Expedition/Roles/Ui/Carry/Danger/Health/
-  Movement/Stats/Lives/**Icons**). Couleurs en RGB → client via `UiTemplate.color3`.
-- **UI** : `PrepHud` (4 cartes de rôle épurées + boutons Invite/Change habillés du kit `ItemShopUI`, focus
-  manette **sur-mesure**, **reset entre parties**, bascule menu manette = **Triangle/ButtonY**) ;
-  `ExpeditionIntro` (caméra descente + décompte **3-2-1 synchro**, handoff doux au GO) ; **HUD reconstruit
-  EN CODE**, responsive, **façon jeu vidéo** (3 barres en ligne top-centre + pastilles d'icônes teintées,
-  chrono dessous, puces Danger/Kits/Sécurisé ; barres **animées**). `ChronoHud` fusionné dans `Hud`.
+| # | Chantier | Prompt | Pourquoi cet ordre |
+|---|---|---|---|
+| 1 | **Amender le CORE** | (pas de prompt : `docs/EXPEDITION_CORE.md` §1.4, §3, §5, Annexe D) | Le code applique des décisions du propriétaire que le CORE **contredit encore** (il dit « extraction d'équipe, tous ensemble », « dépôt au camp », et range l'extraction individuelle parmi les mécaniques supprimées). Règle du projet : une décision qui contredit le CORE est **invalide** tant qu'il n'est pas amendé. Une heure de doc, et tout ce qui suit repart d'un document juste. |
+| 2 | **Gestion du score** | `docs/PROMPT-scores.md` | `ScoreCore` existe, est testé, et n'est **appelé nulle part** ; **zéro `DataStore`** dans le dépôt → ni XP, ni Level, ni classement, rien ne survit à la partie. C'est le moteur dont dépend le reste. |
+| 3 | **Tableaux du Hub** | `docs/PROMPT-panneaux-hub.md` | La vitrine : 10 panneaux `Board_*` + le **meilleur temps par monde** sur chaque portail. 4 panneaux sur 10 marchent sans persistance (phase 1), les autres attendent le chantier 2. |
+
+**Contenu** (alternative si tu veux jouer avant de compter) : chaque monde n'a qu'**un seul `Loot_*`** et
+**aucune `Orb_*`**. La boucle tourne, mais il n'y a presque rien à mettre dans le coffre.
+
+---
+
+## Fait dans la session « boucle de sortie » (2026-08-06)
+
+- **Couture des cartes** : `SpawnCamp` supprimé — le `SpawnPoint` (invisible, **descendu au sol** : il
+  flottait de ~10 studs, on arrivait en chute) est la couture UNIQUE du camp. Arrivée toujours **tournée
+  vers le centre de la carte**. `ExtractionChest` (prefab coffre + `Ground` tagué `DepositVolume`) posé
+  sur les 12 mondes et l'entraînement, **replacé à la main** par le propriétaire. `Portal` → sortie.
+- **Serveur** : `ExitService` (ex-abandon) + `ExitCore` (pur, testé) ; `MatchEndCore` réécrit (fin quand
+  la carte est vide) ; `MatchResolver` ne teste plus de zone ; `PlayerStateService.exit` (spectateur sans
+  mort ni vie consommée) ; `PlayerState` **ciblé sur la game** (il fuitait à tout le serveur).
+- **Client** : `CampRef` (source unique du camp), `SpectatorController` **suit les joueurs restants** et
+  résout sa cible sur événement (il bouclait sur tous les joueurs 60×/s), récap dans **son propre
+  ScreenGui** (il était enfermé dans le HUD, donc invisible au Hub).
+- **Hub** : 10 panneaux renommés `Board_*` (surface unifiée `GUIHolder`) ; **les 12 mondes ont enfin un
+  portail** (`Galaxy` et « Summer » étaient inertes — `Ground` hors du Model `Portal` ; `AlienTech` et
+  `SecretWorld` créés).
+- **Workflow** : les cartes **sortent du live-sync** (`dev.project.json`) — Rojo les écrasait à chaque
+  re-sync. Sens unique désormais : Studio → `Ctrl+S` → `save-maps` → `assets/maps/`.
 
 ## Reste à faire (roadmap CORE PARTIE IV)
 
-- **Zone de score du Hub** (panneau) ; **boussole** (joueurs + camp).
-- **Effets des 4 rôles** (dépendent du contenu : pièges/mécanismes) ; **Momentum (Élan)**.
-- **Contenu** : pièges à agressivité croissante, mécanismes (pont/vanne/levier), **reliques**, peupler les
-  12 mondes.
-- **Autour** : stats/télémétrie + persistance, **Level/XP** (accès mondes), classements, musée.
-- **BRIQUE 3** : Hub public + **serveurs réservés** par équipe (`TeleportService:ReserveServer`).
-- **Divers** : `CarryHud` encore sur l'ancien asset UI ; `assets/ui/Hud.rbxmx` obsolète (supprimable).
+- **Effets des 4 rôles** (dépendent du contenu) ; **Momentum (Élan)**.
+- **Contenu** : butin, orbes, pièges, mécanismes, **reliques**, peupler les 12 mondes.
+- **Autour** : persistance, **Level/XP** (accès aux mondes), télémétrie, classements, musée.
+- **BRIQUE 3** : Hub public + serveurs réservés (`TeleportService:ReserveServer`).
+- **Dette technique** : `PortalService` pose encore le joueur **+5 studs en l'air** (on tombe en arrivant
+  par un portail) alors qu'`ExpeditionStart` le pose au sol — deux chemins à fusionner ; `Chrono`/`Vies`
+  ne sont posés sur **aucune** carte (tout tourne sur les défauts) ; `dev.project.json` recopie
+  `build.project.json` ; `PrepFlow.departTo` refait à la main `MatchReturn.returnPlayer` ; pivots décalés
+  (Hub, Map03, Map05, Map06) ; `map.rbxl` non versionné ; `CarryHud` sur l'ancien asset UI.
+
+---
 
 ## Prérequis contenu PAR CARTE (couture — cf. `README.md` § « Éditer une carte »)
 
