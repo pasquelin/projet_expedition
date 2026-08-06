@@ -40,7 +40,7 @@ local ENTRIES: { MapEntry } = {
 		hubModel = "Galaxy",
 		color = { 170, 90, 240 },
 	},
-	{ internal = "Map05", theme = "AlienTech", hubModel = nil, color = { 90, 240, 120 } },
+	{ internal = "Map05", theme = "AlienTech", hubModel = "AlienTech", color = { 90, 240, 120 } },
 	{ internal = "Map06", theme = "Heaven", hubModel = "Heaven", color = { 235, 235, 255 } },
 	{ internal = "Map07", theme = "Magic", hubModel = "Magic", color = { 235, 90, 200 } },
 	{
@@ -51,8 +51,13 @@ local ENTRIES: { MapEntry } = {
 	},
 	{ internal = "Map09", theme = "Spooky", hubModel = "Spooky", color = { 150, 80, 210 } },
 	{ internal = "Map10", theme = "Jungle", hubModel = "Jurassic", color = { 80, 190, 70 } },
-	{ internal = "Map11", theme = "Island", hubModel = nil, color = { 240, 210, 90 } },
-	{ internal = "Map12", theme = "Secret World", hubModel = nil, color = { 120, 70, 160 } },
+	{ internal = "Map11", theme = "Island", hubModel = "Summer", color = { 240, 210, 90 } },
+	{
+		internal = "Map12",
+		theme = "Secret World",
+		hubModel = "SecretWorld",
+		color = { 120, 70, 160 },
+	},
 }
 
 local MapCatalog = { list = ENTRIES }

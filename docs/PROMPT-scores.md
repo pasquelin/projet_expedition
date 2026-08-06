@@ -39,6 +39,9 @@
 
 ---
 
+> ⛔ **L'ENTRAÎNEMENT NE COMPTE NULLE PART** (CORE §11 : « non classée »). Aucun score, aucune XP, aucune
+> statistique ne doit sortir d'une partie jouée sur la carte d'entraînement. Le jeu compte **12 mondes**.
+
 ## 2. À trancher avec le propriétaire AVANT de coder
 
 Ces choix changent l'architecture, pas seulement des valeurs :

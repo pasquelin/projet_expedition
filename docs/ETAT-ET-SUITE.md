@@ -70,7 +70,7 @@ Ensuite : ajuster tailles/positions du HUD au playtest (tout est en `Scale`).
 
 ## Prérequis contenu PAR CARTE (couture — cf. `README.md` § « Éditer une carte »)
 
-Chaque monde, **trois objets** (décision propriétaire, §1.4 amendé) : **`SpawnPoint`** AU SOL (arrivée +
+Chaque monde (`Map01`..`Map12`) **et la carte d'entraînement**, **trois objets** (décision propriétaire, §1.4 amendé) : **`SpawnPoint`** AU SOL (arrivée +
 respawn + boussole + spectateur ; `Config.CAMP_SEAM`), un **`Portal`** `Destination="Hub"` = **LA SORTIE**
 (y entrer → spectateur des restants ; le dernier sorti termine la partie ; encore dedans à 00:00 → échec,
 0 point), un **`ExtractionChest`** = **le coffre qu'on remplit** (son `Ground` porte le tag `DepositVolume`).
@@ -79,7 +79,7 @@ vies 3.
 
 ⚠️ **Contenu encore vide** : chaque carte de match n'a qu'**un seul `Loot_*`** et **aucune `Orb_*`**.
 
-✅ **Fait (13 cartes de match : Entrainement + Map01..Map12)** : `SpawnPoint` descendu AU SOL (il flottait de
+✅ **Fait (les 12 mondes `Map01`..`Map12` + la carte d'entraînement)** : `SpawnPoint` descendu AU SOL (il flottait de
 ~10 studs → on arrivait en chute) et devenu la couture UNIQUE du camp (`SpawnCamp` supprimé) ; arrivée toujours
 **tournée vers le centre de la carte** ; `ExtractionChest` (coffre visible, 20 studs) posé au sol à 226–341 studs
 du camp, sur un sol marchable, dégagé et **entouré de géométrie** (filtre anti-mer : la première passe avait posé

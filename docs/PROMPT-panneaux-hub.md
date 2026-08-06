@@ -15,6 +15,9 @@
 - **Les titres sont réécrits par le CODE** depuis des clés de localisation (`Loc`) : rien à retaper dans
   Studio, et le Hub se traduit tout seul.
 - **Aucun chiffre factice** : un tableau sans données affiche `—` et un sous-titre honnête.
+- ⛔ **L'ENTRAÎNEMENT NE COMPTE NULLE PART.** Le CORE §11 la veut « non classée » : ses parties
+  n'alimentent **aucun** tableau — ni le fil, ni les classements, ni les compteurs, ni les records par
+  carte, ni les totaux personnels. Le jeu compte **12 mondes** (`Map01` … `Map12`).
 
 ---
 
@@ -24,18 +27,18 @@
 
 Chaque panneau a un `Text` (Part + `BillboardGui`) = titre flottant, et une surface d'affichage.
 
-| Panneau (nom kit) | Position | Nouveau titre | Contenu | Surface dispo |
+| Panneau | Position | Titre à poser | Contenu | Surface dispo |
 |---|---|---|---|---|
-| `LiveLB` | ouest, isolé | **EXTRACTIONS EN DIRECT** | fil : `@Joueur a extrait 12 400` (succès) et `@Joueur n'est jamais ressorti` (échec, en rouge) | ✅ `ScrollingFrame` + **`Template`** de ligne complet (avatar `rbxthumb`, pseudo, texte, rareté, heure) |
-| `GlobalTapBoost` | centre-ouest, 37 studs | **BUTIN EXTRAIT PAR LA COMMUNAUTÉ** | compteur cumulé | ✅ `SurfaceGui` + `Holder` |
-| `GlobalLuckBoost` | centre-ouest, 29 studs | **TAUX D'EXTRACTION** | % d'expéditions qui reviennent + nb d'échecs en sous-titre | ✅ idem |
-| `TotalClicks` | est (records) | **MEILLEURES EXTRACTIONS** | top butin, onglets **Jour / Semaine / Mois / Tous temps** | ✅ **4 `ScrollingFrame` déjà nommés** `Daily`/`Weekly`/`Monthly`/`AllTime` |
-| `TimePlayed` | est (records) | **SORTIE AU BUZZER** | l'extraction réussie avec le moins de secondes restantes | ❌ à créer |
-| `TotalRebirths` | est (records) | **EXPÉDITIONS MENÉES** | nb de parties terminées, toutes issues | ❌ |
-| `PetPower` | est (records) | **ÉQUIPE DU JOUR** | les avatars de l'équipe au plus gros butin du jour | ❌ |
-| `TotalGems` | est (perso) | **TON BUTIN TOTAL** | cumul personnel | ❌ |
-| `RobuxSpent` | est (perso) | **TON MEILLEUR RUN** | butin + carte + date | ❌ |
-| `SecretHatched` | est (perso) | **TES RELIQUES** | reliques rapportées (CORE §6.2/§9) | ❌ |
+| `Board_Feed` | ouest, isolé | **EXTRACTIONS EN DIRECT** | fil : `@Joueur a extrait 12 400` (succès) et `@Joueur n'est jamais ressorti` (échec, en rouge) | ✅ `ScrollingFrame` + **`Template`** de ligne complet (avatar `rbxthumb`, pseudo, texte, rareté, heure) |
+| `Board_CommunityLoot` | centre-ouest, 37 studs | **BUTIN EXTRAIT PAR LA COMMUNAUTÉ** | compteur cumulé | ✅ `SurfaceGui` + `Holder` |
+| `Board_ExtractionRate` | centre-ouest, 29 studs | **TAUX D'EXTRACTION** | % d'expéditions qui reviennent + nb d'échecs en sous-titre | ✅ idem |
+| `Board_BestRuns` | est (records) | **MEILLEURES EXTRACTIONS** | top butin, onglets **Jour / Semaine / Mois / Tous temps** | ✅ **4 `ScrollingFrame` déjà nommés** `Daily`/`Weekly`/`Monthly`/`AllTime` |
+| `Board_Buzzer` | est (records) | **SORTIE AU BUZZER** | l'extraction réussie avec le moins de secondes restantes | ❌ à créer |
+| `Board_Runs` | est (records) | **EXPÉDITIONS MENÉES** | nb de parties terminées, toutes issues | ❌ |
+| `Board_TeamOfDay` | est (records) | **ÉQUIPE DU JOUR** | les avatars de l'équipe au plus gros butin du jour | ❌ |
+| `Board_MyLoot` | est (perso) | **TON BUTIN TOTAL** | cumul personnel | ❌ |
+| `Board_MyBest` | est (perso) | **TON MEILLEUR RUN** | butin + carte + date | ❌ |
+| `Board_MyRelics` | est (perso) | **TES RELIQUES** | reliques rapportées (CORE §6.2/§9) | ❌ |
 
 **Panneaux personnels** : une `SurfaceGui` parentée au **`PlayerGui`** avec `Adornee` = la surface ne
 s'affiche que pour **son** joueur. Chacun lit ses chiffres sur le même mur.
@@ -53,14 +56,18 @@ sous-ligne du kit (aujourd'hui `« (2.5K Rebirths) »`, vestige sans objet). Cet
 
 - **Le temps** = durée de l'expédition jusqu'à la sortie du dernier joueur (le plus court gagne).
 - ⛔ Ne compter QUE les expéditions terminées en **EXTRACTION** : un run raté n'a pas de temps.
+- ⛔ **12 mondes, pas 13** : `Map01` … `Map12`. La carte d'**Entraînement n'a pas de record** — le CORE
+  §11 la veut « courte, **non classée** ». Son portail garde donc sa sous-ligne d'origine (ou un texte
+  neutre), sans chiffre.
 - `MapCatalog` est la **source unique** du lien `internal` (Map01…) ↔ `theme` (nom affiché) ↔ `hubModel`
   (le modèle-portail dans le Hub) : s'en servir, ⛔ ne pas réécrire cette correspondance.
 
-> ⚠️ **Trou de contenu constaté** : `[HubPortals] 9 portails câblés` pour **13 cartes de match**.
-> `Map05`, `Map11`, `Map12` n'ont **aucun portail** dans le Hub, et les portails `Galaxy` et
-> `Entrainement` ont un attribut `Destination` **vide** (le portail nommé `Tiki Island` pointe, lui, sur
-> `Entrainement`). Ces cartes sont donc **injoignables**. À signaler au propriétaire — ce n'est pas le
-> sujet de cette session, mais leurs records n'auront nulle part où s'afficher.
+> ✅ **Corrigé avant cette session** : les **12 mondes** ont désormais leur portail (plus celui de
+> l'Entraînement, `Tiki Island`) (`Galaxy`→Map04 et le
+> portail « Summer » réparés — leur `Ground` pendait hors d'un Model `Portal`, donc `PortalScan` ne les
+> voyait pas ; `AlienTech`→Map05 et `SecretWorld`→Map12 créés aux coins libres de la place). Les deux
+> nouveaux portails n'ont **pas de libellé flottant** : c'est cette session qui posera tous les titres
+> depuis `MapCatalog` + `Loc`, y compris pour remplacer les libellés anglais du kit.
 
 ---
 
@@ -117,7 +124,9 @@ En phase 1, les panneaux de phase 2 affichent `—` + « bientôt ».
 
 ## 5. Contrat de données (à fixer une fois, réutilisé partout)
 
-Un **run terminé** produit un enregistrement unique, source de tous les tableaux :
+Un **run terminé sur un MONDE** produit un enregistrement unique, source de tous les tableaux. Un run
+d'Entraînement n'en produit **aucun** (filtre à appliquer une seule fois, à l'émission — ⛔ pas dans chaque
+tableau) :
 
 ```
 { mapInternal, issue, loot, seconds, deaths, players = { {userId, name} }, at }
@@ -165,15 +174,11 @@ Un **run terminé** produit un enregistrement unique, source de tous les tableau
 
 ## 8. Décisions restées ouvertes (à poser au propriétaire en début de session)
 
-1. **Renommer les 10 modèles** (`Board_Feed`, `Board_BestRuns`, `Board_MyLoot`…) pour suivre la convention
-   du dépôt (`Loot_<id>`, `Orb_<KIND>`, `Portal_<Map>`) et rendre l'Explorer lisible ? C'est **10
-   renommages à la souris** côté propriétaire. À défaut : table de correspondance, et des noms de kit
-   mensongers pour toujours.
-2. **La sous-ligne des portails** portera aussi l'**XP requise** quand le gating arrivera (CORE §9,
+1. **La sous-ligne des portails** portera aussi l'**XP requise** quand le gating arrivera (CORE §9,
    `PROMPT-scores.md` étape C) : deux lignes empilées, ou alternance record / condition d'accès ?
-3. **Le fil montre-t-il les échecs ?** Recommandé (c'est ce qui donne du relief), mais ça expose
+2. **Le fil montre-t-il les échecs ?** Recommandé (c'est ce qui donne du relief), mais ça expose
    publiquement les défaites.
-4. **Le record par carte est-il le temps seul, ou temps + butin ?** Deux spécialités possibles par monde
+3. **Le record par carte est-il le temps seul, ou temps + butin ?** Deux spécialités possibles par monde
    (le plus rapide / le plus riche) — la sous-ligne peut alterner.
 
 ---
