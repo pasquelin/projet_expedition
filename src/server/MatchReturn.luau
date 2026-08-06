@@ -13,8 +13,8 @@ local RoleService = require(script.Parent.RoleService)
 
 local MatchReturn = {}
 
--- SÉQUENCE UNIQUE « ce joueur repart au Hub » (⛔ zéro duplication) : fin de game (ci-dessous) ET abandon
--- individuel (AbandonService) passent par ici. Sort de l'expédition, ré-initialise le rôle, repasse en
+-- SÉQUENCE UNIQUE « ce joueur repart au Hub » (⛔ zéro duplication) : toutes les fins de game
+-- (fin de partie) passent par ici. Sort de l'expédition, ré-initialise le rôle, repasse en
 -- LOBBY, puis respawn : LoadCharacter donne un perso ALIVE au Hub (seul SpawnLocation actif, cf. Main),
 -- dé-gèle, soigne et rend la caméra (onCharacter). L'appelant reste maître du retrait de la game.
 function MatchReturn.returnPlayer(player: Player)

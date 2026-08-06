@@ -14,7 +14,7 @@ local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
 local Games = require(script.Parent.Games)
 local HubPortals = require(script.Parent.HubPortals)
 local PrepFlow = require(script.Parent.PrepFlow)
-local AbandonService = require(script.Parent.AbandonService)
+local ExitService = require(script.Parent.ExitService)
 local CarryService = require(script.Parent.CarryService)
 local DepositService = require(script.Parent.DepositService)
 local DangerDirector = require(script.Parent.DangerDirector)
@@ -73,7 +73,7 @@ MatchReturn.start() -- retour au Hub après l'écran de fin (CORE §1.3)
 -- vers la map choisie.
 PrepFlow.start()
 HubPortals.setup()
-AbandonService.start() -- portails « retour Hub » des cartes de match : abandon individuel (CORE §11)
+ExitService.start() -- portails de SORTIE des cartes de match (§1.4 amendé) : sortir = devenir spectateur
 HubGateway.start() -- brique 3 : porte d'entrée équipe (LOCAL = comportement brique 2 ; LIVE = serveurs réservés)
 
 -- BRIQUE 3 (LIVE) — sur un serveur MATCH réservé, les joueurs arrivent avec leur destination dans le

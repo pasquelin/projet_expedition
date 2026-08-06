@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
@@ -15,6 +16,7 @@ local UiTemplate = require(script.Parent.UiTemplate)
 local Loc = require(script.Parent.Loc)
 local Theme = require(script.Parent.Theme)
 local ExpeditionIntro = require(script.Parent.ExpeditionIntro)
+local Keys = require(script.Parent.Keys)
 
 local Hud = {}
 
@@ -217,9 +219,25 @@ local function showEndScreen(
 	sizeC.MinSize = Vector2.new(320, 320)
 	sizeC.MaxSize = Vector2.new(480, 420)
 	sizeC.Parent = panel
+	-- Le récap SUIT le joueur jusqu'au Hub (il n'est plus balayé par le retour) : c'est LUI qui le ferme,
+	-- à la croix du kit ou au ROND manette (Keys.BACK — convention projet : Rond = fermer une popup).
 	if dialog.close then
-		dialog.close.Visible = false -- pas de fermeture manuelle : l'écran disparaît au changement de phase
+		dialog.close.Visible = true
+		dialog.close.Activated:Connect(function()
+			screen:Destroy()
+		end)
 	end
+	local backConn: RBXScriptConnection? = nil
+	backConn = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if not processed and input.KeyCode == Keys.BACK then
+			screen:Destroy()
+		end
+	end)
+	screen.Destroying:Connect(function()
+		if backConn then
+			backConn:Disconnect()
+		end
+	end)
 
 	-- Corps : liste verticale centrée (libellé « Sécurisé » + GROS total + morts + score final).
 	local col = Instance.new("UIListLayout")
@@ -401,7 +419,9 @@ function Hud.init()
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
 		currentPhase = p.phase
 		refreshHudVisible()
-		if p.phase ~= "SCORING" then
+		-- ⛔ ne balaie le récap QUE si une NOUVELLE partie démarre : au retour au Hub (LOBBY) il reste
+		-- affiché, c'est là que le joueur le lit (§1.4 amendé : tout le monde rentre avec le récap).
+		if p.phase == "PREPARATION" or p.phase == "EXPEDITION" then
 			local old = gui:FindFirstChild("EndScreen")
 			if old then
 				old:Destroy()

@@ -1,6 +1,6 @@
 --!strict
 -- PROJET EXPEDITION — ExpeditionStart : ENTRÉE EN EXPÉDITION (CORE §1.3, autorité serveur R-GD-19). Reçoit
--- l'équipe au lancement (PrepFlow) et : (1) ARME la game (Games : camp, portail de sortie, budget de vies,
+-- l'équipe au lancement (PrepFlow) et : (1) ARME la game (Games : camp, budget de vies,
 -- kits, chrono) ; place chaque joueur au CAMP + le GÈLE + déclenche la cinématique d'intro ; (2) après
 -- l'intro (Config.Expedition.introSeconds), DÉGÈLE et DÉMARRE le chrono de la game (via Games).
 -- La résolution de fin (3 issues) est portée par MatchResolver. Runtime : require par instance.
@@ -12,7 +12,6 @@ local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local ReviveCore = require(ReplicatedStorage.Shared.Core.ReviveCore)
 local PortalService = require(script.Parent.PortalService)
-local PortalScan = require(script.Parent.PortalScan)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local Games = require(script.Parent.Games)
 
@@ -50,13 +49,6 @@ local function campSpawns(map: Instance?): { CFrame }
 		end
 	end
 	return out
-end
-
--- Zone de SORTIE de la carte : le Model de couture (EXIT_SEAM, visuel = coffre) et son `Ground` — même
--- contrat qu'un `Portal`, même lecteur (PortalScan). nil = extraction impossible sur cette carte.
-local function exitPortalOf(map: Instance?): BasePart?
-	local chest = map and map:FindFirstChild(Config.Expedition.EXIT_SEAM, true)
-	return if chest then PortalScan.groundOf(chest) else nil
 end
 
 -- Chrono de la carte (attribut Chrono, secondes), défaut sûr (CORE §8, config par map).
@@ -117,7 +109,6 @@ function ExpeditionStart.begin(g: Games.Game, team: { Member })
 	-- tout respawn/résolution.
 	Games.arm(g, {
 		campCFrame = campCFrame,
-		exitPortal = exitPortalOf(map),
 		lives = livesOf(map),
 		chrono = chronoOf(map),
 		kits = ReviveCore.KIT_COUNT,

@@ -129,6 +129,20 @@ local function applyDeath(player: Player)
 	end
 end
 
+-- SORTIE par le portail (§1.4 amendé) : le joueur quitte la carte de son plein gré. Ni mort, ni vie
+-- consommée, aucun malus — il devient SPECTATEUR de ceux qui restent et demeure membre de la game (il aura
+-- l'écran de fin). Ce qu'il portait retombe au sol (il ne l'a pas mis dans le coffre : c'est perdu pour
+-- l'équipe, comme s'il l'avait lâché). Idempotent. Autorité serveur.
+function PlayerStateService.exit(player: Player)
+	local rec = ensure(player)
+	if rec.status == "DEAD" or rec.status == "SPECTATING" then
+		return -- déjà sorti (ou mort)
+	end
+	CarryService.drop(player)
+	toSpectator(player, rec)
+	freeze(player)
+end
+
 -- BLESSÉ (§4.4, R-GD-74) : ALIVE -> DOWNED. Le porté retombe, le joueur rampe (attribut Downed lu par
 -- MovementAuthority). Fenêtre de sauvetage : au bout de DOWNED_SECONDS sans relève -> MORT. Le jeton
 -- annule le timer si le joueur est relevé entre-temps (kits, tranche 2).

@@ -9,7 +9,7 @@ local Role = require("@Shared/Declarations/Role")
 local Config = {}
 
 -- Hub (hall central, CORE §1.3) : SOURCE UNIQUE du nom de la carte — lu par les portails (HubPortals) et
--- par l'abandon (AbandonService : un portail `Destination = MAP` posé dans une carte de match = « rentrer »).
+-- par la SORTIE (ExitService : un portail `Destination = MAP` posé dans une carte de match = « je m'en vais »).
 Config.Hub = {
 	MAP = "Hub", -- carte du hall (asset assets/maps/Hub.rbxm) ; porte le seul SpawnLocation actif
 }

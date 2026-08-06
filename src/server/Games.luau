@@ -22,7 +22,7 @@ export type Game = {
 	phase: string, -- PREPARATION / EXPEDITION / SCORING (LOBBY = pas dans une game)
 	active: boolean, -- une expédition tourne (armée)
 	campCFrame: CFrame?, -- point de respawn au camp
-	exitPortal: BasePart?, -- zone d'extraction
+	exited: { [Player]: boolean }, -- sortis VIVANTS par le portail (spectateurs des restants)
 	participants: { [Player]: boolean }, -- roster (photo d'équipe au lancement)
 	lives: { [Player]: number }, -- budget de vies par joueur
 	chronoLeft: number, -- chrono restant (secondes)
@@ -48,7 +48,7 @@ function Games.create(dest: string): Game
 		phase = GamePhase.PREPARATION,
 		active = false,
 		campCFrame = nil,
-		exitPortal = nil,
+		exited = {},
 		participants = {},
 		lives = {},
 		chronoLeft = 0,
@@ -85,6 +85,7 @@ function Games.removePlayer(player: Player)
 	if g then
 		g.participants[player] = nil
 		g.lives[player] = nil
+		g.exited[player] = nil
 	end
 	playerGame[player] = nil
 end
@@ -143,7 +144,6 @@ end
 
 type ArmOpts = {
 	campCFrame: CFrame?,
-	exitPortal: BasePart?,
 	lives: number,
 	chrono: number,
 	kits: number,
@@ -164,7 +164,6 @@ function Games.arm(g: Game, opts: ArmOpts)
 				.. "(SpawnPoint) : la boussole n'aura pas de camp."
 		)
 	end
-	g.exitPortal = opts.exitPortal
 	g.chronoLeft = opts.chrono
 	g.chronoToken += 1
 	g.kits = opts.kits

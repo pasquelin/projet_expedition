@@ -70,15 +70,14 @@ Ensuite : ajuster tailles/positions du HUD au playtest (tout est en `Scale`).
 
 ## Prérequis contenu PAR CARTE (couture — cf. `README.md` § « Éditer une carte »)
 
-Chaque monde, **trois objets** : **`SpawnPoint`** AU SOL (le camp — arrivée, respawn, boussole, spectateur ;
-`Config.CAMP_SEAM`), un **`Portal`** `Destination="Hub"` (= abandon : retour Hub seul, sans malus, et le
-partant EMPORTE SA MISE — son dépôt sort du butin d'équipe), un **`ExtractionChest`** (prefab coffre + son
-`Ground` = la sortie d'équipe). Plus les attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la
-carte. Défauts : chrono 600 s, vies 3.
+Chaque monde, **trois objets** (décision propriétaire, §1.4 amendé) : **`SpawnPoint`** AU SOL (arrivée +
+respawn + boussole + spectateur ; `Config.CAMP_SEAM`), un **`Portal`** `Destination="Hub"` = **LA SORTIE**
+(y entrer → spectateur des restants ; le dernier sorti termine la partie ; encore dedans à 00:00 → échec,
+0 point), un **`ExtractionChest`** = **le coffre qu'on remplit** (son `Ground` porte le tag `DepositVolume`).
+Plus les attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la carte. Défauts : chrono 600 s,
+vies 3.
 
-⚠️ **MANQUE ENCORE, sur les 15 cartes** : aucune n'a de **`DepositPad`** (prefab `Assets.Models.DepositPoint`).
-Sans lui, impossible de sécuriser du butin — donc l'extraction rapporte 0. À poser au camp de chaque carte.
-Chaque carte de match n'a par ailleurs qu'**un seul `Loot_*`** et **aucune `Orb_*`** : le contenu reste à peupler.
+⚠️ **Contenu encore vide** : chaque carte de match n'a qu'**un seul `Loot_*`** et **aucune `Orb_*`**.
 
 ✅ **Fait (13 cartes de match : Entrainement + Map01..Map12)** : `SpawnPoint` descendu AU SOL (il flottait de
 ~10 studs → on arrivait en chute) et devenu la couture UNIQUE du camp (`SpawnCamp` supprimé) ; arrivée toujours
