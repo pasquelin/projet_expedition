@@ -42,28 +42,22 @@ local function build(): (ScreenGui, Frame, TextLabel)
 	veil.BorderSizePixel = 0
 	veil.Parent = gui
 
-	local title = Instance.new("TextLabel")
+	local title = Theme.label({
+		key = "loading_title",
+		font = Theme.FONT_TITLE,
+		color = Color3.fromRGB(240, 240, 245),
+	})
 	title.Name = "Title"
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.fromScale(0.5, 0.46)
 	title.Size = UDim2.fromScale(0.8, 0.14)
-	title.BackgroundTransparency = 1
-	title.Font = Theme.FONT_TITLE
-	title.TextScaled = true
-	title.TextColor3 = Color3.fromRGB(240, 240, 245)
-	title.Text = Loc.get("loading_title")
 	title.Parent = veil
 
-	local sub = Instance.new("TextLabel")
+	local sub = Theme.label({ text = DOT_FRAMES[1], color = Color3.fromRGB(150, 160, 175) })
 	sub.Name = "Subtitle"
 	sub.AnchorPoint = Vector2.new(0.5, 0.5)
 	sub.Position = UDim2.fromScale(0.5, 0.58)
 	sub.Size = UDim2.fromScale(0.5, 0.06)
-	sub.BackgroundTransparency = 1
-	sub.Font = Theme.FONT_BODY
-	sub.TextScaled = true
-	sub.TextColor3 = Color3.fromRGB(150, 160, 175)
-	sub.Text = DOT_FRAMES[1]
 	sub.Parent = veil
 
 	gui.Parent = player:WaitForChild("PlayerGui")

@@ -80,38 +80,29 @@ local function rebuildRoster()
 		row.Size = UDim2.new(1, 0, 0, 52)
 		row.LayoutOrder = i
 
-		local name = Instance.new("TextLabel")
-		name.BackgroundTransparency = 1
+		local name = Theme.label({
+			text = (if m.userId == leaderId then "👑 " else "") .. m.name,
+			font = Theme.FONT_TITLE,
+			maxSize = 18,
+			align = Enum.TextXAlignment.Left,
+		})
 		name.ZIndex = 2
 		name.AnchorPoint = Vector2.new(0, 0)
 		name.Position = UDim2.fromScale(0.05, 0.1)
 		name.Size = UDim2.fromScale(0.62, 0.5)
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.Font = Theme.FONT_TITLE
-		name.TextScaled = true
-		name.TextColor3 = c3(UI.TEXT)
-		name.Text = (if m.userId == leaderId then "👑 " else "") .. m.name
 		name.Parent = row
-		local nMax = Instance.new("UITextSizeConstraint")
-		nMax.MaxTextSize = 18
-		nMax.Parent = name
 		Theme.outline(name, 2) -- lisibilité sur la brique (esprit contour du kit)
 
-		local loc = Instance.new("TextLabel")
-		loc.BackgroundTransparency = 1
+		local loc = Theme.label({
+			text = Loc.get(m.location.key, { map = m.location.map }),
+			maxSize = 14,
+			align = Enum.TextXAlignment.Left,
+		})
 		loc.ZIndex = 2
 		loc.AnchorPoint = Vector2.new(0, 1)
 		loc.Position = UDim2.fromScale(0.05, 0.92)
 		loc.Size = UDim2.fromScale(0.62, 0.38)
-		loc.TextXAlignment = Enum.TextXAlignment.Left
-		loc.Font = Theme.FONT_BODY
-		loc.TextScaled = true
-		loc.TextColor3 = c3(UI.TEXT)
-		loc.Text = Loc.get(m.location.key, { map = m.location.map })
 		loc.Parent = row
-		local lMax = Instance.new("UITextSizeConstraint")
-		lMax.MaxTextSize = 14
-		lMax.Parent = loc
 		Theme.outline(loc, 2) -- contour noir : lisible sur la brique bleue
 
 		if iAmLeader() and m.userId ~= myUserId then

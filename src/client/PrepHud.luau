@@ -21,7 +21,6 @@ local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
 local PartyHud = require(script.Parent.PartyHud)
 local Popup = require(script.Parent.Popup)
-local Loc = require(script.Parent.Loc)
 
 local PrepHud = {}
 
@@ -39,7 +38,6 @@ local present = 0
 local meReady = false
 local myRole: string? = nil
 local cards: { [string]: TextButton } = {}
-local cardLabels: { [string]: { title: TextLabel, tag: TextLabel } } = {} -- refs pour re-localiser en direct
 local picking = true -- true = cartes affichées ; false = rôle choisi, menu replié
 local gui: ScreenGui
 local chrono: TextLabel
@@ -177,31 +175,22 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	dotCorner.Parent = dot
 	dot.Parent = header
 
-	local title = Instance.new("TextLabel")
-	title.BackgroundTransparency = 1
+	local title = Theme.label({ key = Config.Roles.LABEL[role], font = Theme.FONT_TITLE })
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.fromScale(0.5, 0.6)
 	title.Size = UDim2.fromScale(0.92, 0.16)
-	title.Text = Loc.get(Config.Roles.LABEL[role])
-	title.TextColor3 = c3(UI.TEXT)
-	title.TextScaled = true
-	title.Font = Theme.FONT_TITLE
 	title.Parent = card
 
-	local tag = Instance.new("TextLabel")
-	tag.BackgroundTransparency = 1
+	local tag = Theme.label({
+		key = Config.Roles.TAGLINE[role],
+		color = c3(UI.TEXT_DIM),
+		wrapped = true,
+		maxSize = 16,
+	})
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
 	tag.Position = UDim2.fromScale(0.5, 0.82)
 	tag.Size = UDim2.fromScale(0.92, 0.2)
-	tag.Text = Loc.get(Config.Roles.TAGLINE[role])
-	tag.TextColor3 = c3(UI.TEXT_DIM)
-	tag.TextScaled = true
-	tag.TextWrapped = true
-	tag.Font = Theme.FONT_BODY
 	tag.Parent = card
-	local tagSize = Instance.new("UITextSizeConstraint")
-	tagSize.MaxTextSize = 16
-	tagSize.Parent = tag
 
 	-- Choix du rôle : clic (tactile/souris) ET validation manette (Activated couvre les deux).
 	card.Activated:Connect(function()
@@ -229,15 +218,6 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	end)
 
 	cards[role] = card
-	cardLabels[role] = { title = title, tag = tag } -- pour re-localiser au changement de langue
-end
-
--- Ré-applique les libellés localisés des cartes (rôle + tagline). Appelé au changement de langue EN DIRECT.
-local function refreshCardLabels()
-	for role, l in cardLabels do
-		l.title.Text = Loc.get(Config.Roles.LABEL[role])
-		l.tag.Text = Loc.get(Config.Roles.TAGLINE[role])
-	end
 end
 
 -- Ré-initialise le choix de rôle (retour Hub / sortie de prépa) : on repart cartes ouvertes, aucun rôle.
@@ -297,25 +277,16 @@ function PrepHud.init()
 		buildCard(row, role, i, total)
 	end
 	refreshSelection()
-	Loc.changed:Connect(refreshCardLabels) -- changement de langue EN DIRECT -> re-localise rôles + taglines
 
 	-- (3) CHRONO en HAUT-CENTRE, GROS, typo du jeu (FredokaOne + contour noir). ⛔ juste le temps, aucun texte
 	-- en plus (fini le bandeau « Pick your role — 0/1 ready »).
-	chrono = Instance.new("TextLabel")
+	chrono = Theme.label({ font = Theme.FONT_TITLE, color = c3(UI.HIGHLIGHT), maxSize = 64 })
 	chrono.Name = "Chrono"
 	chrono.AnchorPoint = Vector2.new(0.5, 0)
 	chrono.Position = UDim2.fromScale(0.5, 0.02)
 	chrono.Size = UDim2.fromScale(0.3, 0.14)
-	chrono.BackgroundTransparency = 1
-	chrono.TextColor3 = c3(UI.HIGHLIGHT)
-	chrono.TextScaled = true
-	chrono.Font = Theme.FONT_TITLE
-	chrono.Text = ""
 	chrono.Parent = safe
 	Theme.outline(chrono, 3)
-	local cMax = Instance.new("UITextSizeConstraint")
-	cMax.MaxTextSize = 64
-	cMax.Parent = chrono
 
 	-- Remotes : le serveur pilote tout.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })

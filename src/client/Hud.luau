@@ -128,21 +128,12 @@ local function buildChip(
 	aspect.DominantAxis = Enum.DominantAxis.Height
 	aspect.Parent = badge
 
-	local val = Instance.new("TextLabel")
+	local val = Theme.label({ text = "0", maxSize = 18, align = Enum.TextXAlignment.Right })
 	val.Name = "Value"
-	val.BackgroundTransparency = 1
 	val.AnchorPoint = Vector2.new(1, 0.5)
 	val.Position = UDim2.fromScale(0.94, 0.5)
 	val.Size = UDim2.fromScale(0.6, 0.6)
-	val.Text = "0"
-	val.TextColor3 = c3(UI.TEXT)
-	val.TextXAlignment = Enum.TextXAlignment.Right
-	val.TextScaled = true
-	val.Font = Theme.FONT_BODY
 	val.Parent = chip
-	local m = Instance.new("UITextSizeConstraint")
-	m.MaxTextSize = 18
-	m.Parent = val
 	values[statKey] = val
 end
 
@@ -219,18 +210,10 @@ local function showEndScreen(
 		font: Enum.Font,
 		order: number
 	)
-		local l = Instance.new("TextLabel")
+		local l = Theme.label({ text = text, font = font, color = c3(colorRGB), maxSize = maxSize })
 		l.LayoutOrder = order
 		l.Size = UDim2.fromScale(0.9, h)
-		l.BackgroundTransparency = 1
-		l.TextColor3 = c3(colorRGB)
-		l.TextScaled = true
-		l.Font = font
-		l.Text = text
 		l.Parent = dialog.body
-		local m = Instance.new("UITextSizeConstraint")
-		m.MaxTextSize = maxSize
-		m.Parent = l
 	end
 
 	bigLine(Loc.get("end_secured"), 0.12, 24, UI.TEXT_DIM, Theme.FONT_BODY, 0)
@@ -312,20 +295,17 @@ function Hud.init()
 	chAspect.AspectRatio = 1
 	chAspect.DominantAxis = Enum.DominantAxis.Height
 	chAspect.Parent = chBadge
-	chronoLabel = Instance.new("TextLabel")
+	chronoLabel = Theme.label({
+		text = "--:--",
+		font = Theme.FONT_TITLE,
+		color = c3(UI.HIGHLIGHT),
+		maxSize = 26,
+		align = Enum.TextXAlignment.Right,
+	})
 	chronoLabel.AnchorPoint = Vector2.new(1, 0.5)
 	chronoLabel.Position = UDim2.fromScale(0.94, 0.5)
 	chronoLabel.Size = UDim2.fromScale(0.66, 0.66)
-	chronoLabel.BackgroundTransparency = 1
-	chronoLabel.Text = "--:--"
-	chronoLabel.TextColor3 = c3(UI.HIGHLIGHT)
-	chronoLabel.TextXAlignment = Enum.TextXAlignment.Right
-	chronoLabel.TextScaled = true
-	chronoLabel.Font = Theme.FONT_TITLE
 	chronoLabel.Parent = chronoPill
-	local chMax = Instance.new("UITextSizeConstraint")
-	chMax.MaxTextSize = 26
-	chMax.Parent = chronoLabel
 
 	-- (3) Puces Danger / Kits / Sécurisé.
 	local chipsRow = Instance.new("Frame")

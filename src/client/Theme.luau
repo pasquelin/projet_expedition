@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Loc = require(script.Parent.Loc)
 
 local UI = Config.Ui
 local c3 = UiTemplate.color3
@@ -47,6 +48,67 @@ function Theme.outline(node: GuiObject, thickness: number?): UIStroke
 	st.Thickness = thickness or 2
 	st.Parent = node
 	return st
+end
+
+-- Labels adossés à une CLÉ Loc : re-textés À CHAUD au changement de langue (⛔ fin du re-apply ad hoc par
+-- écran). UNE seule connexion Loc.changed pour tout le jeu ; chaque label s'auto-désenregistre à sa destruction.
+local localizedLabels: { [TextLabel]: { key: string, args: { [string]: any }? } } = {}
+Loc.changed:Connect(function()
+	for lbl, spec in localizedLabels do
+		lbl.Text = Loc.get(spec.key, spec.args)
+	end
+end)
+
+-- (Ré)associe un TextLabel à une CLÉ Loc : pose le texte localisé et le maintient à jour. Rappeler avec une
+-- AUTRE clé quand le contenu change (ex. rôle d'un joueur). Auto-désenregistrement à la destruction du label.
+function Theme.setLabelKey(lbl: TextLabel, key: string, args: { [string]: any }?)
+	if localizedLabels[lbl] == nil then
+		lbl.Destroying:Connect(function()
+			localizedLabels[lbl] = nil
+		end)
+	end
+	localizedLabels[lbl] = { key = key, args = args }
+	lbl.Text = Loc.get(key, args)
+end
+
+export type LabelOpts = {
+	key: string?, -- clé Loc (texte localisé + SUIVI à chaud) ; prioritaire sur `text`
+	args: { [string]: any }?, -- valeurs des {param} de la clé
+	text: string?, -- texte littéral si pas de clé (les labels dynamiques posent leur texte plus tard)
+	font: Enum.Font?, -- défaut FONT_BODY
+	color: Color3?, -- défaut la couleur de texte du thème
+	scaled: boolean?, -- TextScaled, défaut true
+	maxSize: number?, -- ajoute une UITextSizeConstraint si fourni
+	wrapped: boolean?, -- TextWrapped
+	align: Enum.TextXAlignment?, -- alignement horizontal
+}
+
+-- Fabrique un TextLabel avec le BOILERPLATE commun (fond transparent, police de marque, TextScaled, couleur,
+-- contrainte de taille) — ⛔ SOURCE UNIQUE du bloc répété dans ~8 écrans. Si `key`, le texte est localisé et
+-- re-localisé à chaud. L'appelant ne pose QUE la géométrie (Anchor/Position/Size/Parent) et le décor éventuel.
+function Theme.label(opts: LabelOpts): TextLabel
+	local lbl = Instance.new("TextLabel")
+	lbl.BackgroundTransparency = 1
+	lbl.Font = opts.font or Theme.FONT_BODY
+	lbl.TextScaled = opts.scaled ~= false
+	lbl.TextColor3 = opts.color or c3(UI.TEXT)
+	if opts.wrapped then
+		lbl.TextWrapped = true
+	end
+	if opts.align then
+		lbl.TextXAlignment = opts.align
+	end
+	if opts.maxSize then
+		local m = Instance.new("UITextSizeConstraint")
+		m.MaxTextSize = opts.maxSize
+		m.Parent = lbl
+	end
+	if opts.key then
+		Theme.setLabelKey(lbl, opts.key, opts.args)
+	else
+		lbl.Text = opts.text or "" -- défaut vide (les labels dynamiques posent leur texte plus tard)
+	end
+	return lbl
 end
 
 local shopRef: Instance? = nil

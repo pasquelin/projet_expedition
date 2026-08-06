@@ -60,19 +60,17 @@ local function build(player: Player, character: Model)
 		bb.MaxDistance = 120 -- se masque au loin (perf + lisibilité)
 		bb.Parent = head
 
-		local roleLabel = Instance.new("TextLabel")
+		-- Clé dynamique (rôle + couleur changent ensemble, rôle vide possible) : boilerplate via Theme.label, la
+		-- mise à jour reste gérée par le handler PlayerRole (pas de suivi de clé auto ici).
+		local roleLabel = Theme.label({
+			text = roleText(roleOf[player.UserId] or ""),
+			color = UiTemplate.roleColor(roleOf[player.UserId] or ""),
+			maxSize = 20,
+		})
 		roleLabel.Name = "Role"
-		roleLabel.BackgroundTransparency = 1
 		roleLabel.Size = UDim2.fromScale(1, 0.55)
-		roleLabel.Text = roleText(roleOf[player.UserId] or "")
-		roleLabel.TextColor3 = UiTemplate.roleColor(roleOf[player.UserId] or "")
-		roleLabel.TextScaled = true
-		roleLabel.Font = Theme.FONT_BODY
 		roleLabel.TextStrokeTransparency = 0.4
 		roleLabel.Parent = bb
-		local rMax = Instance.new("UITextSizeConstraint")
-		rMax.MaxTextSize = 20
-		rMax.Parent = roleLabel
 
 		local barBg = Instance.new("Frame")
 		barBg.Name = "HealthBg"

@@ -12,7 +12,6 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local CompassCore = require(ReplicatedStorage.Shared.Core.CompassCore)
 local UiTemplate = require(script.Parent.UiTemplate)
-local Loc = require(script.Parent.Loc)
 local Theme = require(script.Parent.Theme)
 
 local Compass = {}
@@ -40,10 +39,10 @@ local NEUTRAL_COLOR = c3(Config.Ui.TEXT_NEUTRAL) -- coéquipier sans rôle (sour
 -- Points cardinaux (CORE §7 amendé) : directions FIXES du monde -> cap PRÉCALCULÉ (jamais recalculé par
 -- frame). Convention : N = -Z, E = +X, S = +Z, O = -X (bearingXZ, même repère que caméra/cibles).
 local CARDINALS = {
-	{ text = Loc.get("compass_n"), bearing = bearingXZ(0, -1) },
-	{ text = Loc.get("compass_e"), bearing = bearingXZ(1, 0) },
-	{ text = Loc.get("compass_s"), bearing = bearingXZ(0, 1) },
-	{ text = Loc.get("compass_o"), bearing = bearingXZ(-1, 0) },
+	{ key = "compass_n", bearing = bearingXZ(0, -1) },
+	{ key = "compass_e", bearing = bearingXZ(1, 0) },
+	{ key = "compass_s", bearing = bearingXZ(0, 1) },
+	{ key = "compass_o", bearing = bearingXZ(-1, 0) },
 }
 local cardinalLabels: { TextLabel } = {}
 
@@ -183,22 +182,15 @@ function Compass.init()
 
 	-- Points cardinaux N/E/S/O (CORE §7 amendé) : labels persistants, repositionnés chaque frame.
 	for _, card in ipairs(CARDINALS) do
-		local lbl = Instance.new("TextLabel")
-		lbl.Name = "Card_" .. card.text
+		-- Label auto-localisé (Theme.label suit la clé) : N/E/S/O se re-textent à chaud au changement de langue.
+		local lbl = Theme.label({ key = card.key, color = c3(CFG.cardinalColor), maxSize = 14 })
+		lbl.Name = "Card_" .. card.key
 		lbl.AnchorPoint = Vector2.new(0.5, 0.5)
 		lbl.Size = UDim2.fromScale(0.08, 0.8)
-		lbl.BackgroundTransparency = 1
-		lbl.Text = card.text
-		lbl.TextColor3 = c3(CFG.cardinalColor)
 		lbl.TextTransparency = 0.15
-		lbl.TextScaled = true
-		lbl.Font = Theme.FONT_BODY
 		lbl.ZIndex = 3
 		lbl.Visible = false
 		lbl.Parent = strip
-		local lblMax = Instance.new("UITextSizeConstraint")
-		lblMax.MaxTextSize = 14
-		lblMax.Parent = lbl
 		cardinalLabels[#cardinalLabels + 1] = lbl
 	end
 

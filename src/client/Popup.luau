@@ -98,21 +98,13 @@ function Popup.start()
 
 	-- Contenu qui REMPLIT le corps (⛔ plus de colonne centrée qui laissait un grand vide au-dessus) :
 	-- description en HAUT (juste sous le header), rangée de boutons ANCRÉE EN BAS.
-	msgLabel = Instance.new("TextLabel")
+	-- Accroche : police de marque (Theme.label = source unique du bloc label), description GROSSE (cf. pack).
+	msgLabel = Theme.label({ font = Theme.FONT_TITLE, wrapped = true, maxSize = 32 })
 	msgLabel.Name = "Message"
 	msgLabel.AnchorPoint = Vector2.new(0.5, 0)
 	msgLabel.Position = UDim2.fromScale(0.5, 0.04)
 	msgLabel.Size = UDim2.fromScale(0.96, 0.55)
-	msgLabel.BackgroundTransparency = 1
-	msgLabel.TextColor3 = c3(UI.TEXT)
-	msgLabel.TextScaled = true
-	msgLabel.TextWrapped = true
-	msgLabel.Font = Theme.FONT_TITLE -- accroche : police de marque (source unique Theme)
-	msgLabel.Text = ""
 	msgLabel.Parent = dialog.body
-	local mMax = Instance.new("UITextSizeConstraint")
-	mMax.MaxTextSize = 32 -- description GROSSE (cf. pack)
-	mMax.Parent = msgLabel
 	Theme.outline(msgLabel, 2) -- contour noir (comme les textes du pack)
 
 	-- Avatar OPTIONNEL à GAUCHE (façon pack : image encadrée sombre + texte à droite). Masqué par défaut ;

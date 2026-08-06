@@ -130,20 +130,16 @@ function ExpeditionIntro.init()
 	overlay.Enabled = false
 	overlay.Parent = player:WaitForChild("PlayerGui")
 
-	countLabel = Instance.new("TextLabel")
+	countLabel = Theme.label({
+		font = Theme.FONT_TITLE,
+		color = UiTemplate.color3(Config.Ui.COUNTDOWN),
+		maxSize = 200,
+	})
 	countLabel.AnchorPoint = Vector2.new(0.5, 0.5)
 	countLabel.Position = UDim2.fromScale(0.5, 0.42)
 	countLabel.Size = UDim2.fromScale(0.4, 0.4)
-	countLabel.BackgroundTransparency = 1
-	countLabel.Text = ""
-	countLabel.TextColor3 = UiTemplate.color3(Config.Ui.COUNTDOWN)
-	countLabel.TextScaled = true
-	countLabel.Font = Theme.FONT_TITLE
 	countLabel.TextStrokeTransparency = 0.3
 	countLabel.Parent = overlay
-	local maxSize = Instance.new("UITextSizeConstraint")
-	maxSize.MaxTextSize = 200
-	maxSize.Parent = countLabel
 
 	-- Respawn (retour Hub, respawn camp) : rendre la caméra au personnage (sauf pendant l'intro).
 	player.CharacterAdded:Connect(function()
