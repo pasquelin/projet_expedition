@@ -163,16 +163,18 @@ function ExpeditionIntro.init()
 	overlay.Enabled = false
 	overlay.Parent = player:WaitForChild("PlayerGui")
 
+	-- MÊME style que le chrono : couleur HIGHLIGHT (doré) + contour noir (UIStroke). Contour plus épais car le
+	-- décompte est bien plus gros que le chrono.
 	countLabel = Theme.label({
 		font = Theme.FONT_TITLE,
-		color = UiTemplate.color3(Config.Ui.COUNTDOWN),
+		color = UiTemplate.color3(Config.Ui.HIGHLIGHT),
 		maxSize = 200,
 	})
 	countLabel.AnchorPoint = Vector2.new(0.5, 0.5)
 	countLabel.Position = UDim2.fromScale(0.5, 0.42)
 	countLabel.Size = UDim2.fromScale(0.4, 0.4)
-	countLabel.TextStrokeTransparency = 0.3
 	countLabel.Parent = overlay
+	Theme.outline(countLabel, 6)
 
 	-- Son du décompte (2D, joué au « 3-2-1 »). Repli silencieux si l'ID est vide.
 	if Config.Sounds.COUNTDOWN ~= "" then
