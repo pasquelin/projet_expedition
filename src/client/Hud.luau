@@ -59,7 +59,7 @@ local function buildStatBar(
 	local barBg, fill = UiTemplate.bar(unit, col) -- pilule + reflet stylés (source unique UiTemplate.bar)
 	barBg.AnchorPoint = Vector2.new(1, 0.5)
 	barBg.Position = UDim2.fromScale(1, 0.5)
-	barBg.Size = UDim2.fromScale(0.72, 0.44)
+	barBg.Size = UDim2.fromScale(0.72, 0.3) -- barre plus FINE
 	fills[statKey] = fill
 
 	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur). Plus petite
@@ -67,7 +67,7 @@ local function buildStatBar(
 	local badge = UiTemplate.badge(unit, iconId, col)
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.fromScale(0, 0.5)
-	badge.Size = UDim2.fromScale(0.72, 0.72)
+	badge.Size = UDim2.fromScale(0.85, 0.85) -- ⛔ MÊME fraction que les puces -> les 6 ronds ont la MÊME taille
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -99,7 +99,7 @@ local function buildChip(
 
 	local badge = UiTemplate.badge(chip, iconId, badgeColor)
 	badge.LayoutOrder = 0
-	badge.Size = UDim2.fromScale(0.9, 0.9) -- carré (aspect) ~ MÊME hauteur que le texte
+	badge.Size = UDim2.fromScale(0.85, 0.85) -- ⛔ MÊME fraction que les barres -> les 6 ronds ont la MÊME taille
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -221,21 +221,22 @@ function Hud.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	screenGui = gui
 
-	-- HUD haut : TOUT sur UNE seule ligne — barres à GAUCHE, chrono au CENTRE (gros, composant partagé avec la
-	-- préparation), puces à DROITE. Les trois sont ancrés au MÊME Y (zone sûre, sous la barre système).
-	local BAND_Y = 0.03
+	-- HUD haut, tout ALIGNÉ sur la même bande (même Y, même hauteur de ligne -> les 6 ronds sont alignés) :
+	-- barres CENTRÉES, chrono CENTRÉ juste dessous, puces à DROITE sur la ligne des barres.
+	local BAND_Y = 0.035
+	local ROW_H = 0.06 -- hauteur commune barres/puces : garantit des ronds de MÊME taille des deux côtés
 
-	-- (1) Les 3 barres, à GAUCHE.
+	-- (1) Les 3 barres, CENTRÉES.
 	local barsRow = Instance.new("Frame")
 	barsRow.Name = "Bars"
-	barsRow.AnchorPoint = Vector2.new(0, 0)
-	barsRow.Position = UDim2.fromScale(0.02, BAND_Y)
-	barsRow.Size = UDim2.fromScale(0.42, 0.08)
+	barsRow.AnchorPoint = Vector2.new(0.5, 0)
+	barsRow.Position = UDim2.fromScale(0.5, BAND_Y)
+	barsRow.Size = UDim2.fromScale(0.42, ROW_H)
 	barsRow.BackgroundTransparency = 1
 	barsRow.Parent = gui
 	local barsList = Instance.new("UIListLayout")
 	barsList.FillDirection = Enum.FillDirection.Horizontal
-	barsList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	barsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	barsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	barsList.SortOrder = Enum.SortOrder.LayoutOrder
 	barsList.Padding = UDim.new(0, 10)
@@ -244,21 +245,21 @@ function Hud.init()
 	buildStatBar(barsRow, "BarVie", Config.Icons.VIE, UI.BAR_VIE, 1)
 	buildStatBar(barsRow, "BarVitesse", Config.Icons.VITESSE, UI.BAR_VITESSE, 2)
 
-	-- (2) CHRONO au CENTRE : GROS, IDENTIQUE à la préparation (composant partagé Theme.chrono).
+	-- (2) CHRONO CENTRÉ, juste SOUS les barres. GROS, IDENTIQUE à la préparation (composant partagé Theme.chrono).
 	chronoLabel = Theme.chrono()
 	chronoLabel.AnchorPoint = Vector2.new(0.5, 0)
-	chronoLabel.Position = UDim2.fromScale(0.5, BAND_Y)
-	chronoLabel.Size = UDim2.fromScale(0.16, 0.09)
+	chronoLabel.Position = UDim2.fromScale(0.5, BAND_Y + ROW_H + 0.005)
+	chronoLabel.Size = UDim2.fromScale(0.16, 0.06)
 	chronoLabel.Text = "--:--"
 	chronoLabel.Parent = gui
 
-	-- (3) Puces Danger / Kits / Sécurisé, à DROITE, sur la MÊME ligne (horizontal), compactes : icône + valeur
-	-- collées, sans fond, typo du jeu.
+	-- (3) Puces Danger / Kits / Sécurisé, à DROITE, sur la MÊME ligne que les barres (même Y + même ROW_H ->
+	-- ronds alignés ET de même taille). Icône + valeur collées, sans fond, typo du jeu.
 	local chips = Instance.new("Frame")
 	chips.Name = "Chips"
 	chips.AnchorPoint = Vector2.new(1, 0)
 	chips.Position = UDim2.fromScale(0.98, BAND_Y)
-	chips.Size = UDim2.fromScale(0.26, 0.05)
+	chips.Size = UDim2.fromScale(0.22, ROW_H)
 	chips.BackgroundTransparency = 1
 	chips.Parent = gui
 	local chipsList = Instance.new("UIListLayout")
@@ -266,7 +267,7 @@ function Hud.init()
 	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0, 12)
+	chipsList.Padding = UDim.new(0, 10)
 	chipsList.Parent = chips
 	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
