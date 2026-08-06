@@ -64,13 +64,13 @@ local function build(player: Player, character: Model)
 		bb.Name = "OverheadTag"
 		bb.Adornee = head
 		bb.AlwaysOnTop = true
-		bb.Size = UDim2.fromOffset(200, 66) -- NOM + RÔLE + barre de vie empilés dans UN SEUL billboard (groupés)
-		bb.StudsOffset = Vector3.new(0, 2.9, 0)
+		bb.Size = UDim2.fromOffset(150, 46) -- NOM + RÔLE + barre de vie empilés dans UN SEUL billboard (compact)
+		bb.StudsOffset = Vector3.new(0, 2, 0) -- proche de la tête (pas de grand vide au-dessus)
 		bb.MaxDistance = 120 -- se masque au loin (perf + lisibilité)
 		bb.Parent = head
 
 		-- NOM du joueur (remplace le nametag natif désactivé) : en HAUT, regroupé avec le rôle.
-		local nameLabel = Theme.label({ text = player.DisplayName, maxSize = 18 })
+		local nameLabel = Theme.label({ text = player.DisplayName, maxSize = 14 })
 		nameLabel.Name = "PlayerName"
 		nameLabel.AnchorPoint = Vector2.new(0.5, 0)
 		nameLabel.Position = UDim2.fromScale(0.5, 0)
@@ -83,7 +83,7 @@ local function build(player: Player, character: Model)
 		local roleLabel = Theme.label({
 			text = roleText(roleOf[player.UserId] or ""),
 			color = UiTemplate.roleColor(roleOf[player.UserId] or ""),
-			maxSize = 20,
+			maxSize = 16,
 		})
 		roleLabel.Name = "Role"
 		roleLabel.AnchorPoint = Vector2.new(0.5, 0)

@@ -38,6 +38,7 @@ local present = 0
 local meReady = false
 local myRole: string? = nil
 local cards: { [string]: TextButton } = {}
+local cardContent: { [string]: Frame } = {} -- visuel (fond/bandeau/textes) qui se soulève, par rôle
 local picking = true -- true = cartes affichées ; false = rôle choisi, menu replié
 local gui: ScreenGui
 local chrono: TextLabel
@@ -75,23 +76,23 @@ local function refreshCards()
 	end
 end
 
--- Applique l'aspect « soulevé » (hover PC / sélection manette) ou repos à une carte.
-local function setLifted(card: TextButton, lifted: boolean)
-	local base = card:GetAttribute("BaseY") :: number
-	local goalY = if lifted then UDim.new(base, UI.CARD_LIFT) else UDim.new(base, 0)
-	TweenService:Create(card, TweenInfo.new(UI.CARD_TWEEN, Enum.EasingStyle.Quad), {
-		Position = UDim2.new(card.Position.X, goalY),
+-- Applique l'aspect « soulevé » (hover PC / sélection manette) ou repos au VISUEL d'une carte. Le bouton
+-- extérieur reste en place (piloté par le UIListLayout) ; seul le visuel se décale vers le haut (offset px).
+local function setLifted(content: Frame, lifted: boolean)
+	local goalY = if lifted then UI.CARD_LIFT else 0
+	TweenService:Create(content, TweenInfo.new(UI.CARD_TWEEN, Enum.EasingStyle.Quad), {
+		Position = UDim2.fromOffset(0, goalY),
 	}):Play()
 end
 
 -- Reflète le rôle sélectionné : liseré accentué + fond teinté sur MA carte choisie.
 local function refreshSelection()
-	for role, card in cards do
-		local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
+	for role, content in cardContent do
+		local stroke = content:FindFirstChildOfClass("UIStroke") :: UIStroke
 		local selected = role == myRole
 		stroke.Color = if selected then accent(role) else c3(UI.CARD_STROKE)
 		stroke.Thickness = if selected then 3 else 1
-		card.BackgroundColor3 = if selected
+		content.BackgroundColor3 = if selected
 			then accent(role):Lerp(c3(UI.CARD_BG), 0.78)
 			else c3(UI.CARD_BG)
 	end
@@ -101,36 +102,41 @@ end
 -- ⚠️ EXCEPTION ASSUMÉE au « kit only » (comme LoadingScreen) : Theme.card est PASSIF (Active=false, non
 -- cliquable) — inadapté à une carte INTERACTIVE (clic + focus manette + survol). Ce composant reste donc en
 -- code ; les polices passent par Theme.FONT_* (source unique) et les strokes/coins sont factorisés au besoin.
-local function buildCard(container: Frame, role: string, index: number, total: number)
-	-- Carte propre : fond sombre + bandeau d'accent (couleur du rôle) + titre + tagline. Épuré (pas de texture).
+local function buildCard(container: Frame, role: string, index: number)
+	-- Carte = BOUTON TRANSPARENT : élément du UIListLayout (espacement fixe) + cible clic/focus manette. On ne
+	-- fixe QUE la taille (hauteur en scale -> responsive ; largeur dérivée de l'aspect). Position gérée par le layout.
 	local card = Instance.new("TextButton")
 	card.Name = "Card_" .. role
 	card.AutoButtonColor = false
-	card.BackgroundColor3 = c3(UI.CARD_BG)
-	card.BorderSizePixel = 0
+	card.BackgroundTransparency = 1
 	card.Text = ""
 	card.Selectable = true -- navigation manette / TV
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.ClipsDescendants = true
-	local baseY = 0.5
-	card:SetAttribute("BaseY", baseY)
-	card.Position = UDim2.fromScale((index - 0.5) / total, baseY)
-	card.Size = UDim2.fromScale(0.94 / total, 0.86)
+	card.LayoutOrder = index
+	card.Size = UDim2.fromScale(0.2, 0.86) -- la largeur RÉELLE vient de l'aspect (DominantAxis = Height)
 	card.Parent = container
-
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = 0.72 -- cartes verticales, cohérentes de la montre au 4K
+	ratio.DominantAxis = Enum.DominantAxis.Height
 	ratio.Parent = card
+
+	-- VISUEL de la carte (fond + bandeau + textes) dans un wrapper qui se SOULÈVE au survol/sélection ; le bouton
+	-- extérieur, lui, reste en place pour le layout. ClipsDescendants sur le visuel (coins arrondis).
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.BackgroundColor3 = c3(UI.CARD_BG)
+	content.BorderSizePixel = 0
+	content.Size = UDim2.fromScale(1, 1)
+	content.ClipsDescendants = true
+	content.Parent = card
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = CARD_RADIUS
-	corner.Parent = card
+	corner.Parent = content
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = c3(UI.CARD_STROKE)
 	stroke.Thickness = 1
-	stroke.Parent = card
+	stroke.Parent = content
 
-	-- Curseur de sélection manette SUR MESURE (même radius que la carte) : remplace le halo par défaut de
-	-- Roblox dont le radius ne colle pas. Un cadre arrondi lumineux, positionné par Roblox quand la carte a le focus.
+	-- Curseur de sélection manette SUR MESURE (même radius que la carte) : sur le BOUTON (pas le visuel qui bouge).
 	local selFrame = Instance.new("Frame")
 	selFrame.Name = "Focus"
 	selFrame.BackgroundTransparency = 1
@@ -152,10 +158,10 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	header.AnchorPoint = Vector2.new(0.5, 0)
 	header.Position = UDim2.fromScale(0.5, 0)
 	header.Size = UDim2.fromScale(1, 0.42)
-	header.Parent = card
-	-- Coins arrondis du header : le ClipsDescendants de la carte clippe en RECTANGLE (il ne suit PAS le
-	-- UICorner), donc sans ça le bandeau coloré déborde en coins carrés au-dessus du radius de la carte. Les
-	-- coins bas du header tombent sur le corps sombre de la carte -> invisibles.
+	header.Parent = content
+	-- Coins arrondis du header : le ClipsDescendants du visuel clippe en RECTANGLE (il ne suit PAS le UICorner),
+	-- donc sans ça le bandeau coloré déborde en coins carrés au-dessus du radius. Les coins bas tombent sur le
+	-- corps sombre -> invisibles.
 	local headerCorner = Instance.new("UICorner")
 	headerCorner.CornerRadius = CARD_RADIUS
 	headerCorner.Parent = header
@@ -179,7 +185,7 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.fromScale(0.5, 0.6)
 	title.Size = UDim2.fromScale(0.92, 0.16)
-	title.Parent = card
+	title.Parent = content
 
 	local tag = Theme.label({
 		key = Config.Roles.TAGLINE[role],
@@ -190,7 +196,7 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
 	tag.Position = UDim2.fromScale(0.5, 0.82)
 	tag.Size = UDim2.fromScale(0.92, 0.2)
-	tag.Parent = card
+	tag.Parent = content
 
 	-- Choix du rôle : clic (tactile/souris) ET validation manette (Activated couvre les deux).
 	card.Activated:Connect(function()
@@ -203,21 +209,22 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 		picking = false -- rôle choisi -> replier le menu, montrer « Change role »
 		refreshCards()
 	end)
-	-- « Soulever » au survol (PC) et à la sélection (manette/TV) — même feel sur tous les supports.
+	-- « Soulever » le VISUEL au survol (PC) et à la sélection (manette/TV) — même feel sur tous les supports.
 	card.MouseEnter:Connect(function()
-		setLifted(card, true)
+		setLifted(content, true)
 	end)
 	card.MouseLeave:Connect(function()
-		setLifted(card, false)
+		setLifted(content, false)
 	end)
 	card.SelectionGained:Connect(function()
-		setLifted(card, true)
+		setLifted(content, true)
 	end)
 	card.SelectionLost:Connect(function()
-		setLifted(card, false)
+		setLifted(content, false)
 	end)
 
 	cards[role] = card
+	cardContent[role] = content
 end
 
 -- Ré-initialise le choix de rôle (retour Hub / sortie de prépa) : on repart cartes ouvertes, aucun rôle.
@@ -270,11 +277,19 @@ function PrepHud.init()
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
-	row.Size = UDim2.fromScale(0.68, 0.4)
+	row.Size = UDim2.fromScale(0.9, 0.4)
 	row.Parent = safe
-	local total = #Role.ORDER
+	-- ⛔ Espacement FIXE entre cartes (px) quelle que soit la largeur d'écran : le UIListLayout centre le groupe,
+	-- seule la TAILLE des cartes est responsive (hauteur en scale + aspect). Fini les « trous » sur écran large.
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Padding = UDim.new(0, 18) -- écart FIXE entre cartes
+	rowLayout.Parent = row
 	for i, role in ipairs(Role.ORDER) do
-		buildCard(row, role, i, total)
+		buildCard(row, role, i)
 	end
 	refreshSelection()
 

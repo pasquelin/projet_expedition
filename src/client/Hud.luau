@@ -73,7 +73,8 @@ local function buildStatBar(
 	aspect.Parent = badge
 end
 
--- Une puce (Danger/Kits/Sécurisé) : pastille d'icône + valeur, sur un fond arrondi sombre.
+-- Une puce (Danger/Kits/Sécurisé) EN HAUT À DROITE : icône + valeur COLLÉES (petit écart), SANS fond, typo du
+-- jeu (FredokaOne + léger contour pour la lisibilité sur le décor). L'appelant l'empile dans un UIListLayout.
 local function buildChip(
 	parent: Instance,
 	statKey: string,
@@ -84,30 +85,36 @@ local function buildChip(
 	local chip = Instance.new("Frame")
 	chip.Name = statKey
 	chip.LayoutOrder = order
-	chip.BackgroundColor3 = c3(UI.PANEL_BG)
-	chip.BackgroundTransparency = 0.3
-	chip.BorderSizePixel = 0
-	chip.Size = UDim2.fromScale(0.31, 1)
+	chip.BackgroundTransparency = 1
+	chip.Size = UDim2.fromScale(1, 0.28)
 	chip.Parent = parent
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = chip
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Padding = UDim.new(0, 6) -- « collé » : petit écart icône <-> valeur
+	rowLayout.Parent = chip
 
 	local badge = UiTemplate.badge(chip, iconId, badgeColor)
-	badge.AnchorPoint = Vector2.new(0, 0.5)
-	badge.Position = UDim2.fromScale(0.04, 0.5)
-	badge.Size = UDim2.fromScale(0.8, 0.8)
+	badge.LayoutOrder = 0
+	badge.Size = UDim2.fromScale(1, 1) -- carré = hauteur de la ligne (aspect Height)
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
 	aspect.Parent = badge
 
-	local val = Theme.label({ text = "0", maxSize = 18, align = Enum.TextXAlignment.Right })
+	local val = Theme.label({
+		text = "0",
+		font = Theme.FONT_TITLE,
+		maxSize = 22,
+		align = Enum.TextXAlignment.Left,
+	})
 	val.Name = "Value"
-	val.AnchorPoint = Vector2.new(1, 0.5)
-	val.Position = UDim2.fromScale(0.94, 0.5)
-	val.Size = UDim2.fromScale(0.6, 0.6)
+	val.LayoutOrder = 1
+	val.Size = UDim2.fromScale(0.55, 0.9)
 	val.Parent = chip
+	Theme.outline(val, 2) -- lisibilité sur le décor (pas de fond noir)
 	values[statKey] = val
 end
 
@@ -249,55 +256,37 @@ function Hud.init()
 	buildStatBar(barsRow, "BarVie", Config.Icons.VIE, UI.BAR_VIE, 1)
 	buildStatBar(barsRow, "BarVitesse", Config.Icons.VITESSE, UI.BAR_VITESSE, 2)
 
-	-- (2) Chrono, juste sous les barres.
-	local chronoPill = Instance.new("Frame")
-	chronoPill.Name = "Chrono"
-	chronoPill.LayoutOrder = 1
-	chronoPill.BackgroundColor3 = c3(UI.PANEL_BG)
-	chronoPill.BackgroundTransparency = 0.25
-	chronoPill.BorderSizePixel = 0
-	chronoPill.Size = UDim2.fromScale(0.34, 0.24)
-	chronoPill.Parent = top
-	local chCorner = Instance.new("UICorner")
-	chCorner.CornerRadius = UDim.new(1, 0)
-	chCorner.Parent = chronoPill
-	local chBadge = UiTemplate.badge(chronoPill, Config.Icons.CHRONO, c3(UI.HIGHLIGHT))
-	chBadge.AnchorPoint = Vector2.new(0, 0.5)
-	chBadge.Position = UDim2.fromScale(0.03, 0.5)
-	chBadge.Size = UDim2.fromScale(0.82, 0.82)
-	local chAspect = Instance.new("UIAspectRatioConstraint")
-	chAspect.AspectRatio = 1
-	chAspect.DominantAxis = Enum.DominantAxis.Height
-	chAspect.Parent = chBadge
+	-- (2) CHRONO sous les barres : GROS texte typo du jeu (IDENTIQUE à la préparation), sans pastille ni icône.
 	chronoLabel = Theme.label({
 		text = "--:--",
 		font = Theme.FONT_TITLE,
 		color = c3(UI.HIGHLIGHT),
-		maxSize = 26,
-		align = Enum.TextXAlignment.Right,
+		maxSize = 44,
 	})
-	chronoLabel.AnchorPoint = Vector2.new(1, 0.5)
-	chronoLabel.Position = UDim2.fromScale(0.94, 0.5)
-	chronoLabel.Size = UDim2.fromScale(0.66, 0.66)
-	chronoLabel.Parent = chronoPill
+	chronoLabel.Name = "Chrono"
+	chronoLabel.LayoutOrder = 1
+	chronoLabel.Size = UDim2.fromScale(0.6, 0.4)
+	chronoLabel.Parent = top
+	Theme.outline(chronoLabel, 3)
 
-	-- (3) Puces Danger / Kits / Sécurisé.
-	local chipsRow = Instance.new("Frame")
-	chipsRow.Name = "Chips"
-	chipsRow.LayoutOrder = 2
-	chipsRow.BackgroundTransparency = 1
-	chipsRow.Size = UDim2.fromScale(1, 0.24)
-	chipsRow.Parent = top
+	-- (3) Puces Danger / Kits / Sécurisé : EN HAUT À DROITE, icône + valeur COLLÉES, SANS fond, typo du jeu.
+	local chips = Instance.new("Frame")
+	chips.Name = "Chips"
+	chips.AnchorPoint = Vector2.new(1, 0)
+	chips.Position = UDim2.fromScale(0.98, 0.04)
+	chips.Size = UDim2.fromScale(0.16, 0.22)
+	chips.BackgroundTransparency = 1
+	chips.Parent = gui
 	local chipsList = Instance.new("UIListLayout")
-	chipsList.FillDirection = Enum.FillDirection.Horizontal
-	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
+	chipsList.FillDirection = Enum.FillDirection.Vertical
+	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	chipsList.VerticalAlignment = Enum.VerticalAlignment.Top
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0.02, 0)
-	chipsList.Parent = chipsRow
-	buildChip(chipsRow, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
-	buildChip(chipsRow, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
-	buildChip(chipsRow, "Secured", Config.Icons.SECURED, c3(UI.HIGHLIGHT), 2)
+	chipsList.Padding = UDim.new(0.06, 0)
+	chipsList.Parent = chips
+	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
+	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
+	buildChip(chips, "Secured", Config.Icons.SECURED, c3(UI.HIGHLIGHT), 2)
 
 	-- Toast (notices / états), bas-centre.
 	toast = Instance.new("TextLabel")
