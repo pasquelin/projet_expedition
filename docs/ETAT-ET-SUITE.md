@@ -70,9 +70,16 @@ Ensuite : ajuster tailles/positions du HUD au playtest (tout est en `Scale`).
 
 ## Prérequis contenu PAR CARTE (couture — cf. `README.md` § « Éditer une carte »)
 
-Chaque monde : **`SpawnLocation`(s)** au camp (arrivée + respawn), **`ExitPortal`** (BasePart-zone, sinon pas
-d'extraction possible), attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la carte. Défauts :
-chrono 600 s, vies 3.
+Chaque monde : **`SpawnLocation`(s)** au camp (arrivée + respawn) ou la couture **`SpawnCamp`**, **`ExitPortal`**
+(BasePart-zone, sinon pas d'extraction possible), un **`Portal`** `Destination="Hub"` (= abandon, retour Hub seul
+et sans malus), attributs **`Chrono`** (secondes) et **`Vies`** sur le Model de la carte. Défauts : chrono 600 s,
+vies 3.
+
+✅ **Fait (13 cartes de match : Entrainement + Map01..Map12)** : `SpawnCamp` posé au SOL sous le `SpawnPoint` du
+pack (le marqueur flotte de ~10 studs — le camp, lui, ne fait plus tomber), `ExitPortal` 14×10×14 à 215–344 studs
+du camp sur un sol marchable et dégagé, `Portal`→Hub à 16 studs du camp. Reste PAR CARTE : les attributs
+`Chrono`/`Vies` (défauts en attendant) et le calibrage à la main des emplacements (placés par mesure, pas par
+intention de level design).
 
 ---
 
