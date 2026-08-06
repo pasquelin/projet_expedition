@@ -1,8 +1,9 @@
 --!strict
--- PROJET EXPEDITION — OverheadTags : étiquette de tête des AUTRES joueurs (CORE §2.3) — RÔLE choisi + BARRE
--- DE VIE, au-dessus de leur personnage, JAMAIS au-dessus du mien (ne pas gêner ma vue). Rôle = Net "PlayerRole" ;
--- Vie = Net "Health" (Vie LOGIQUE diffusée à tous par DamageService — la Vie moteur, elle, reste pleine).
--- 100 % event-driven, aucun polling. Couleurs = Config. Require instance.
+-- PROJET EXPEDITION — OverheadTags : étiquette de tête des AUTRES joueurs (CORE §2.3) — NOM + RÔLE choisi +
+-- BARRE DE VIE, REGROUPÉS dans UN SEUL billboard au-dessus d'eux, JAMAIS au-dessus du mien (ne pas gêner ma
+-- vue). Le nametag NATIF est désactivé (DisplayDistanceType=None) pour éviter un 2ᵉ billboard qui « dérive »
+-- de nous selon la caméra. Rôle = Net "PlayerRole" ; Vie = Net "Health" (Vie LOGIQUE diffusée par DamageService
+-- — la Vie moteur reste pleine). 100 % event-driven, aucun polling. Couleurs = Config. Require instance.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -51,24 +52,43 @@ local function build(player: Player, character: Model)
 			return
 		end
 
+		-- ⛔ Masque le nametag NATIF (nom + vie moteur) : sinon il flotte dans un billboard SÉPARÉ du nôtre et
+		-- « dérive » selon la caméra. On regroupe TOUT (nom + rôle + vie) dans NOTRE seul BillboardGui (local à
+		-- ce client). Idempotent : re-posé à chaque (re)spawn via build().
+		local humanoid = character:FindFirstChildWhichIsA("Humanoid")
+		if humanoid then
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		end
+
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "OverheadTag"
 		bb.Adornee = head
 		bb.AlwaysOnTop = true
-		bb.Size = UDim2.fromOffset(190, 52)
-		bb.StudsOffset = Vector3.new(0, 2.6, 0)
+		bb.Size = UDim2.fromOffset(200, 66) -- NOM + RÔLE + barre de vie empilés dans UN SEUL billboard (groupés)
+		bb.StudsOffset = Vector3.new(0, 2.9, 0)
 		bb.MaxDistance = 120 -- se masque au loin (perf + lisibilité)
 		bb.Parent = head
 
-		-- Clé dynamique (rôle + couleur changent ensemble, rôle vide possible) : boilerplate via Theme.label, la
-		-- mise à jour reste gérée par le handler PlayerRole (pas de suivi de clé auto ici).
+		-- NOM du joueur (remplace le nametag natif désactivé) : en HAUT, regroupé avec le rôle.
+		local nameLabel = Theme.label({ text = player.DisplayName, maxSize = 18 })
+		nameLabel.Name = "PlayerName"
+		nameLabel.AnchorPoint = Vector2.new(0.5, 0)
+		nameLabel.Position = UDim2.fromScale(0.5, 0)
+		nameLabel.Size = UDim2.fromScale(1, 0.34)
+		nameLabel.TextStrokeTransparency = 0.4
+		nameLabel.Parent = bb
+
+		-- RÔLE sous le nom (clé dynamique : rôle + couleur changent ensemble, rôle vide possible). Boilerplate via
+		-- Theme.label ; la mise à jour reste gérée par le handler PlayerRole (pas de suivi de clé auto ici).
 		local roleLabel = Theme.label({
 			text = roleText(roleOf[player.UserId] or ""),
 			color = UiTemplate.roleColor(roleOf[player.UserId] or ""),
 			maxSize = 20,
 		})
 		roleLabel.Name = "Role"
-		roleLabel.Size = UDim2.fromScale(1, 0.55)
+		roleLabel.AnchorPoint = Vector2.new(0.5, 0)
+		roleLabel.Position = UDim2.fromScale(0.5, 0.34)
+		roleLabel.Size = UDim2.fromScale(1, 0.34)
 		roleLabel.TextStrokeTransparency = 0.4
 		roleLabel.Parent = bb
 
