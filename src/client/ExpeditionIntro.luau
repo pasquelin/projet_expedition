@@ -98,25 +98,41 @@ local function runIntro()
 	end
 	local char = player.Character or player.CharacterAdded:Wait()
 	local root = char:WaitForChild("HumanoidRootPart", 5)
-	local charCF = if root and root:IsA("BasePart") then root.CFrame else CFrame.new()
-	local focus = charCF.Position + Vector3.new(0, 1.5, 0)
+	if not (root and root:IsA("BasePart")) then
+		restoreCamera() -- pas de racine : pas de cinématique, on rend la caméra directement
+		setRunning(false)
+		return
+	end
+	local rootPart = root :: BasePart
 
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.CFrame = CFrame.lookAt(charCF.Position + Vector3.new(0, 130, 0.1), charCF.Position) -- plongée
-	-- La descente FINIT en vue 3e personne DERRIÈRE le perso (≈ la caméra joueur par défaut) : au GO, le
-	-- passage en caméra Custom se fait depuis quasiment la même position -> plus de saccade. Descente PENDANT
-	-- le décompte (même durée).
-	local endCF =
-		CFrame.lookAt(charCF.Position - charCF.LookVector * 13 + Vector3.new(0, 5, 0), focus)
-	TweenService:Create(
-		cam,
-		TweenInfo.new(
-			Config.Expedition.introSeconds(),
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.InOut
-		),
-		{ CFrame = endCF }
-	):Play()
+	-- Départ : plongée HAUTE au-dessus de la position actuelle.
+	local startCF = CFrame.lookAt(rootPart.Position + Vector3.new(0, 130, 0.1), rootPart.Position)
+	cam.CFrame = startCF
+
+	-- ⛔ Cible de fin recalculée EN DIRECT chaque frame : pendant le décompte, la GRAVITÉ repose le perso au sol
+	-- (sa position de départ n'est plus valable). On vise donc TOUJOURS la position ACTUELLE, DERRIÈRE lui, à la
+	-- distance/hauteur de la vue Roblox par défaut (~12.5 studs) -> au GO la caméra scriptée est quasi collée à la
+	-- caméra Custom du joueur : plus de saccade.
+	local function liveEndCF(): CFrame
+		local cf = rootPart.CFrame
+		local eye = cf.Position - cf.LookVector * 12.5 + Vector3.new(0, 4, 0)
+		return CFrame.lookAt(eye, cf.Position + Vector3.new(0, 1.5, 0))
+	end
+
+	local duration = Config.Expedition.introSeconds()
+	local elapsed = 0
+	local descentConn: RBXScriptConnection
+	descentConn = RunService.RenderStepped:Connect(function(dt: number)
+		if not rootPart:IsDescendantOf(Workspace) then
+			return -- perso retiré (mort/despawn) : on gèle, restoreCamera s'en chargera
+		end
+		elapsed = math.min(elapsed + dt, duration)
+		local alpha = if duration > 0 then elapsed / duration else 1
+		local eased =
+			TweenService:GetValue(alpha, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+		cam.CFrame = startCF:Lerp(liveEndCF(), eased) -- interpole vers la cible VIVANTE (suit le perso qui se pose)
+	end)
 
 	overlay.Enabled = true
 	for n = Config.Expedition.COUNTDOWN_FROM, 1, -1 do
@@ -125,8 +141,9 @@ local function runIntro()
 	end
 	countLabel.Text = Loc.get("intro_go")
 	runningEvent:Fire(false) -- le HUD apparaît DÈS le « GO » (en même temps, pas après) ; il gère son propre fondu
-	task.wait(0.12) -- laisse la descente se poser pile derrière le perso avant de rendre la caméra
-	restoreCamera() -- bascule Custom depuis une position déjà « derrière le perso » -> transition douce
+	task.wait(0.1) -- une ou deux frames : la caméra est déjà pile sur la cible vivante
+	descentConn:Disconnect() -- on relâche le pilotage scripté EXACTEMENT sur la position finale...
+	restoreCamera() -- ...puis on rend la caméra Custom (derrière le perso, même repère) -> transition douce
 	task.wait(0.35)
 	overlay.Enabled = false
 	introRunning = false -- fin de l'intro (caméra) ; le signal HUD a déjà été émis au GO
