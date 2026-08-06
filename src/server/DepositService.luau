@@ -5,12 +5,10 @@
 -- Autorité serveur. Runtime : require par instance.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Net = require(ReplicatedStorage.Shared.Net)
 local SecuredStore = require(script.Parent.SecuredStore)
 local CarryService = require(script.Parent.CarryService)
 local Games = require(script.Parent.Games)
+local Notify = require(script.Parent.Notify)
 
 local DepositService = {}
 
@@ -31,7 +29,7 @@ function DepositService.secure(player: Player): boolean
 		part:Destroy()
 	end
 	SecuredStore.add(g, value)
-	Net.event("Notice"):FireClient(player, { text = "Sécurisé ! (+" .. value .. ")" })
+	Notify.to(player, "notice_secured", { value = value })
 	return true
 end
 

@@ -17,27 +17,24 @@ local EVENT_NAMES: { string } = {
 	"ExpeditionIntro", -- {} : déclenche la cinématique d'entrée (caméra haute -> camp + décompte 3-2-1)
 	"Chrono", -- {seconds} : chrono de l'expédition (config par map, CORE §8) ; 0 = écoulé
 	"Camp", -- {cf} : CFrame du camp de l'expédition en cours (boussole, CORE §7) ; diffusé à l'armement
-	"Mode", -- {mode} : mode de session verrouillé (B-01), diffusé au verrouillage et à la connexion
 	"PlayerState", -- {userId, status}
-	"Charge", -- {tier, ratio, walkMul} (joueur local)
 	"Danger", -- {level}
 	"Stats", -- {speed, endurance} (barres 0-100, R-GD-83)
 	"Health", -- {userId, hp} (Vie LOGIQUE 0..maxHealth, diffusée à tous : HUD local + OverheadTags des autres)
 	"Kits", -- {count} (kits de réanimation restants, R-GD-17)
 	"Secured", -- {total}
 	"Carry", -- {carrying, kind, twoHanded}
-	"Notice", -- {text}
+	"Notice", -- {key, args} : clé de texte + params (localisé côté client via Loc) — envoyé par Notify
 	"Score", -- ScoreBreakdown (écran de fin)
 	-- Équipe (brique 3) — serveur -> client
 	"PartyState", -- {partyId, members:{userId}, phase} : état de MON équipe (phase = ""|"PREPARATION"|"EXPEDITION")
 	"PartyPopup", -- {kind, dest} : popup de portail (kind = "JOIN_OR_LEAVE" | "LEAVE_OR_CANCEL")
-	"PartyInviteOffer", -- {fromName, partyId} : invitation EN SERVEUR (mode LOCAL/Studio, l'invite native ne marche pas)
+	"PartyInviteOffer", -- {fromName, fromUserId, partyId} : invitation EN SERVEUR (LOCAL/Studio) ; fromUserId = avatar
 	-- Client -> serveur (requêtes ; l'autorité tranche). En v2.1 la prise/dépôt/extraction/réanimation
 	-- passent par des ProximityPrompt ; seuls le lâcher, le sprint et le choix de rôle restent des requêtes.
 	"ReqCarryDrop",
 	"ReqSprint", -- {active}
 	"ReqSelectRole", -- {role} : requête client de choix de rôle en Préparation ; le serveur valide/stocke (§2.3)
-	"SelectMode", -- {mode} : requête client de choix de mode ; le serveur verrouille (R-GD-19)
 	-- Équipe (brique 3) — client -> serveur
 	"ReqInvitePrep", -- {} : crée MON équipe si solo (pour pouvoir inviter) ; le serveur renvoie PartyState
 	"ReqLeaveParty", -- {} : quitter mon équipe
@@ -45,7 +42,6 @@ local EVENT_NAMES: { string } = {
 	"ReqPortalChoice", -- {choice} : réponse au popup de portail ("JOIN" | "LEAVE" | "CANCEL")
 	"ReqAcceptInvite", -- {partyId} : accepter une invitation EN SERVEUR (mode LOCAL) -> rejoint l'équipe
 	"ReqKick", -- {userId} : le CHEF (créateur) exclut un équipier de l'équipe
-	"ReqWhisper", -- {userId} : ouvre un canal de chat privé 1v1 avec un équipier (TextChatService)
 }
 
 local Net = {}

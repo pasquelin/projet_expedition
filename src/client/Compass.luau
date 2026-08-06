@@ -12,6 +12,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local CompassCore = require(ReplicatedStorage.Shared.Core.CompassCore)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Loc = require(script.Parent.Loc)
+local Theme = require(script.Parent.Theme)
 
 local Compass = {}
 
@@ -38,10 +40,10 @@ local NEUTRAL_COLOR = c3(Config.Ui.TEXT_NEUTRAL) -- coéquipier sans rôle (sour
 -- Points cardinaux (CORE §7 amendé) : directions FIXES du monde -> cap PRÉCALCULÉ (jamais recalculé par
 -- frame). Convention : N = -Z, E = +X, S = +Z, O = -X (bearingXZ, même repère que caméra/cibles).
 local CARDINALS = {
-	{ text = "N", bearing = bearingXZ(0, -1) },
-	{ text = "E", bearing = bearingXZ(1, 0) },
-	{ text = "S", bearing = bearingXZ(0, 1) },
-	{ text = "O", bearing = bearingXZ(-1, 0) },
+	{ text = Loc.get("compass_n"), bearing = bearingXZ(0, -1) },
+	{ text = Loc.get("compass_e"), bearing = bearingXZ(1, 0) },
+	{ text = Loc.get("compass_s"), bearing = bearingXZ(0, 1) },
+	{ text = Loc.get("compass_o"), bearing = bearingXZ(-1, 0) },
 }
 local cardinalLabels: { TextLabel } = {}
 
@@ -190,7 +192,7 @@ function Compass.init()
 		lbl.TextColor3 = c3(CFG.cardinalColor)
 		lbl.TextTransparency = 0.15
 		lbl.TextScaled = true
-		lbl.Font = Enum.Font.GothamBold
+		lbl.Font = Theme.FONT_BODY
 		lbl.ZIndex = 3
 		lbl.Visible = false
 		lbl.Parent = strip

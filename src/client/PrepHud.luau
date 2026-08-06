@@ -21,6 +21,7 @@ local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
 local PartyHud = require(script.Parent.PartyHud)
 local Popup = require(script.Parent.Popup)
+local Loc = require(script.Parent.Loc)
 
 local PrepHud = {}
 
@@ -38,20 +39,26 @@ local present = 0
 local meReady = false
 local myRole: string? = nil
 local cards: { [string]: TextButton } = {}
+local cardLabels: { [string]: { title: TextLabel, tag: TextLabel } } = {} -- refs pour re-localiser en direct
 local picking = true -- true = cartes affichées ; false = rôle choisi, menu replié
 local gui: ScreenGui
-local banner: TextLabel
+local chrono: TextLabel
 local row: Frame
-local hint: TextLabel
-local changeBtn: TextButton -- « Changer de rôle » (autonome, bas-centre) : ré-ouvre les cartes après un choix
 
 -- Affiche/replie les cartes : dès qu'un rôle est choisi, le menu se replie et « Changer de rôle » apparaît
 -- (bas-centre) pour ré-ouvrir ; en attente (meReady) tout est masqué.
 local function refreshCards()
 	local canPick = phase == GamePhase.PREPARATION and present > 0 and not meReady
 	row.Visible = canPick and picking
-	-- « Changer de rôle » (bas-centre) : visible seulement cartes REPLIÉES + rôle choisi.
-	changeBtn.Visible = canPick and not picking and myRole ~= nil
+	-- Cartes ouvertes -> on MASQUE tout le menu de droite (pas de chevauchement, cartes centrées pleine taille).
+	PartyHud.setMenuSuppressed(row.Visible)
+	-- Bouton « Rôle » dans la BARRE DE DROITE (PartyHud) : visible dès que les cartes sont REPLIÉES en prépa
+	-- (⛔ plus besoin d'avoir choisi un rôle) -> permet de RÉOUVRIR le choix, même après l'avoir fermé sans
+	-- sélectionner. PrepHud lui délègue visibilité + action (ré-ouvrir les cartes). Plus de bouton bas-centre.
+	PartyHud.setChangeRole(canPick and not picking, function()
+		picking = true -- ré-ouvre le menu de cartes
+		refreshCards()
+	end)
 	-- Manette/TV : poser le focus SEULEMENT si la sélection n'est pas déjà sur une carte (sinon on la
 	-- ré-ancrerait sur Scout à CHAQUE PrepState -> impossible de naviguer).
 	if not UserInputService.GamepadEnabled then
@@ -93,6 +100,9 @@ local function refreshSelection()
 end
 
 -- Construit une carte de rôle (bouton), cross-platform (Selectable manette/TV, hit-target large).
+-- ⚠️ EXCEPTION ASSUMÉE au « kit only » (comme LoadingScreen) : Theme.card est PASSIF (Active=false, non
+-- cliquable) — inadapté à une carte INTERACTIVE (clic + focus manette + survol). Ce composant reste donc en
+-- code ; les polices passent par Theme.FONT_* (source unique) et les strokes/coins sont factorisés au besoin.
 local function buildCard(container: Frame, role: string, index: number, total: number)
 	-- Carte propre : fond sombre + bandeau d'accent (couleur du rôle) + titre + tagline. Épuré (pas de texture).
 	local card = Instance.new("TextButton")
@@ -172,10 +182,10 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
 	title.Position = UDim2.fromScale(0.5, 0.6)
 	title.Size = UDim2.fromScale(0.92, 0.16)
-	title.Text = Config.Roles.LABEL[role]
+	title.Text = Loc.get(Config.Roles.LABEL[role])
 	title.TextColor3 = c3(UI.TEXT)
 	title.TextScaled = true
-	title.Font = Enum.Font.GothamBold
+	title.Font = Theme.FONT_TITLE
 	title.Parent = card
 
 	local tag = Instance.new("TextLabel")
@@ -183,11 +193,11 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
 	tag.Position = UDim2.fromScale(0.5, 0.82)
 	tag.Size = UDim2.fromScale(0.92, 0.2)
-	tag.Text = Config.Roles.TAGLINE[role]
+	tag.Text = Loc.get(Config.Roles.TAGLINE[role])
 	tag.TextColor3 = c3(UI.TEXT_DIM)
 	tag.TextScaled = true
 	tag.TextWrapped = true
-	tag.Font = Enum.Font.Gotham
+	tag.Font = Theme.FONT_BODY
 	tag.Parent = card
 	local tagSize = Instance.new("UITextSizeConstraint")
 	tagSize.MaxTextSize = 16
@@ -219,6 +229,15 @@ local function buildCard(container: Frame, role: string, index: number, total: n
 	end)
 
 	cards[role] = card
+	cardLabels[role] = { title = title, tag = tag } -- pour re-localiser au changement de langue
+end
+
+-- Ré-applique les libellés localisés des cartes (rôle + tagline). Appelé au changement de langue EN DIRECT.
+local function refreshCardLabels()
+	for role, l in cardLabels do
+		l.title.Text = Loc.get(Config.Roles.LABEL[role])
+		l.tag.Text = Loc.get(Config.Roles.TAGLINE[role])
+	end
 end
 
 -- Ré-initialise le choix de rôle (retour Hub / sortie de prépa) : on repart cartes ouvertes, aucun rôle.
@@ -231,9 +250,6 @@ end
 local function refreshVisible()
 	local visible = phase == GamePhase.PREPARATION and present > 0
 	gui.Enabled = visible
-	if hint then
-		hint.Visible = visible and UserInputService.GamepadEnabled
-	end
 	if
 		not visible
 		and GuiService.SelectedObject
@@ -267,45 +283,13 @@ function PrepHud.init()
 	safePad.PaddingRight = UDim.new(0.04, 0)
 	safePad.Parent = safe
 
-	-- « Changer de rôle » (autonome, bas-centre, kit) : ré-ouvre les cartes après un choix. Visible géré par
-	-- refreshCards (cartes repliées + rôle choisi). L'invite d'équipe vit dans la popup roster (PartyHud).
-	changeBtn = Theme.button("Changer de rôle", c3(UI.CARD_BG))
-	changeBtn.Name = "ChangeRole"
-	changeBtn.AnchorPoint = Vector2.new(0.5, 1)
-	changeBtn.Position = UDim2.fromScale(0.5, 0.9)
-	changeBtn.Size = UDim2.new(0.28, 0, 0, Theme.BUTTON_HEIGHT)
-	changeBtn.Selectable = true
-	changeBtn.Visible = false
-	changeBtn.Parent = safe
-	changeBtn.Activated:Connect(function()
-		picking = true -- ré-ouvre le menu de cartes
-		refreshCards()
-	end)
-
-	-- Indice manette : comment accéder au menu de cartes (affiché seulement à la manette, en prépa).
-	hint = Instance.new("TextLabel")
-	hint.Name = "GamepadHint"
-	hint.AnchorPoint = Vector2.new(0, 1)
-	hint.Position = UDim2.fromScale(0, 0.98)
-	hint.Size = UDim2.fromScale(0.28, 0.05)
-	hint.BackgroundTransparency = 1
-	hint.Text = "🎮 Triangle : menu · Croix : valider · Rond : sortir"
-	hint.TextColor3 = c3(UI.TEXT_DIM)
-	hint.TextScaled = true
-	hint.TextXAlignment = Enum.TextXAlignment.Left
-	hint.Font = Enum.Font.GothamBold
-	hint.Visible = false
-	hint.Parent = safe
-	local hintMax = Instance.new("UITextSizeConstraint")
-	hintMax.MaxTextSize = 18
-	hintMax.Parent = hint
-
-	-- (2) Rangée de 4 cartes de rôle, centrée.
+	-- (2) Rangée de 4 cartes de rôle, CENTER-CENTER (le menu de droite est masqué pendant le choix -> pas de
+	-- chevauchement). ⛔ plus d'indice manette (retiré).
 	row = Instance.new("Frame")
 	row.Name = "Roles"
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromScale(0.5, 0.58) -- centré, plus bas (sous les boutons top-gauche)
+	row.Position = UDim2.fromScale(0.5, 0.5)
 	row.Size = UDim2.fromScale(0.68, 0.4)
 	row.Parent = safe
 	local total = #Role.ORDER
@@ -313,26 +297,25 @@ function PrepHud.init()
 		buildCard(row, role, i, total)
 	end
 	refreshSelection()
+	Loc.changed:Connect(refreshCardLabels) -- changement de langue EN DIRECT -> re-localise rôles + taglines
 
-	-- (3) Bandeau d'attente (comptes + chrono).
-	banner = Instance.new("TextLabel")
-	banner.Name = "Banner"
-	banner.AnchorPoint = Vector2.new(0.5, 1)
-	banner.Position = UDim2.fromScale(0.5, 1)
-	banner.Size = UDim2.fromScale(0.6, 0.08)
-	banner.BackgroundColor3 = c3(UI.PANEL_BG)
-	banner.BackgroundTransparency = 0.25
-	banner.TextColor3 = c3(UI.HIGHLIGHT)
-	banner.TextScaled = true
-	banner.Font = Enum.Font.GothamBold
-	banner.Text = ""
-	banner.Parent = safe
-	local bCorner = Instance.new("UICorner")
-	bCorner.CornerRadius = UDim.new(0, 12)
-	bCorner.Parent = banner
-	local bMax = Instance.new("UITextSizeConstraint")
-	bMax.MaxTextSize = 26
-	bMax.Parent = banner
+	-- (3) CHRONO en HAUT-CENTRE, GROS, typo du jeu (FredokaOne + contour noir). ⛔ juste le temps, aucun texte
+	-- en plus (fini le bandeau « Pick your role — 0/1 ready »).
+	chrono = Instance.new("TextLabel")
+	chrono.Name = "Chrono"
+	chrono.AnchorPoint = Vector2.new(0.5, 0)
+	chrono.Position = UDim2.fromScale(0.5, 0.02)
+	chrono.Size = UDim2.fromScale(0.3, 0.14)
+	chrono.BackgroundTransparency = 1
+	chrono.TextColor3 = c3(UI.HIGHLIGHT)
+	chrono.TextScaled = true
+	chrono.Font = Theme.FONT_TITLE
+	chrono.Text = ""
+	chrono.Parent = safe
+	Theme.outline(chrono, 3)
+	local cMax = Instance.new("UITextSizeConstraint")
+	cMax.MaxTextSize = 64
+	cMax.Parent = chrono
 
 	-- Remotes : le serveur pilote tout.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
@@ -350,35 +333,39 @@ function PrepHud.init()
 			end
 			present = p.present
 			meReady = p.meReady == true
-			local verb = if meReady then "Waiting for the team" else "Pick your role"
-			banner.Text = verb
-				.. " — "
-				.. p.ready
-				.. "/"
-				.. p.present
-				.. " ready · "
-				.. UiTemplate.mmss(p.seconds)
+			chrono.Text = UiTemplate.mmss(p.seconds) -- juste le temps
 			refreshVisible()
 		end)
 
-	-- MANETTE — TRIANGLE (Keys.INTERACT) bascule le focus UI (hors focus, le stick déplace le perso). Cycle :
-	-- cartes de rôle (si affichées) -> « Changer de rôle » (si replié) -> bouton Équipe (PartyHud) -> sortie.
-	-- Une fois focalisé, le DPad navigue et CROIX (A) valide (natif). Popup ouverte = priorité (Popup gère Rond).
+	-- MANETTE — convention RÉSERVÉE du projet, PARTOUT (Hub ET Préparation) : TRIANGLE (Keys.INTERACT) = ENTRER
+	-- dans le menu affiché (⛔ n'en sort JAMAIS) ; ROND (Keys.BACK) = QUITTER (retour déplacement). Cartes et
+	-- menu de droite ne sont jamais affichés ensemble (l'un masque l'autre). CROIX (A) valide (natif). Popup
+	-- ouverte = priorité (elle gère Croix/Rond). NB : le ROND du menu de droite est géré par PartyHud.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if processed or not gui.Enabled or input.KeyCode ~= Keys.INTERACT or Popup.isOpen() then
+		if processed or Popup.isOpen() then
 			return
 		end
-		local cur = GuiService.SelectedObject
-		if cur and cur:IsDescendantOf(gui) then
-			GuiService.SelectedObject = nil -- dans la prépa (cartes / Changer de rôle) -> sortir (déplacement)
-		elseif PartyHud.hasFocus() then
-			PartyHud.releaseFocus() -- sur le bouton Équipe -> sortir (déplacement)
-		elseif row.Visible then
-			GuiService.SelectedObject = cards[Role.ORDER[1]] -- entrer dans les cartes de rôle
-		elseif changeBtn.Visible then
-			GuiService.SelectedObject = changeBtn -- rôle choisi -> « Changer de rôle »
-		else
-			PartyHud.focusFirst() -- sinon -> bouton Équipe (haut-droite)
+		if input.KeyCode == Keys.BACK then
+			-- ROND = QUITTER : si les cartes sont ouvertes, on FERME le choix de rôle SANS en sélectionner un
+			-- (réouvrable via le bouton « Rôle » à droite). (Le menu de droite est quitté par PartyHud.)
+			if row.Visible then
+				picking = false
+				refreshCards()
+			end
+			return
+		end
+		if input.KeyCode ~= Keys.INTERACT then
+			return
+		end
+		-- TRIANGLE : ENTRER dans le menu affiché. Cartes visibles -> focus une carte ; sinon -> menu de droite.
+		if row.Visible then
+			if
+				not (GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui))
+			then
+				GuiService.SelectedObject = cards[Role.ORDER[1]]
+			end
+		elseif not PartyHud.hasFocus() and PartyHud.menuVisible() then
+			PartyHud.focusFirst()
 		end
 	end)
 end

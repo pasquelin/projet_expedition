@@ -16,6 +16,7 @@ local Games = require(script.Parent.Games)
 local CarryService = require(script.Parent.CarryService)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
+local Notify = require(script.Parent.Notify)
 
 local PlayerStateService = {}
 
@@ -109,17 +110,13 @@ local function applyDeath(player: Player)
 		local res = LivesCore.onDeath(game.lives[player] or 0)
 		game.lives[player] = res.livesLeft
 		if res.respawn then
-			Net.event("Notice"):FireClient(
-				player,
-				{ text = "Tu es tombé — respawn au camp (" .. res.livesLeft .. " vies)" }
-			)
+			Notify.to(player, "notice_fell", { lives = res.livesLeft })
 			respawnAtCamp(player, game.campCFrame) -- onCharacter remet ALIVE + Vie pleine ; puis téléport au camp
 			return
 		end
 		toSpectator(player, rec)
 		freeze(player) -- vies épuisées : spectateur figé, SANS mort moteur (pas d'auto-respawn)
-		Net.event("Notice")
-			:FireClient(player, { text = "Vies épuisées — tu observes l'équipe." })
+		Notify.to(player, "notice_lives_out")
 		return
 	end
 

@@ -9,12 +9,12 @@ local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Net = require(ReplicatedStorage.Shared.Net)
 local ReviveCore = require(ReplicatedStorage.Shared.Core.ReviveCore)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local Prompt = require(ReplicatedStorage.Shared.Models.Prompt)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local DamageService = require(script.Parent.DamageService)
+local Notify = require(script.Parent.Notify)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 local Games = require(script.Parent.Games)
 
@@ -97,16 +97,19 @@ function ReviveService.start()
 		if not g then
 			return
 		end
+		if isAlly and Games.ofPlayer(player) ~= g then
+			return -- l'allié doit être dans la MÊME game que le blessé (pas d'entraide inter-games, LOCAL)
+		end
 		local ok = ReviveCore.beginRevive(g.kits, if isSelf then "SELF" else "ALLY")
 		if not ok then
-			Net.event("Notice"):FireClient(player, { text = "Aucun kit de réanimation." })
+			Notify.to(player, "notice_no_kit")
 			return
 		end
 		g.kits = ReviveCore.consumeKit(g.kits)
 		broadcastKits(g)
 		PlayerStateService.revive(target)
 		DamageService.reset(target) -- Vie restaurée
-		Net.event("Notice"):FireClient(target, { text = "Relevé !" })
+		Notify.to(target, "notice_revived")
 	end)
 
 	PlayerLifecycle.onCharacter(function(player: Player, char: Model)

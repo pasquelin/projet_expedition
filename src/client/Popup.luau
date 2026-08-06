@@ -26,6 +26,7 @@ export type Action = { text: string, fn: (() -> ())? }
 export type Options = {
 	title: string,
 	message: string,
+	image: string?, -- OPTIONNEL : image à GAUCHE (façon pack), ex. avatar `rbxthumb://...`. nil = pas d'image
 	confirm: Action, -- bouton PRIMAIRE (bleu) : focus manette, validé par CROIX (A)
 	cancel: Action?, -- bouton SECONDAIRE (rouge) : à droite du primaire ; nil = un seul bouton
 	onEscape: (() -> ())?, -- ROND / X : sortie sûre (défaut : simple fermeture)
@@ -33,6 +34,7 @@ export type Options = {
 
 local gui: ScreenGui
 local msgLabel: TextLabel
+local avatar: ImageLabel
 local confirmBtn: TextButton
 local cancelBtn: TextButton
 local curConfirm: (() -> ())? = nil
@@ -80,14 +82,7 @@ function Popup.start()
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local dim = Instance.new("Frame")
-	dim.Name = "Dim"
-	dim.Size = UDim2.fromScale(1, 1)
-	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.45
-	dim.BorderSizePixel = 0
-	dim.Active = true
-	dim.Parent = gui
+	Theme.dimOverlay(gui)
 
 	local dialog = Theme.dialog("")
 	local panel = dialog.panel
@@ -96,53 +91,61 @@ function Popup.start()
 	panel.Size = UDim2.fromScale(0.5, 0.46) -- carte compacte (le ratio du kit est désactivé par Theme.dialog)
 	panel.Parent = gui
 	local sizeC = Instance.new("UISizeConstraint")
-	sizeC.MinSize = Vector2.new(320, 230)
-	sizeC.MaxSize = Vector2.new(480, 340)
+	sizeC.MinSize = Vector2.new(320, 300) -- header assez haut pour le titre à taille fixe (cohérent avec le roster)
+	sizeC.MaxSize = Vector2.new(480, 360)
 	sizeC.Parent = panel
 	titleLabel = panel:FindFirstChild("ShopLabel", true) :: TextLabel?
 
-	-- Colonne de contenu CENTRÉE (description + rangée de boutons) : pas de grands vides.
-	local column = Instance.new("Frame")
-	column.Name = "Column"
-	column.AnchorPoint = Vector2.new(0.5, 0.5)
-	column.Position = UDim2.fromScale(0.5, 0.5)
-	column.Size = UDim2.fromScale(0.92, 0.86)
-	column.BackgroundTransparency = 1
-	column.Parent = dialog.body
-	local colList = Instance.new("UIListLayout")
-	colList.FillDirection = Enum.FillDirection.Vertical
-	colList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	colList.VerticalAlignment = Enum.VerticalAlignment.Center
-	colList.Padding = UDim.new(0, 16)
-	colList.SortOrder = Enum.SortOrder.LayoutOrder
-	colList.Parent = column
-
+	-- Contenu qui REMPLIT le corps (⛔ plus de colonne centrée qui laissait un grand vide au-dessus) :
+	-- description en HAUT (juste sous le header), rangée de boutons ANCRÉE EN BAS.
 	msgLabel = Instance.new("TextLabel")
 	msgLabel.Name = "Message"
-	msgLabel.Size = UDim2.new(1, 0, 0, 96)
-	msgLabel.LayoutOrder = 1
+	msgLabel.AnchorPoint = Vector2.new(0.5, 0)
+	msgLabel.Position = UDim2.fromScale(0.5, 0.04)
+	msgLabel.Size = UDim2.fromScale(0.96, 0.55)
 	msgLabel.BackgroundTransparency = 1
 	msgLabel.TextColor3 = c3(UI.TEXT)
 	msgLabel.TextScaled = true
 	msgLabel.TextWrapped = true
-	msgLabel.Font = Enum.Font.FredokaOne -- police ronde/grasse (esprit du pack)
+	msgLabel.Font = Theme.FONT_TITLE -- accroche : police de marque (source unique Theme)
 	msgLabel.Text = ""
-	msgLabel.Parent = column
+	msgLabel.Parent = dialog.body
 	local mMax = Instance.new("UITextSizeConstraint")
 	mMax.MaxTextSize = 32 -- description GROSSE (cf. pack)
 	mMax.Parent = msgLabel
-	local mStroke = Instance.new("UIStroke") -- contour noir (comme les textes du pack)
-	mStroke.Color = Color3.new(0, 0, 0)
-	mStroke.Thickness = 2
-	mStroke.Parent = msgLabel
+	Theme.outline(msgLabel, 2) -- contour noir (comme les textes du pack)
 
-	-- Rangée de boutons HORIZONTALE (primaire à gauche, annuler à droite) — hauteur STANDARD (composant).
+	-- Avatar OPTIONNEL à GAUCHE (façon pack : image encadrée sombre + texte à droite). Masqué par défaut ;
+	-- activé par opts.image (Popup.show gère aussi le décalage du message). Carré (UIAspectRatioConstraint).
+	avatar = Instance.new("ImageLabel")
+	avatar.Name = "Avatar"
+	avatar.AnchorPoint = Vector2.new(0, 0.5)
+	avatar.Position = UDim2.fromScale(0.05, 0.3)
+	avatar.Size = UDim2.fromScale(0.34, 0.5)
+	avatar.BackgroundColor3 = c3(UI.CARD_BG)
+	avatar.ScaleType = Enum.ScaleType.Fit
+	avatar.Visible = false
+	avatar.Parent = dialog.body
+	local aAspect = Instance.new("UIAspectRatioConstraint")
+	aAspect.AspectRatio = 1
+	aAspect.DominantAxis = Enum.DominantAxis.Height
+	aAspect.Parent = avatar
+	local aCorner = Instance.new("UICorner")
+	aCorner.CornerRadius = UDim.new(0, 12)
+	aCorner.Parent = avatar
+	local aStroke = Instance.new("UIStroke")
+	aStroke.Color = c3(UI.CARD_STROKE)
+	aStroke.Thickness = 2
+	aStroke.Parent = avatar
+
+	-- Rangée de boutons HORIZONTALE (primaire à gauche, annuler à droite), ANCRÉE EN BAS du corps.
 	local buttonsRow = Instance.new("Frame")
 	buttonsRow.Name = "Buttons"
-	buttonsRow.Size = UDim2.new(1, 0, 0, Theme.BUTTON_HEIGHT)
-	buttonsRow.LayoutOrder = 2
+	buttonsRow.AnchorPoint = Vector2.new(0.5, 1)
+	buttonsRow.Position = UDim2.fromScale(0.5, 1)
+	buttonsRow.Size = UDim2.new(0.96, 0, 0, Theme.BUTTON_HEIGHT)
 	buttonsRow.BackgroundTransparency = 1
-	buttonsRow.Parent = column
+	buttonsRow.Parent = dialog.body
 
 	confirmBtn = Theme.button("", c3(UI.INVITE_BG))
 	confirmBtn.AnchorPoint = Vector2.new(0, 0.5)
@@ -189,6 +192,18 @@ function Popup.show(opts: Options)
 		titleLabel.Text = opts.title
 	end
 	msgLabel.Text = opts.message
+	if opts.image then
+		avatar.Image = opts.image
+		avatar.Visible = true
+		msgLabel.AnchorPoint = Vector2.new(1, 0) -- message décalé à DROITE de l'avatar
+		msgLabel.Position = UDim2.fromScale(0.98, 0.06)
+		msgLabel.Size = UDim2.fromScale(0.56, 0.5)
+	else
+		avatar.Visible = false
+		msgLabel.AnchorPoint = Vector2.new(0.5, 0) -- message pleine largeur (défaut)
+		msgLabel.Position = UDim2.fromScale(0.5, 0.04)
+		msgLabel.Size = UDim2.fromScale(0.96, 0.55)
+	end
 	curConfirm = opts.confirm.fn
 	Theme.setText(confirmBtn, opts.confirm.text)
 	curEscape = opts.onEscape

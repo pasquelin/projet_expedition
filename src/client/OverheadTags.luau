@@ -10,6 +10,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Loc = require(script.Parent.Loc)
+local Theme = require(script.Parent.Theme)
 
 local OverheadTags = {}
 
@@ -31,7 +33,7 @@ local phase = GamePhase.LOBBY
 
 local function roleText(role: string): string
 	local label = Config.Roles.LABEL[role]
-	return if role ~= "" and label then label else ""
+	return if role ~= "" and label then Loc.get(label) else ""
 end
 
 local function applyHealth(fill: Frame, hp: number)
@@ -65,7 +67,7 @@ local function build(player: Player, character: Model)
 		roleLabel.Text = roleText(roleOf[player.UserId] or "")
 		roleLabel.TextColor3 = UiTemplate.roleColor(roleOf[player.UserId] or "")
 		roleLabel.TextScaled = true
-		roleLabel.Font = Enum.Font.GothamBold
+		roleLabel.Font = Theme.FONT_BODY
 		roleLabel.TextStrokeTransparency = 0.4
 		roleLabel.Parent = bb
 		local rMax = Instance.new("UITextSizeConstraint")

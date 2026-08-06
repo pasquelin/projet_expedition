@@ -18,6 +18,37 @@ local Theme = {}
 -- `UDim2.new(largeur, 0, 0, Theme.BUTTON_HEIGHT)` -> tous les boutons ont la même hauteur.
 Theme.BUTTON_HEIGHT = 48
 
+-- ⛔ SOURCE UNIQUE des POLICES du jeu (zéro police dispersée sur les textes affichés). Deux niveaux seulement :
+--   • FONT_TITLE (FredokaOne) = police de MARQUE : titres, accroches, gros chiffres (décompte, score, chrono).
+--   • FONT_BODY  (GothamBold) = secondaire : libellés, descriptions, lignes de roster.
+-- Tout TextLabel/TextButton affiché DOIT utiliser l'une des deux (bannir GothamBlack/GothamMedium/Gotham).
+Theme.FONT_TITLE = Enum.Font.FredokaOne
+Theme.FONT_BODY = Enum.Font.GothamBold
+
+-- Voile plein écran (fond noir semi-transparent) posé SOUS un dialogue modal. ⛔ SOURCE UNIQUE (zéro dup) :
+-- même assombrissement pour toutes les modales (Popup, panneau d'équipe, écran de fin). `Active` absorbe les
+-- clics destinés à l'arrière-plan. Retourne le Frame (l'appelant peut le renommer / y parenter le panneau).
+function Theme.dimOverlay(parent: Instance): Frame
+	local dim = Instance.new("Frame")
+	dim.Name = "Dim"
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 0.45
+	dim.BorderSizePixel = 0
+	dim.Active = true
+	dim.Parent = parent
+	return dim
+end
+
+-- Contour noir de lisibilité (esprit du kit) sur un TextLabel/GuiObject. ⛔ SOURCE UNIQUE (zéro dup).
+function Theme.outline(node: GuiObject, thickness: number?): UIStroke
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.new(0, 0, 0)
+	st.Thickness = thickness or 2
+	st.Parent = node
+	return st
+end
+
 local shopRef: Instance? = nil
 local function shop(): Instance?
 	if shopRef then
@@ -45,7 +76,7 @@ local function fallbackButton(text: string, accent: Color3): TextButton
 	b.Text = text
 	b.TextColor3 = c3(UI.TEXT)
 	b.TextScaled = true
-	b.Font = Enum.Font.GothamBold
+	b.Font = Theme.FONT_BODY
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = b
@@ -54,6 +85,22 @@ local function fallbackButton(text: string, accent: Color3): TextButton
 	stroke.Thickness = 2
 	stroke.Parent = b
 	return b
+end
+
+-- Recolore un clone du template en « brique MONOCHROME » à l'accent : le template porte un UIGradient COLORÉ
+-- (racine) + une StudTexture teintée qui laissaient transparaître l'orange d'origine sous notre accent. On
+-- neutralise le dégradé (valeur seule -> léger relief) et on teinte les studs. ⛔ SOURCE UNIQUE (button + card).
+local function styleBrick(node: GuiObject, accent: Color3)
+	node.BackgroundColor3 = accent
+	for _, child in node:GetChildren() do
+		if child:IsA("UIGradient") then
+			child.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 224, 224))
+		end
+	end
+	local stud = node:FindFirstChild("StudTexture")
+	if stud and stud:IsA("ImageLabel") then
+		stud.ImageColor3 = accent -- la texture de studs prend la MÊME teinte que le fond
+	end
 end
 
 -- Crée un BOUTON thématisé (cloné du kit) : texte + couleur d'accent. `label` interne réutilisé pour le texte.
@@ -66,19 +113,7 @@ function Theme.button(text: string, accent: Color3): TextButton
 	btn.Name = "ThemedButton"
 	btn.LayoutOrder = 0
 	btn.AnchorPoint = Vector2.new(0.5, 0.5)
-	btn.BackgroundColor3 = accent
-	-- ⛔ FIN DES BOUTONS « 2 TONS » : le template porte un UIGradient COLORÉ (racine) et une StudTexture
-	-- teintée qui laissaient transparaître la couleur d'origine (orange) sous notre accent. On neutralise le
-	-- dégradé racine (valeur seule, garde un léger relief) et on recolore les studs à l'accent -> MONOCHROME.
-	for _, child in btn:GetChildren() do
-		if child:IsA("UIGradient") then
-			child.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(224, 224, 224))
-		end
-	end
-	local stud = btn:FindFirstChild("StudTexture")
-	if stud and stud:IsA("ImageLabel") then
-		stud.ImageColor3 = accent -- la texture de studs prend la MÊME teinte que le fond
-	end
+	styleBrick(btn, accent)
 	local label = btn:FindFirstChild("TextLabel")
 	if label and label:IsA("TextLabel") then
 		label.Text = text
@@ -86,6 +121,35 @@ function Theme.button(text: string, accent: Color3): TextButton
 	end
 	Theme.setSelected(btn, false)
 	return btn
+end
+
+-- Crée une CARTE thématisée : MÊME brique du kit que les boutons (fond accent, studs, strokes) mais PASSIVE
+-- (non cliquable). ⛔ Remplace les Frame noirs bricolés (lignes de roster…). Le TextLabel interne est masqué :
+-- l'appelant y ajoute son contenu (nom, lieu, bouton). Repli code-only propre si le kit manque.
+function Theme.card(accent: Color3): GuiObject
+	local template = buttonTemplate()
+	if not template then
+		local f = Instance.new("Frame")
+		f.BackgroundColor3 = accent
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = f
+		return f
+	end
+	local card = template:Clone() :: TextButton
+	card.Name = "ThemedCard"
+	card.LayoutOrder = 0
+	card.AutoButtonColor = false
+	card.Active = false -- passive : n'absorbe pas les clics destinés aux boutons enfants (Exclure…)
+	card.Selectable = false
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	styleBrick(card, accent)
+	Theme.setSelected(card, false)
+	local label = card:FindFirstChild("TextLabel")
+	if label and label:IsA("TextLabel") then
+		label.Visible = false -- le contenu est posé par l'appelant
+	end
+	return card
 end
 
 -- Panneau à cloner (le cadre `ItemShop` du kit : coins, strokes, stud texture, Header titre + Close).
@@ -129,23 +193,23 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 			local title = Instance.new("TextLabel")
 			title.Name = "ShopLabel"
 			title.AnchorPoint = Vector2.new(0, 0.5)
-			title.Position = UDim2.fromScale(0.17, 0.5) -- après la pastille d'icône
-			title.Size = UDim2.fromScale(0.66, 0.92) -- remplit la hauteur du header -> gros titre
+			title.Position = UDim2.fromScale(0.17, 0.5) -- après la pastille d'icône, centré vertical
+			-- ⛔ HAUTEUR FIXE en pixels (pas en % du panneau) : sinon un panneau haut (roster) donne un GROS
+			-- titre et un panneau bas (invite) un PETIT. En offset fixe -> MÊME taille de titre dans TOUS les
+			-- dialogues. Largeur bornée (0.58) pour laisser de l'air avant le X.
+			title.Size = UDim2.new(0.58, 0, 0, 36)
 			title.BackgroundTransparency = 1
 			title.Text = titleText
 			title.TextColor3 = Color3.new(1, 1, 1)
 			title.TextXAlignment = Enum.TextXAlignment.Left
 			title.TextYAlignment = Enum.TextYAlignment.Center
 			title.TextScaled = true
-			title.Font = Enum.Font.FredokaOne
+			title.Font = Theme.FONT_TITLE
 			title.ZIndex = 10
 			local titleMax = Instance.new("UITextSizeConstraint")
 			titleMax.MaxTextSize = 60
 			titleMax.Parent = title
-			local st = Instance.new("UIStroke")
-			st.Color = Color3.new(0, 0, 0)
-			st.Thickness = 3
-			st.Parent = title
+			Theme.outline(title, 3)
 			title.Parent = header
 		end
 		-- Masque le contenu boutique (TabButtons + items) ; on garde le Header (titre + Close).
@@ -165,6 +229,11 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 		body.ZIndex = 5
 		body.Parent = panel
 		local close = panel:FindFirstChild("Close", true)
+		if close and close:IsA("TextButton") then
+			-- Responsive : le X du kit est à X=0.93 (ancre centre) ; sans le ratio carré du panneau il frôle /
+			-- déborde le bord droit. On le rentre un peu (source unique -> tous les dialogues corrigés).
+			close.Position = UDim2.fromScale(0.9, 0.5)
+		end
 		return {
 			panel = panel,
 			body = body,
@@ -187,7 +256,7 @@ function Theme.dialog(titleText: string): { panel: GuiObject, body: GuiObject, c
 	title.BackgroundTransparency = 1
 	title.TextColor3 = c3(UI.TEXT)
 	title.TextScaled = true
-	title.Font = Enum.Font.GothamBold
+	title.Font = Theme.FONT_TITLE
 	title.Text = titleText
 	title.Parent = panel
 	local body = Instance.new("Frame")

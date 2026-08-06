@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Net = require(ReplicatedStorage.Shared.Net)
 local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Loc = require(script.Parent.Loc)
 
 local CarryHud = {}
 
@@ -26,15 +27,15 @@ function CarryHud.init()
 
 	-- Texte par type d'objet porté ; défaut = objet léger. Un seul point de bascule Visible. Clés = valeurs
 	-- CarryKind (source unique, évite une faute de frappe silencieuse).
-	local CARRY_TEXT: { [string]: string } = {
-		[CarryKind.HEAVY] = "🗿 Objet lourd porté (2 mains) — [G] / [X manette] pour lâcher",
-		[CarryKind.DOWNED] = "🧑 Coéquipier porté — [G] / [X manette] pour lâcher",
+	-- Clé de texte (Strings) par type d'objet porté ; défaut = objet léger. Localisé à l'affichage (Loc).
+	local CARRY_TEXT_KEY: { [string]: string } = {
+		[CarryKind.HEAVY] = "carry_heavy",
+		[CarryKind.DOWNED] = "carry_downed",
 	}
-	local DEFAULT_TEXT = "📦 Objet porté — [G] / [X manette] pour lâcher"
 
 	Net.event("Carry").OnClientEvent:Connect(function(payload: { carrying: boolean, kind: string? })
 		if payload.carrying then
-			label.Text = CARRY_TEXT[payload.kind or ""] or DEFAULT_TEXT
+			label.Text = Loc.get(CARRY_TEXT_KEY[payload.kind or ""] or "carry_default")
 		end
 		label.Visible = payload.carrying
 	end)

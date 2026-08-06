@@ -17,6 +17,7 @@ local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local CarryKind = require(ReplicatedStorage.Shared.Declarations.CarryKind)
+local Notify = require(script.Parent.Notify)
 
 local CarryService = {}
 
@@ -114,7 +115,7 @@ local function grab(player: Player, part: BasePart)
 		return -- BLESSÉ : ne porte pas (§4.4)
 	end
 	if char:GetAttribute(Attr.CanCarry) == false then
-		Net.event("Notice"):FireClient(player, { text = "Trop épuisé pour porter." })
+		Notify.to(player, "notice_too_tired")
 		return
 	end
 

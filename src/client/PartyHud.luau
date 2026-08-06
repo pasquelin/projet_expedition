@@ -18,8 +18,9 @@ local Theme = require(script.Parent.Theme)
 local Keys = require(script.Parent.Keys)
 local PartyClient = require(script.Parent.PartyClient)
 local Popup = require(script.Parent.Popup)
+local Loc = require(script.Parent.Loc)
 
-type Member = { userId: number, name: string, location: string }
+type Member = { userId: number, name: string, location: { key: string, map: string? } }
 
 local PartyHud = {}
 
@@ -32,6 +33,9 @@ local leaderId = 0
 local members: { Member } = {}
 local teamPhase = "" -- phase de la partie en cours de l'équipe (gate « Rejoindre »)
 local phase = GamePhase.LOBBY -- MA phase (cache le bouton Équipe en expédition)
+local changeRoleWanted = false -- « Changer de rôle » demandé par PrepHud (rôle choisi en préparation)
+local changeRoleActivate: (() -> ())? = nil -- action fournie par PrepHud (ré-ouvre les cartes)
+local menuSuppressed = false -- PrepHud masque TOUT le menu de droite pendant le choix de rôle (cartes ouvertes)
 
 local gui: ScreenGui
 local teamBtn: TextButton
@@ -40,6 +44,7 @@ local rosterPanel: GuiObject
 local rosterTitle: TextLabel?
 local rosterList: Frame
 local inviteBtn: TextButton
+local changeRoleBtn: TextButton
 local leaveBtn: TextButton
 local rejoinBtn: TextButton
 local leaveRow: Frame
@@ -59,29 +64,30 @@ end
 -- (Re)construit la liste des équipiers dans la popup (nom + lieu + Exclure si je suis chef).
 local function rebuildRoster()
 	for _, child in ipairs(rosterList:GetChildren()) do
-		if child:IsA("Frame") then
+		-- ⛔ les lignes sont des Theme.card (TextButton), PAS des Frame : détruire TOUT GuiObject (le
+		-- UIListLayout n'en est pas un) — sinon les anciennes lignes s'empilent (doublons illisibles).
+		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
 	for i, m in ipairs(members) do
-		local row = Instance.new("Frame")
+		-- Ligne = CARTE du kit en ton SOMBRE (comme les panneaux de contenu du pack) : la brique bleue vive
+		-- rendait le texte illisible. ⛔ toujours un Theme.card (kit, studs), pas un Frame bricolé. Contenu
+		-- par-dessus (ZIndex 2 > studs à 1) : nom + lieu (gauche) et Exclure (droite, chef seulement).
+		local row = Theme.card(c3(UI.CARD_BG))
 		row.Name = "Row_" .. m.userId
+		row.AnchorPoint = Vector2.new(0, 0)
 		row.Size = UDim2.new(1, 0, 0, 52)
-		row.BackgroundColor3 = c3(UI.CARD_BG)
-		row.BackgroundTransparency = 0.15
-		row.BorderSizePixel = 0
 		row.LayoutOrder = i
-		local rc = Instance.new("UICorner")
-		rc.CornerRadius = UDim.new(0, 8)
-		rc.Parent = row
 
 		local name = Instance.new("TextLabel")
 		name.BackgroundTransparency = 1
+		name.ZIndex = 2
 		name.AnchorPoint = Vector2.new(0, 0)
 		name.Position = UDim2.fromScale(0.05, 0.1)
 		name.Size = UDim2.fromScale(0.62, 0.5)
 		name.TextXAlignment = Enum.TextXAlignment.Left
-		name.Font = Enum.Font.FredokaOne
+		name.Font = Theme.FONT_TITLE
 		name.TextScaled = true
 		name.TextColor3 = c3(UI.TEXT)
 		name.Text = (if m.userId == leaderId then "👑 " else "") .. m.name
@@ -89,24 +95,28 @@ local function rebuildRoster()
 		local nMax = Instance.new("UITextSizeConstraint")
 		nMax.MaxTextSize = 18
 		nMax.Parent = name
+		Theme.outline(name, 2) -- lisibilité sur la brique (esprit contour du kit)
 
 		local loc = Instance.new("TextLabel")
 		loc.BackgroundTransparency = 1
+		loc.ZIndex = 2
 		loc.AnchorPoint = Vector2.new(0, 1)
 		loc.Position = UDim2.fromScale(0.05, 0.92)
 		loc.Size = UDim2.fromScale(0.62, 0.38)
 		loc.TextXAlignment = Enum.TextXAlignment.Left
-		loc.Font = Enum.Font.GothamMedium
+		loc.Font = Theme.FONT_BODY
 		loc.TextScaled = true
-		loc.TextColor3 = c3(UI.TEXT_DIM)
-		loc.Text = m.location
+		loc.TextColor3 = c3(UI.TEXT)
+		loc.Text = Loc.get(m.location.key, { map = m.location.map })
 		loc.Parent = row
 		local lMax = Instance.new("UITextSizeConstraint")
 		lMax.MaxTextSize = 14
 		lMax.Parent = loc
+		Theme.outline(loc, 2) -- contour noir : lisible sur la brique bleue
 
 		if iAmLeader() and m.userId ~= myUserId then
-			local kick = Theme.button("Exclure", c3(UI.DANGER_BG))
+			local kick = Theme.button(Loc.get("party_kick"), c3(UI.DANGER_BG))
+			kick.ZIndex = 2
 			kick.AnchorPoint = Vector2.new(1, 0.5)
 			kick.Position = UDim2.fromScale(0.97, 0.5)
 			kick.Size = UDim2.fromScale(0.28, 0.64)
@@ -140,14 +150,32 @@ end
 -- ≥ 2). Les deux cachés en EXPÉDITION (place à l'HUD). Empilés : Invite au-dessus, Équipe dessous.
 local function refreshButtons()
 	local n = memberCount()
-	local expedition = phase == GamePhase.EXPEDITION
-	inviteBtn.Visible = (n < 4) and not expedition
-	teamBtn.Visible = (n >= 2) and not expedition -- ⛔ pas de bouton Équipe en solo
-	inviteBtn.Position = UDim2.new(0.99, 0, 0, 16)
-	teamBtn.Position = if inviteBtn.Visible
-		then UDim2.new(0.99, 0, 0, 16 + Theme.BUTTON_HEIGHT + 6)
-		else UDim2.new(0.99, 0, 0, 16)
-	if expedition and rosterOpen() then
+	-- Menu caché en EXPÉDITION (place à l'HUD) OU pendant le choix de rôle (PrepHud, cartes ouvertes) : ainsi
+	-- les cartes centrées pleine taille ne chevauchent jamais la barre de droite.
+	local hidden = phase == GamePhase.EXPEDITION or menuSuppressed
+	inviteBtn.Visible = (n < 4) and not hidden
+	teamBtn.Visible = (n >= 2) and not hidden -- ⛔ pas de bouton Équipe en solo
+	changeRoleBtn.Visible = changeRoleWanted and not hidden -- « Changer de rôle » : dans la barre de droite
+	-- Menu de droite : empile VERTICALEMENT les boutons visibles (bord droit, ancre Y = 0.5) dans l'ordre
+	-- Invite -> Équipe -> Changer de rôle, espace net (hauteur + 16), et chaîne la nav manette (haut/bas).
+	-- On ne (ré)assigne QUE les liens de la chaîne visible ; un lien périmé pointant vers un bouton caché est
+	-- ignoré par Roblox (navigation manette), donc pas besoin de les effacer (et éviter `= nil` non typé).
+	local prev: TextButton? = nil
+	local slot = 0
+	for _, btn in ipairs({ inviteBtn, teamBtn, changeRoleBtn }) do
+		if btn.Visible then
+			btn.Position = UDim2.new(0.99, 0, 0.5, slot * (Theme.BUTTON_HEIGHT + 16))
+			slot += 1
+			if prev then
+				prev.NextSelectionDown = btn
+				btn.NextSelectionUp = prev
+			end
+			prev = btn
+		end
+	end
+	-- Ferme la popup roster si le bouton Équipe disparaît : expédition OU je ne suis plus en équipe ≥ 2
+	-- (ex. après « Quitter » -> 0/4). Sinon la popup resterait ouverte, vide.
+	if rosterOpen() and not teamBtn.Visible then
 		closeRoster()
 	end
 end
@@ -157,9 +185,9 @@ local function applyState()
 	local n = memberCount()
 	local inTeam = n >= 2
 	if rosterTitle then
-		rosterTitle.Text = "Équipe " .. n .. "/4"
+		rosterTitle.Text = Loc.get("party_title", { count = n })
 	end
-	Theme.setText(teamBtn, "👥 Équipe " .. n .. "/4")
+	Theme.setText(teamBtn, Loc.get("party_team", { count = n }))
 	local showRejoin = inTeam
 		and (teamPhase == GamePhase.PREPARATION or teamPhase == GamePhase.EXPEDITION)
 	leaveBtn.Visible = inTeam
@@ -184,10 +212,37 @@ function PartyHud.hasFocus(): boolean
 		and (cur:IsDescendantOf(gui) or (rosterGui ~= nil and cur:IsDescendantOf(rosterGui)))
 end
 
+-- Le « menu de droite » (Invite/Équipe) est-il présent ? (caché en expédition). Sert au handler Triangle
+-- global (PrepHud) pour savoir s'il y a quelque chose à focaliser au Hub.
+function PartyHud.menuVisible(): boolean
+	return inviteBtn.Visible or teamBtn.Visible or changeRoleBtn.Visible
+end
+
 function PartyHud.focusFirst()
-	if teamBtn.Visible then
+	-- Entre sur le PREMIER bouton visible de la pile (Invite -> Équipe -> Changer de rôle) ; le stick
+	-- descend ensuite vers les suivants.
+	if inviteBtn.Visible then
+		GuiService.SelectedObject = inviteBtn
+	elseif teamBtn.Visible then
 		GuiService.SelectedObject = teamBtn
+	elseif changeRoleBtn.Visible then
+		GuiService.SelectedObject = changeRoleBtn
 	end
+end
+
+-- Piloté par PrepHud : affiche/masque « Changer de rôle » DANS la barre de droite (empilé avec Invite/
+-- Équipe) et branche son action (ré-ouvrir les cartes). ⛔ SOURCE UNIQUE de la position/nav de ce bouton.
+function PartyHud.setChangeRole(visible: boolean, onActivate: (() -> ())?)
+	changeRoleWanted = visible
+	changeRoleActivate = onActivate
+	refreshButtons()
+end
+
+-- Piloté par PrepHud : masque TOUT le menu de droite pendant le choix de rôle (cartes ouvertes) -> pas de
+-- chevauchement ni de conflit de focus. Rétabli dès que les cartes se replient.
+function PartyHud.setMenuSuppressed(suppressed: boolean)
+	menuSuppressed = suppressed
+	refreshButtons()
 end
 
 function PartyHud.releaseFocus()
@@ -205,9 +260,9 @@ function PartyHud.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Bouton « Équipe » (haut-droite, aligné avec les boutons système). Ouvre la popup roster.
-	teamBtn = Theme.button("👥 Équipe", c3(UI.INVITE_BG))
-	teamBtn.AnchorPoint = Vector2.new(1, 0)
-	teamBtn.Position = UDim2.new(0.99, 0, 0, 8)
+	teamBtn = Theme.button(Loc.get("party_team", { count = 0 }), c3(UI.MENU_TEAM))
+	teamBtn.AnchorPoint = Vector2.new(1, 0.5)
+	teamBtn.Position = UDim2.new(0.99, 0, 0.5, Theme.BUTTON_HEIGHT + 16)
 	teamBtn.Size = UDim2.new(0.2, 0, 0, Theme.BUTTON_HEIGHT)
 	teamBtn.Selectable = true
 	teamBtn.Parent = gui
@@ -220,13 +275,28 @@ function PartyHud.init()
 	end)
 
 	-- Bouton « + Invite » AUTONOME (⛔ JAMAIS dans la popup) : seul point d'invitation. Haut-droite.
-	inviteBtn = Theme.button("+ Invite", c3(UI.INVITE_BG))
-	inviteBtn.AnchorPoint = Vector2.new(1, 0)
-	inviteBtn.Position = UDim2.new(0.99, 0, 0, 8)
+	inviteBtn = Theme.button(Loc.get("party_invite"), c3(UI.INVITE_BG))
+	inviteBtn.AnchorPoint = Vector2.new(1, 0.5)
+	inviteBtn.Position = UDim2.fromScale(0.99, 0.5)
 	inviteBtn.Size = UDim2.new(0.2, 0, 0, Theme.BUTTON_HEIGHT)
 	inviteBtn.Selectable = true
 	inviteBtn.Parent = gui
 	inviteBtn.Activated:Connect(PartyClient.invite)
+
+	-- « Changer de rôle » : DANS la barre de droite (empilé sous Invite/Équipe), piloté par PrepHud via
+	-- PartyHud.setChangeRole. Position/visibilité/nav gérées par refreshButtons (⛔ source unique).
+	changeRoleBtn = Theme.button(Loc.get("party_role"), c3(UI.MENU_ROLE))
+	changeRoleBtn.AnchorPoint = Vector2.new(1, 0.5)
+	changeRoleBtn.Position = UDim2.fromScale(0.99, 0.5)
+	changeRoleBtn.Size = UDim2.new(0.2, 0, 0, Theme.BUTTON_HEIGHT)
+	changeRoleBtn.Selectable = true
+	changeRoleBtn.Visible = false
+	changeRoleBtn.Parent = gui
+	changeRoleBtn.Activated:Connect(function()
+		if changeRoleActivate then
+			changeRoleActivate()
+		end
+	end)
 
 	-- ===== Popup roster (kit, ScreenGui dédié) =====
 	rosterGui = Instance.new("ScreenGui")
@@ -237,15 +307,9 @@ function PartyHud.init()
 	rosterGui.Enabled = false
 	rosterGui.Parent = player:WaitForChild("PlayerGui")
 
-	local dim = Instance.new("Frame")
-	dim.Size = UDim2.fromScale(1, 1)
-	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.45
-	dim.BorderSizePixel = 0
-	dim.Active = true
-	dim.Parent = rosterGui
+	Theme.dimOverlay(rosterGui)
 
-	local dialog = Theme.dialog("Équipe")
+	local dialog = Theme.dialog(Loc.get("party_title", { count = 0 }))
 	rosterPanel = dialog.panel
 	rosterPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 	rosterPanel.Position = UDim2.fromScale(0.5, 0.5)
@@ -296,7 +360,7 @@ function PartyHud.init()
 	leaveRow.BackgroundTransparency = 1
 	leaveRow.LayoutOrder = 1
 	leaveRow.Parent = actions
-	leaveBtn = Theme.button("Quitter", c3(UI.DANGER_BG))
+	leaveBtn = Theme.button(Loc.get("common_leave"), c3(UI.DANGER_BG))
 	leaveBtn.AnchorPoint = Vector2.new(0, 0.5)
 	leaveBtn.Position = UDim2.fromScale(0, 0.5)
 	leaveBtn.Size = UDim2.fromScale(0.48, 1)
@@ -306,7 +370,7 @@ function PartyHud.init()
 	leaveBtn.Activated:Connect(function()
 		Net.event("ReqLeaveParty"):FireServer({})
 	end)
-	rejoinBtn = Theme.button("Rejoindre", c3(UI.INVITE_BG))
+	rejoinBtn = Theme.button(Loc.get("common_join"), c3(UI.INVITE_BG))
 	rejoinBtn.AnchorPoint = Vector2.new(1, 0.5)
 	rejoinBtn.Position = UDim2.fromScale(1, 0.5)
 	rejoinBtn.Size = UDim2.fromScale(0.48, 1)
@@ -320,13 +384,18 @@ function PartyHud.init()
 
 	-- ⛔ PAS de bouton Invite dans la popup — l'invite est le bouton autonome (créé plus haut).
 
-	-- ROND (Keys.BACK) ferme la popup roster (sortie).
+	-- ROND (Keys.BACK) = QUITTER (convention projet : Rond = annuler/quitter PARTOUT). Priorité : ferme la
+	-- popup roster si ouverte ; sinon quitte le menu de droite (Invite/Équipe/Changer de rôle) -> déplacement.
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		if processed then
 			return
 		end
-		if input.KeyCode == Keys.BACK and rosterOpen() then
-			closeRoster()
+		if input.KeyCode == Keys.BACK then
+			if rosterOpen() then
+				closeRoster()
+			elseif PartyHud.hasFocus() then
+				PartyHud.releaseFocus()
+			end
 		end
 	end)
 
@@ -337,16 +406,16 @@ function PartyHud.init()
 	Net.event("PartyPopup").OnClientEvent:Connect(function(p: { kind: string, dest: string })
 		if p.kind == "JOIN_OR_LEAVE" then
 			Popup.show({
-				title = "Équipe",
-				message = "Ton équipe joue ailleurs. Rejoindre l'équipe, ou la quitter pour aller sur cette map ?",
+				title = Loc.get("portal_join_title"),
+				message = Loc.get("portal_join_message"),
 				confirm = {
-					text = "Rejoindre",
+					text = Loc.get("common_join"),
 					fn = function()
 						Net.event("ReqPortalChoice"):FireServer({ choice = "JOIN" })
 					end,
 				},
 				cancel = {
-					text = "Quitter",
+					text = Loc.get("common_leave"),
 					fn = function()
 						Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
 					end,
@@ -355,32 +424,33 @@ function PartyHud.init()
 			})
 		else -- LEAVE_OR_CANCEL (équipe en expédition)
 			Popup.show({
-				title = "Équipe en expédition",
-				message = "Ton équipe est déjà en expédition — tu ne peux pas la rejoindre maintenant. Quitter l'équipe pour partir seul sur cette map, ou annuler ?",
+				title = Loc.get("portal_busy_title"),
+				message = Loc.get("portal_busy_message"),
 				confirm = {
-					text = "Quitter et partir",
+					text = Loc.get("portal_busy_leave"),
 					fn = function()
 						Net.event("ReqPortalChoice"):FireServer({ choice = "LEAVE" })
 					end,
 				},
-				cancel = { text = "Annuler", fn = portalCancel },
+				cancel = { text = Loc.get("common_cancel"), fn = portalCancel },
 				onEscape = portalCancel,
 			})
 		end
 	end)
 
 	Net.event("PartyInviteOffer").OnClientEvent
-		:Connect(function(p: { fromName: string, partyId: string })
+		:Connect(function(p: { fromName: string, fromUserId: number, partyId: string })
 			Popup.show({
-				title = "Invitation",
-				message = p.fromName .. " t'invite dans son équipe.",
+				title = Loc.get("invite_title"),
+				message = Loc.get("invite_offer", { name = p.fromName }),
+				image = "rbxthumb://type=AvatarHeadShot&id=" .. p.fromUserId .. "&w=150&h=150",
 				confirm = {
-					text = "Rejoindre",
+					text = Loc.get("common_join"),
 					fn = function()
 						Net.event("ReqAcceptInvite"):FireServer({ partyId = p.partyId })
 					end,
 				},
-				cancel = { text = "Ignorer" },
+				cancel = { text = Loc.get("common_ignore") },
 			})
 		end)
 
@@ -403,6 +473,15 @@ function PartyHud.init()
 
 	applyState()
 	refreshButtons()
+
+	-- Changement de langue EN DIRECT -> re-localise les libellés (boutons de droite + contenu du roster).
+	Loc.changed:Connect(function()
+		Theme.setText(inviteBtn, Loc.get("party_invite"))
+		Theme.setText(changeRoleBtn, Loc.get("party_role"))
+		Theme.setText(leaveBtn, Loc.get("common_leave"))
+		Theme.setText(rejoinBtn, Loc.get("common_join"))
+		applyState() -- teamBtn (Équipe/Team) + roster (titre, Exclure, lieux)
+	end)
 end
 
 return PartyHud

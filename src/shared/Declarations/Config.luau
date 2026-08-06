@@ -50,17 +50,18 @@ Config.Lives = {
 
 -- Rôles : présentation réglable (identité). L'ENUM et l'ordre restent dans Role ; ICI la couleur/le libellé.
 Config.Roles = {
+	-- ⛔ CLÉS de localisation (Declarations/Strings), pas le texte : le client résout via Loc.get (langue du joueur).
 	LABEL = {
-		[Role.SCOUT] = "Scout",
-		[Role.CARRIER] = "Carrier",
-		[Role.TECHNICIAN] = "Technician",
-		[Role.MEDIC] = "Medic",
+		[Role.SCOUT] = "role_scout_label",
+		[Role.CARRIER] = "role_carrier_label",
+		[Role.TECHNICIAN] = "role_technician_label",
+		[Role.MEDIC] = "role_medic_label",
 	},
 	TAGLINE = {
-		[Role.SCOUT] = "Spots traps",
-		[Role.CARRIER] = "Hauls the heavy",
-		[Role.TECHNICIAN] = "Works mechanisms faster",
-		[Role.MEDIC] = "Revives the downed",
+		[Role.SCOUT] = "role_scout_tag",
+		[Role.CARRIER] = "role_carrier_tag",
+		[Role.TECHNICIAN] = "role_technician_tag",
+		[Role.MEDIC] = "role_medic_tag",
 	},
 	-- Couleur d'identité (triplet RGB pur ; le client -> Color3.fromRGB).
 	RGB = {
@@ -95,7 +96,9 @@ Config.Ui = {
 	CARD_STROKE = { 60, 64, 78 }, -- bordure d'une carte non sélectionnée
 	PANEL_BG = { 15, 15, 22 }, -- fond des panneaux/bandeaux
 	BAR_BG = { 20, 20, 26 }, -- fond d'une barre (vie)
-	INVITE_BG = { 70, 120, 210 }, -- bouton primaire (confirmer / positif)
+	INVITE_BG = { 70, 120, 210 }, -- bouton primaire (confirmer / positif) ; aussi le bouton « Invite » (bleu)
+	MENU_TEAM = { 95, 185, 150 }, -- bouton « Team » de la barre de droite (vert d'eau) — distinct d'Invite
+	MENU_ROLE = { 225, 150, 70 }, -- bouton « Role » de la barre de droite (orange) — distinct d'Invite/Team
 	DANGER_BG = { 200, 66, 66 }, -- bouton annuler / action destructive (rouge)
 	HEALTH_HIGH = { 120, 220, 130 }, -- barre de vie pleine
 	HEALTH_LOW = { 230, 70, 60 }, -- barre de vie vide

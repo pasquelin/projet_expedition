@@ -30,8 +30,8 @@ end
 -- Monte le Danger de la game du joueur d'une impulsion (relique / bouton d'entraînement).
 function DangerDirector.impulse(player: Player, amount: number)
 	local g = Games.ofPlayer(player)
-	if not g then
-		return
+	if not g or g.phase ~= GamePhase.EXPEDITION then
+		return -- invariant : le Danger n'avance qu'en EXPEDITION (relique/bouton ignorés hors phase)
 	end
 	g.danger = DangerCore.impulse(g.danger, amount)
 	broadcastGame(g)
@@ -42,7 +42,7 @@ function DangerDirector.start()
 	CarryService.onRelicGrabbed(function(player: Player)
 		local g = Games.ofPlayer(player)
 		if g then
-			Games.fireToGame(g, "Notice", { text = "La relique s'éveille — le Danger monte !" })
+			Games.fireToGame(g, "Notice", { key = "notice_danger" })
 		end
 		DangerDirector.impulse(player, Config.Danger.relicImpulse)
 	end)

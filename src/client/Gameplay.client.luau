@@ -17,6 +17,7 @@ local DangerVisual = require(script.Parent.DangerVisual)
 local PartyHud = require(script.Parent.PartyHud)
 local PartyClient = require(script.Parent.PartyClient)
 local Popup = require(script.Parent.Popup)
+local UiFocusLock = require(script.Parent.UiFocusLock)
 
 -- Exécute `fn` en isolant ses erreurs : un module fautif ne casse pas les suivants (résilience UI).
 local function safe(name: string, fn: () -> ())
@@ -32,6 +33,7 @@ safe("Inputs", Inputs.init) -- sprint (Maj/L3) + lâcher statue (G/X)
 safe("SpectatorController", SpectatorController.init) -- spectateur minimal
 safe("Popup", Popup.start) -- composant modal réutilisable (kit)
 safe("PartyClient", PartyClient.start) -- logique d'invite UNIQUE (Hub + prépa)
+safe("UiFocusLock", UiFocusLock.init) -- focus UI -> bloque déplacement/saut du perso (Croix ne fait plus sauter)
 safe("PartyHud", PartyHud.init) -- barre d'équipe (roster + invite + popups)
 safe("PrepHud", PrepHud.init) -- salle de préparation : 4 cartes de rôle + bandeau
 safe("OverheadTags", OverheadTags.init) -- rôle + vie au-dessus des AUTRES joueurs

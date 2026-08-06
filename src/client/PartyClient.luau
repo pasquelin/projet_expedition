@@ -2,12 +2,12 @@
 -- PROJET EXPEDITION — PartyClient : logique CLIENT d'invitation, SOURCE UNIQUE (⛔ pas dupliquée entre
 -- PrepHud et PartyHud — l'invite existe dans les DEUX écrans mais UNE seule implémentation ici). Suit le
 -- partyId (PartyState) et déclenche l'invitation : ReqInvitePrep (le serveur crée l'équipe si besoin + en
--- LOCAL propose aux autres joueurs), puis invitation NATIVE avec LaunchData=partyId. En Studio l'invite
--- native échoue -> on la saute, l'invitation « en serveur » (PartyInviteOffer) prend le relais.
+-- LOCAL propose aux autres joueurs via PartyInviteOffer), PUIS ouvre le panneau d'invitation NATIF Roblox
+-- (LaunchData=partyId) — MÊME en Studio. Les deux coexistent : le natif pour inviter un vrai ami, le relais
+-- serveur pour tester l'équipe en multi-instances local. ⛔ AUCUN binding manette : Invite est un GuiButton.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
-local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -17,10 +17,11 @@ local partyId = ""
 local wantPrompt = false
 local started = false
 
+-- Ouvre le panneau d'invitation NATIF Roblox (ExperienceInviteOptions + LaunchData=partyId), TOUJOURS — y
+-- compris en Studio (le panneau s'ouvre ; son chargement d'amis peut échouer en local, sans conséquence pour
+-- le jeu). En parallèle, le serveur a déjà relayé l'offre (PartyInviteOffer) aux autres clients -> l'invite
+-- multi-instances reste testable en local. pcall : une erreur d'ouverture ne casse rien.
 local function nativePrompt()
-	if RunService:IsStudio() then
-		return -- en Studio l'invite native échoue ; l'invitation « en serveur » relaie
-	end
 	local options = Instance.new("ExperienceInviteOptions")
 	if partyId ~= "" then
 		options.LaunchData = partyId

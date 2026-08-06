@@ -11,13 +11,12 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 local DangerCore = require(ReplicatedStorage.Shared.Core.DangerCore)
+local UiTemplate = require(script.Parent.UiTemplate)
 
 local DangerVisual = {}
 
 local D = Config.Danger
-local function c3(rgb: { number }): Color3
-	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-end
+local c3 = UiTemplate.color3 -- ⛔ source unique RGB->Color3 (zéro duplication)
 local BASE_AMBIENT = c3(D.ambientBase)
 local DANGER_AMBIENT = c3(D.ambientDanger)
 local BASE_FOG = c3(D.fogBase)

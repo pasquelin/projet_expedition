@@ -10,12 +10,16 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local Loc = require(script.Parent.Loc)
+local Theme = require(script.Parent.Theme)
+
 local player = Players.LocalPlayer
 
 local LoadingScreen = {}
 
--- États du sous-titre précalculés (aucune allocation en boucle).
-local DOT_FRAMES = { "Chargement", "Chargement.", "Chargement..", "Chargement..." }
+-- États du sous-titre précalculés (aucune allocation en boucle). Base localisée (Loc) + « … » animés.
+local LOADING = Loc.get("loading_dots")
+local DOT_FRAMES = { LOADING, LOADING .. ".", LOADING .. "..", LOADING .. "..." }
 local DOT_PERIOD = 0.4 -- cadence des « … »
 local FADE_TIME = 0.6
 local MAX_WAIT = 12 -- filet de sécurité : on retire le voile au plus tard après ce délai, même si le
@@ -44,10 +48,10 @@ local function build(): (ScreenGui, Frame, TextLabel)
 	title.Position = UDim2.fromScale(0.5, 0.46)
 	title.Size = UDim2.fromScale(0.8, 0.14)
 	title.BackgroundTransparency = 1
-	title.Font = Enum.Font.GothamBold
+	title.Font = Theme.FONT_TITLE
 	title.TextScaled = true
 	title.TextColor3 = Color3.fromRGB(240, 240, 245)
-	title.Text = "PROJET EXPEDITION"
+	title.Text = Loc.get("loading_title")
 	title.Parent = veil
 
 	local sub = Instance.new("TextLabel")
@@ -56,7 +60,7 @@ local function build(): (ScreenGui, Frame, TextLabel)
 	sub.Position = UDim2.fromScale(0.5, 0.58)
 	sub.Size = UDim2.fromScale(0.5, 0.06)
 	sub.BackgroundTransparency = 1
-	sub.Font = Enum.Font.Gotham
+	sub.Font = Theme.FONT_BODY
 	sub.TextScaled = true
 	sub.TextColor3 = Color3.fromRGB(150, 160, 175)
 	sub.Text = DOT_FRAMES[1]

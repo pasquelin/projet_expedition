@@ -14,6 +14,8 @@ local TweenService = game:GetService("TweenService")
 local Net = require(ReplicatedStorage.Shared.Net)
 local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Loc = require(script.Parent.Loc)
+local Theme = require(script.Parent.Theme)
 
 local ExpeditionIntro = {}
 
@@ -111,7 +113,7 @@ local function runIntro()
 		countLabel.Text = tostring(n)
 		task.wait(1)
 	end
-	countLabel.Text = "GO"
+	countLabel.Text = Loc.get("intro_go")
 	task.wait(0.12) -- laisse la descente se poser pile derrière le perso avant de rendre la caméra
 	restoreCamera() -- bascule Custom depuis une position déjà « derrière le perso » -> transition douce
 	task.wait(0.35)
@@ -136,7 +138,7 @@ function ExpeditionIntro.init()
 	countLabel.Text = ""
 	countLabel.TextColor3 = UiTemplate.color3(Config.Ui.COUNTDOWN)
 	countLabel.TextScaled = true
-	countLabel.Font = Enum.Font.GothamBlack
+	countLabel.Font = Theme.FONT_TITLE
 	countLabel.TextStrokeTransparency = 0.3
 	countLabel.Parent = overlay
 	local maxSize = Instance.new("UITextSizeConstraint")

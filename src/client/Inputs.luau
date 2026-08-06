@@ -6,11 +6,12 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Keys = require(script.Parent.Keys)
 
 local Inputs = {}
 
 local function isSprintKey(input: InputObject): boolean
-	return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.ButtonL3
+	return input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Keys.SPRINT
 end
 
 function Inputs.init()
@@ -20,7 +21,7 @@ function Inputs.init()
 		end
 		if isSprintKey(input) then
 			Net.event("ReqSprint"):FireServer({ active = true })
-		elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Enum.KeyCode.ButtonX then
+		elseif input.KeyCode == Enum.KeyCode.G or input.KeyCode == Keys.DROP then
 			Net.event("ReqCarryDrop"):FireServer() -- no-op serveur si rien n'est porté
 		end
 	end)

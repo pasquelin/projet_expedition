@@ -12,6 +12,8 @@ local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local DangerCore = require(ReplicatedStorage.Shared.Core.DangerCore)
 local MatchIssue = require(ReplicatedStorage.Shared.Declarations.MatchIssue)
 local UiTemplate = require(script.Parent.UiTemplate)
+local Loc = require(script.Parent.Loc)
+local Theme = require(script.Parent.Theme)
 
 local Hud = {}
 
@@ -25,11 +27,11 @@ local values: { [string]: TextLabel } = {} -- puce -> valeur
 local chronoLabel: TextLabel
 local toast: TextLabel
 
--- Titres d'écran de fin indexés par l'issue (source unique de l'enum : MatchIssue, ⛔ pas de clé littérale).
-local ISSUE_TITLE: { [string]: string } = {
-	[MatchIssue.EXTRACTION] = "EXTRACTED — LOOT SECURED",
-	[MatchIssue.WIPE] = "TEAM WIPED — 0",
-	[MatchIssue.TIMEOUT] = "OUT OF TIME — 0",
+-- Titres d'écran de fin -> CLÉ de texte (Strings), indexés par l'issue (source unique de l'enum : MatchIssue).
+local ISSUE_TITLE_KEY: { [string]: string } = {
+	[MatchIssue.EXTRACTION] = "end_extraction",
+	[MatchIssue.WIPE] = "end_wipe",
+	[MatchIssue.TIMEOUT] = "end_timeout",
 }
 
 function Hud.setVisible(visible: boolean)
@@ -136,7 +138,7 @@ local function buildChip(
 	val.TextColor3 = c3(UI.TEXT)
 	val.TextXAlignment = Enum.TextXAlignment.Right
 	val.TextScaled = true
-	val.Font = Enum.Font.GothamBold
+	val.Font = Theme.FONT_BODY
 	val.Parent = chip
 	local m = Instance.new("UITextSizeConstraint")
 	m.MaxTextSize = 18
@@ -181,46 +183,67 @@ local function showEndScreen(
 	if existing then
 		existing:Destroy()
 	end
-	local screen = Instance.new("Frame")
+	-- Overlay plein écran (voile sombre, même convention que Popup/PartyHud) + DIALOGUE du kit (Theme.dialog)
+	-- centré : le TITRE = l'issue (header FredokaOne du kit), le CORPS = le score. ⛔ plus de panneau bricolé.
+	-- Voile plein écran = handle unique de l'écran de fin (⛔ un seul Frame : destroy = tout retiré).
+	local screen = Theme.dimOverlay(gui)
 	screen.Name = "EndScreen"
-	screen.Size = UDim2.fromScale(1, 1)
-	screen.BackgroundColor3 = c3(UI.PANEL_BG)
-	screen.BackgroundTransparency = 0.1
-	screen.ZIndex = 10
-	screen.Parent = gui
+
+	local dialog = Theme.dialog(Loc.get(ISSUE_TITLE_KEY[p.issue or ""] or "end_over"))
+	local panel = dialog.panel
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromScale(0.5, 0.56)
+	panel.Parent = screen
+	local sizeC = Instance.new("UISizeConstraint")
+	sizeC.MinSize = Vector2.new(320, 320)
+	sizeC.MaxSize = Vector2.new(480, 420)
+	sizeC.Parent = panel
+	if dialog.close then
+		dialog.close.Visible = false -- pas de fermeture manuelle : l'écran disparaît au changement de phase
+	end
+
+	-- Corps : liste verticale centrée (libellé « Sécurisé » + GROS total + morts + score final).
 	local col = Instance.new("UIListLayout")
 	col.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	col.VerticalAlignment = Enum.VerticalAlignment.Center
-	col.Padding = UDim.new(0.01, 0)
-	col.Parent = screen
+	col.SortOrder = Enum.SortOrder.LayoutOrder
+	col.Padding = UDim.new(0.02, 0)
+	col.Parent = dialog.body
 
 	local function bigLine(
 		text: string,
 		h: number,
 		maxSize: number,
 		colorRGB: { number },
+		font: Enum.Font,
 		order: number
 	)
 		local l = Instance.new("TextLabel")
 		l.LayoutOrder = order
-		l.Size = UDim2.fromScale(0.8, h)
+		l.Size = UDim2.fromScale(0.9, h)
 		l.BackgroundTransparency = 1
 		l.TextColor3 = c3(colorRGB)
 		l.TextScaled = true
-		l.Font = Enum.Font.GothamBold
+		l.Font = font
 		l.Text = text
-		l.ZIndex = 11
-		l.Parent = screen
+		l.Parent = dialog.body
 		local m = Instance.new("UITextSizeConstraint")
 		m.MaxTextSize = maxSize
 		m.Parent = l
 	end
 
-	bigLine(ISSUE_TITLE[p.issue or ""] or "MATCH OVER", 0.06, 34, UI.HIGHLIGHT, 0)
-	bigLine("BUTIN SÉCURISÉ", 0.05, 24, UI.TEXT_DIM, 1)
-	bigLine(tostring(p.securedValue), 0.16, 96, UI.HIGHLIGHT, 2)
-	bigLine("Morts : " .. p.deathPenalty, 0.04, 22, UI.TEXT_DIM, 3)
-	bigLine("SCORE : " .. p.total, 0.07, 44, UI.TEXT, 4)
+	bigLine(Loc.get("end_secured"), 0.12, 24, UI.TEXT_DIM, Theme.FONT_BODY, 0)
+	bigLine(tostring(p.securedValue), 0.3, 96, UI.HIGHLIGHT, Theme.FONT_TITLE, 1)
+	bigLine(
+		Loc.get("end_deaths", { count = p.deathPenalty }),
+		0.1,
+		22,
+		UI.TEXT_DIM,
+		Theme.FONT_BODY,
+		2
+	)
+	bigLine(Loc.get("end_score", { score = p.total }), 0.16, 44, UI.TEXT, Theme.FONT_TITLE, 3)
 end
 
 function Hud.init()
@@ -298,7 +321,7 @@ function Hud.init()
 	chronoLabel.TextColor3 = c3(UI.HIGHLIGHT)
 	chronoLabel.TextXAlignment = Enum.TextXAlignment.Right
 	chronoLabel.TextScaled = true
-	chronoLabel.Font = Enum.Font.GothamBold
+	chronoLabel.Font = Theme.FONT_TITLE
 	chronoLabel.Parent = chronoPill
 	local chMax = Instance.new("UITextSizeConstraint")
 	chMax.MaxTextSize = 26
@@ -332,7 +355,7 @@ function Hud.init()
 	toast.BackgroundTransparency = 0.25
 	toast.TextColor3 = c3(UI.TEXT)
 	toast.TextScaled = true
-	toast.Font = Enum.Font.GothamBold
+	toast.Font = Theme.FONT_BODY
 	toast.Text = ""
 	toast.Visible = false
 	toast.Parent = gui
@@ -370,13 +393,13 @@ function Hud.init()
 			return
 		end
 		if p.status == "DOWNED" then
-			showToast("🩸 BLESSÉ — relève-toi avant l'hémorragie")
+			showToast(Loc.get("state_downed"))
 		elseif p.status == "SPECTATING" then
-			showToast("☠ Vies épuisées — spectateur")
+			showToast(Loc.get("state_spectating"))
 		end
 	end)
-	Net.event("Notice").OnClientEvent:Connect(function(p: { text: string })
-		showToast(p.text)
+	Net.event("Notice").OnClientEvent:Connect(function(p: { key: string, args: { [string]: any }? })
+		showToast(Loc.get(p.key, p.args))
 	end)
 	-- Visible seulement si JE suis participant (attribut serveur InExpedition) ET phase EXPEDITION/SCORING —
 	-- pas la phase globale partagée (sinon un joueur du Hub verrait le HUD du match d'un autre en LOCAL).

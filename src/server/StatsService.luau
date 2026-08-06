@@ -16,6 +16,7 @@ local Attr = require(ReplicatedStorage.Shared.Declarations.CharacterAttributes)
 local ResourceKind = require(ReplicatedStorage.Shared.Declarations.ResourceKind)
 local StatsCore = require(ReplicatedStorage.Shared.Core.StatsCore)
 local GameTypes = require(ReplicatedStorage.Shared.Types.GameTypes)
+local Notify = require(script.Parent.Notify)
 local MovementAuthority = require(script.Parent.MovementAuthority)
 local CarryService = require(script.Parent.CarryService)
 local PlayerLifecycle = require(script.Parent.PlayerLifecycle)
@@ -89,7 +90,7 @@ local function step(dt: number)
 		-- Épuisé en portant -> lâche forcé (R-GD-83).
 		if result.forceDrop then
 			CarryService.drop(player)
-			Net.event("Notice"):FireClient(player, { text = "Épuisé — tu lâches l'objet !" })
+			Notify.to(player, "notice_exhausted_drop")
 		end
 
 		-- Diffusion throttlée + dirty-check : rien sur le réseau tant qu'aucune barre ne change
@@ -142,7 +143,7 @@ function StatsService.start()
 						else Config.Stats.enduranceItemAmount
 				)
 			StatsService.addResource(player, kind, amount)
-			Net.event("Notice"):FireClient(player, { text = "+" .. amount .. " " .. kind })
+			Notify.to(player, "notice_resource", { amount = amount, kind = kind })
 			task.delay(Config.Stats.orbRespawnSeconds, function()
 				if orb.Parent then
 					orb:SetAttribute("Active", true)

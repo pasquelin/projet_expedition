@@ -15,32 +15,31 @@ local Env = require(script.Parent.Env)
 local PrepFlow = require(script.Parent.PrepFlow)
 local Games = require(script.Parent.Games)
 local PartyChat = require(script.Parent.PartyChat)
+local Notify = require(script.Parent.Notify)
 
 local HubGateway = {}
 
 local pendingPortal: { [number]: string } = {} -- userId -> map visée (résolution de popup)
 local playerDest: { [number]: string } = {} -- LOCAL : map où chaque joueur se trouve (patch invite-depuis-prépa)
-
-local function noticeTo(player: Player, text: string)
-	Net.event("Notice"):FireClient(player, { text = text })
-end
+local pendingInvites: { [number]: string } = {} -- LOCAL : userId invité -> partyId réellement offert (verrou d'accept)
 
 -- LIEU d'un membre (pour le panneau d'équipe) : Expédition:<map> / Préparation:<map> / Hub. « ? » si le
 -- membre est sur un AUTRE serveur (LIVE) — on ne peut pas lire son état local.
-local function locationOf(userId: number): string
+-- Renvoie une CLÉ de lieu (+ map éventuelle) ; le client localise (Loc). ⛔ pas de texte figé côté serveur.
+local function locationOf(userId: number): { key: string, map: string? }
 	local player = Players:GetPlayerByUserId(userId)
 	if not player then
-		return "?"
+		return { key = "loc_unknown" }
 	end
 	local g = Games.ofPlayer(player)
 	if g then
-		return "Expédition : " .. g.dest
+		return { key = "loc_expedition", map = g.dest }
 	end
 	local prepDest = PrepFlow.destOf(player)
 	if prepDest then
-		return "Préparation : " .. prepDest
+		return { key = "loc_preparation", map = prepDest }
 	end
-	return "Hub"
+	return { key = "loc_hub" }
 end
 
 -- Diffuse l'état d'équipe au client d'un joueur (PartyHud) : roster détaillé (nom + LIEU par membre), chef
@@ -51,7 +50,8 @@ local function pushState(userId: number)
 		return
 	end
 	local rec = Party.of(userId)
-	local members: { { userId: number, name: string, location: string } } = {}
+	local members: { { userId: number, name: string, location: { key: string, map: string? } } } =
+		{}
 	if rec then
 		for _, id in ipairs(rec.members) do
 			local p = Players:GetPlayerByUserId(id)
@@ -90,15 +90,9 @@ local function noticeJoinedTeam(player: Player)
 	local rec = Party.of(player.UserId)
 	local g = rec and rec.currentGame
 	if g and g.phase == GamePhase.EXPEDITION then
-		noticeTo(
-			player,
-			"Tu as rejoint l'équipe — elle est en expédition. Tu la rejoindras à son retour (« Rejoindre mon équipe »)."
-		)
+		Notify.to(player, "notice_joined_busy")
 	else
-		noticeTo(
-			player,
-			"Tu as rejoint l'équipe. Utilise « Rejoindre mon équipe » pour la retrouver."
-		)
+		Notify.to(player, "notice_joined")
 	end
 end
 
@@ -108,7 +102,7 @@ local function goToPrep(players: { Player }, dest: string, rec: Party.Record?)
 		local reservation = Transport.reserveMatch(dest)
 		if not reservation then
 			for _, p in ipairs(players) do
-				noticeTo(p, "Serveur indisponible, réessaie.") -- cas X1
+				Notify.to(p, "notice_server_unavailable") -- cas X1
 			end
 			return
 		end
@@ -194,7 +188,7 @@ end
 local function onRejoin(player: Player)
 	local rec = Party.of(player.UserId)
 	if not rec then
-		noticeTo(player, "Tu n'as pas d'équipe.")
+		Notify.to(player, "notice_no_team")
 		return
 	end
 	local g = rec.currentGame
@@ -209,7 +203,7 @@ local function onRejoin(player: Player)
 			goToPrep({ player }, g.dest, rec) -- LOCAL : rejoint le sas local
 		end
 	elseif g and g.phase == GamePhase.EXPEDITION then
-		noticeTo(player, "Ton équipe est en expédition — attends qu'elle revienne.")
+		Notify.to(player, "notice_team_busy")
 	elseif Env.isLive() then
 		-- Équipe au Hub : cible best-effort l'instance d'un coéquipier, sinon regroupement capacity-safe (X6).
 		if rec.hubJob and rec.hubJob ~= "" and Transport.tryJoinInstance(player, rec.hubJob) then
@@ -217,7 +211,7 @@ local function onRejoin(player: Player)
 		end
 		Transport.regroupToHub({ player })
 	else
-		noticeTo(player, "Ton équipe est déjà au Hub avec toi.")
+		Notify.to(player, "notice_team_at_hub")
 	end
 end
 
@@ -274,20 +268,34 @@ function HubGateway.start()
 		if not Env.isLive() then
 			for _, other in ipairs(Players:GetPlayers()) do
 				if other ~= player and not Party.of(other.UserId) then
-					Net.event("PartyInviteOffer")
-						:FireClient(other, { fromName = player.DisplayName, partyId = rec.partyId })
+					pendingInvites[other.UserId] = rec.partyId -- verrou : n'accepte QUE cette offre émise
+					Net.event("PartyInviteOffer"):FireClient(other, {
+						fromName = player.DisplayName,
+						fromUserId = player.UserId, -- pour l'avatar (rbxthumb) dans la popup d'invitation
+						partyId = rec.partyId,
+					})
 				end
 			end
 		end
 	end)
 	Net.event("ReqAcceptInvite").OnServerEvent
 		:Connect(function(player: Player, p: { partyId: string })
+			if type(p) ~= "table" or type(p.partyId) ~= "string" then
+				return -- argument client non conforme : on ignore (autorité serveur)
+			end
+			-- Verrou : n'accepter QUE si une offre a réellement été émise à CE joueur pour CETTE équipe
+			-- (sinon quiconque connaît un partyId rejoindrait l'équipe sans invitation).
+			if pendingInvites[player.UserId] ~= p.partyId then
+				Notify.to(player, "notice_join_failed")
+				return
+			end
+			pendingInvites[player.UserId] = nil
 			if Party.join(p.partyId, player.UserId) then
 				pushToParty(p.partyId)
 				PartyChat.sync(p.partyId)
 				noticeJoinedTeam(player) -- ⛔ pas de téléport dans le match en cours : il attend au Hub
 			else
-				noticeTo(player, "Impossible de rejoindre l'équipe (pleine ou introuvable).")
+				Notify.to(player, "notice_join_failed")
 			end
 		end)
 	Net.event("ReqLeaveParty").OnServerEvent:Connect(function(player: Player)
@@ -334,15 +342,7 @@ function HubGateway.start()
 		PartyChat.sync(pid)
 		local tp = Players:GetPlayerByUserId(target)
 		if tp then
-			noticeTo(tp, "Tu as été exclu de l'équipe.")
-		end
-	end)
-
-	-- Chat privé 1v1 avec un équipier (TextChatService) : le serveur ouvre/réutilise le canal de la paire.
-	Net.event("ReqWhisper").OnServerEvent:Connect(function(player: Player, p: { userId: number })
-		local target = if type(p) == "table" then p.userId else nil
-		if type(target) == "number" then
-			PartyChat.whisper(player, target)
+			Notify.to(tp, "notice_kicked")
 		end
 	end)
 
@@ -357,6 +357,9 @@ function HubGateway.start()
 	end)
 	Net.event("ReqPortalChoice").OnServerEvent
 		:Connect(function(player: Player, p: { choice: string })
+			if type(p) ~= "table" or type(p.choice) ~= "string" then
+				return -- argument client non conforme : on ignore (autorité serveur)
+			end
 			onPortalChoice(player, p.choice)
 		end)
 
@@ -367,7 +370,11 @@ function HubGateway.start()
 
 	-- Départ d'un joueur : Party (LOCAL) l'a retiré et dissous l'équipe si elle tombe à 1 -> on rafraîchit
 	-- l'état de TOUS les connectés (le coéquipier resté seul redevient solo) après la vague de PlayerRemoving.
-	Players.PlayerRemoving:Connect(function()
+	Players.PlayerRemoving:Connect(function(player: Player)
+		-- Purge les tables indexées par joueur (sinon fuite : réponse de popup jamais reçue / départ anticipé).
+		pendingPortal[player.UserId] = nil
+		playerDest[player.UserId] = nil
+		pendingInvites[player.UserId] = nil
 		task.defer(function()
 			for _, p in ipairs(Players:GetPlayers()) do
 				pushState(p.UserId)
