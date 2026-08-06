@@ -8,6 +8,12 @@ local Role = require("@Shared/Declarations/Role")
 
 local Config = {}
 
+-- Hub (hall central, CORE §1.3) : SOURCE UNIQUE du nom de la carte — lu par les portails (HubPortals) et
+-- par l'abandon (AbandonService : un portail `Destination = MAP` posé dans une carte de match = « rentrer »).
+Config.Hub = {
+	MAP = "Hub", -- carte du hall (asset assets/maps/Hub.rbxm) ; porte le seul SpawnLocation actif
+}
+
 -- Préparation (salle d'équipe, CORE §1.3).
 Config.Prep = {
 	MAP = "Preparation", -- carte intermédiaire (asset assets/maps/Preparation.rbxm)

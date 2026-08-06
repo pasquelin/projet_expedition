@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
 
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local MapCatalog = require(ReplicatedStorage.Shared.Declarations.MapCatalog)
 local StepTrigger = require(script.Parent.StepTrigger)
 local PortalScan = require(script.Parent.PortalScan)
@@ -62,9 +63,9 @@ end
 -- Câble tout Model du Hub portant l'attribut `Portal`. À appeler après le montage de Workspace.Maps.
 function HubPortals.setup()
 	local maps = Workspace:WaitForChild("Maps")
-	local hub = maps:FindFirstChild("Hub")
+	local hub = maps:FindFirstChild(Config.Hub.MAP)
 	if not hub then
-		warn("[HubPortals] Carte 'Hub' introuvable dans Workspace.Maps.")
+		warn("[HubPortals] Carte '" .. Config.Hub.MAP .. "' introuvable dans Workspace.Maps.")
 		return
 	end
 	local count = PortalScan.each(hub, function(ground: BasePart, dest: string, model: Instance)

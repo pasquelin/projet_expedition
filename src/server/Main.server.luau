@@ -14,6 +14,7 @@ local MapLoader = require(ReplicatedStorage.Shared.Models.MapLoader)
 local Games = require(script.Parent.Games)
 local HubPortals = require(script.Parent.HubPortals)
 local PrepFlow = require(script.Parent.PrepFlow)
+local AbandonService = require(script.Parent.AbandonService)
 local CarryService = require(script.Parent.CarryService)
 local DepositService = require(script.Parent.DepositService)
 local DangerDirector = require(script.Parent.DangerDirector)
@@ -31,6 +32,7 @@ local Env = require(script.Parent.Env)
 local Transport = require(script.Parent.Transport)
 local Party = require(script.Parent.Party)
 local HubGateway = require(script.Parent.HubGateway)
+local Config = require(ReplicatedStorage.Shared.Declarations.Config)
 local GamePhase = require(ReplicatedStorage.Shared.Declarations.GamePhase)
 
 -- 1. Remotes disponibles avant tout (les clients les attendent).
@@ -71,6 +73,7 @@ MatchReturn.start() -- retour au Hub après l'écran de fin (CORE §1.3)
 -- vers la map choisie.
 PrepFlow.start()
 HubPortals.setup()
+AbandonService.start() -- portails « retour Hub » des cartes de match : abandon individuel (CORE §11)
 HubGateway.start() -- brique 3 : porte d'entrée équipe (LOCAL = comportement brique 2 ; LIVE = serveurs réservés)
 
 -- BRIQUE 3 (LIVE) — sur un serveur MATCH réservé, les joueurs arrivent avec leur destination dans le
@@ -105,7 +108,7 @@ end
 -- 5. Spawn TOUJOURS au HUB (carte `Hub` du monde acheté). Les zones ont aussi des points d'apparition :
 -- on DÉSACTIVE tous les SpawnLocation sauf celui du Hub, au runtime (ne touche PAS les fichiers de carte).
 -- Puis respawn actif (banc de test) mais toujours au Hub.
-local hub = maps:FindFirstChild("Hub")
+local hub = maps:FindFirstChild(Config.Hub.MAP)
 local hubSpawn = hub and hub:FindFirstChildWhichIsA("SpawnLocation", true) :: SpawnLocation?
 
 if hubSpawn then
