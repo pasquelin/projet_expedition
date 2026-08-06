@@ -62,11 +62,12 @@ local function buildStatBar(
 	barBg.Size = UDim2.fromScale(0.72, 0.44)
 	fills[statKey] = fill
 
-	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur).
+	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur). Plus petite
+	-- que la barre (rond discret, l'icône le remplit bien -> ne « flotte » pas).
 	local badge = UiTemplate.badge(unit, iconId, col)
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.fromScale(0, 0.5)
-	badge.Size = UDim2.fromScale(1, 1)
+	badge.Size = UDim2.fromScale(0.72, 0.72)
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -86,19 +87,19 @@ local function buildChip(
 	chip.Name = statKey
 	chip.LayoutOrder = order
 	chip.BackgroundTransparency = 1
-	chip.Size = UDim2.fromScale(1, 0.28)
+	chip.Size = UDim2.fromScale(0.3, 1) -- une puce = ~1/3 du bandeau horizontal
 	chip.Parent = parent
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
-	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center -- icône + valeur GROUPÉES (collées) au centre
 	rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	rowLayout.Padding = UDim.new(0, 6) -- « collé » : petit écart icône <-> valeur
+	rowLayout.Padding = UDim.new(0, 4) -- « collé » : petit écart icône <-> valeur
 	rowLayout.Parent = chip
 
 	local badge = UiTemplate.badge(chip, iconId, badgeColor)
 	badge.LayoutOrder = 0
-	badge.Size = UDim2.fromScale(1, 1) -- carré = hauteur de la ligne (aspect Height)
+	badge.Size = UDim2.fromScale(0.9, 0.9) -- carré (aspect) ~ MÊME hauteur que le texte
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
 	aspect.DominantAxis = Enum.DominantAxis.Height
@@ -107,12 +108,12 @@ local function buildChip(
 	local val = Theme.label({
 		text = "0",
 		font = Theme.FONT_TITLE,
-		maxSize = 22,
+		maxSize = 40, -- texte agrandi (remplit la hauteur -> ~ même taille que l'icône)
 		align = Enum.TextXAlignment.Left,
 	})
 	val.Name = "Value"
 	val.LayoutOrder = 1
-	val.Size = UDim2.fromScale(0.55, 0.9)
+	val.Size = UDim2.fromScale(0.6, 0.95)
 	val.Parent = chip
 	Theme.outline(val, 2) -- lisibilité sur le décor (pas de fond noir)
 	values[statKey] = val
@@ -220,69 +221,52 @@ function Hud.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	screenGui = gui
 
-	-- Conteneur TOP-CENTRE (zone sûre : un peu sous la barre système).
-	local top = Instance.new("Frame")
-	top.Name = "Top"
-	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.Position = UDim2.fromScale(0.5, 0.03)
-	top.Size = UDim2.fromScale(0.5, 0.2)
-	top.BackgroundTransparency = 1
-	top.Parent = gui
-	local topList = Instance.new("UIListLayout")
-	topList.FillDirection = Enum.FillDirection.Vertical
-	topList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	topList.SortOrder = Enum.SortOrder.LayoutOrder
-	topList.Padding = UDim.new(0.06, 0)
-	topList.Parent = top
-	local topMin = Instance.new("UISizeConstraint")
-	topMin.MinSize = Vector2.new(320, 90)
-	topMin.Parent = top
+	-- HUD haut : TOUT sur UNE seule ligne — barres à GAUCHE, chrono au CENTRE (gros, composant partagé avec la
+	-- préparation), puces à DROITE. Les trois sont ancrés au MÊME Y (zone sûre, sous la barre système).
+	local BAND_Y = 0.03
 
-	-- (1) Les 3 barres, en ligne.
+	-- (1) Les 3 barres, à GAUCHE.
 	local barsRow = Instance.new("Frame")
 	barsRow.Name = "Bars"
-	barsRow.LayoutOrder = 0
+	barsRow.AnchorPoint = Vector2.new(0, 0)
+	barsRow.Position = UDim2.fromScale(0.02, BAND_Y)
+	barsRow.Size = UDim2.fromScale(0.42, 0.08)
 	barsRow.BackgroundTransparency = 1
-	barsRow.Size = UDim2.fromScale(1, 0.34)
-	barsRow.Parent = top
+	barsRow.Parent = gui
 	local barsList = Instance.new("UIListLayout")
 	barsList.FillDirection = Enum.FillDirection.Horizontal
-	barsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	barsList.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	barsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	barsList.SortOrder = Enum.SortOrder.LayoutOrder
-	barsList.Padding = UDim.new(0.02, 0)
+	barsList.Padding = UDim.new(0, 10)
 	barsList.Parent = barsRow
 	buildStatBar(barsRow, "BarEndurance", Config.Icons.ENDURANCE, UI.BAR_ENDURANCE, 0)
 	buildStatBar(barsRow, "BarVie", Config.Icons.VIE, UI.BAR_VIE, 1)
 	buildStatBar(barsRow, "BarVitesse", Config.Icons.VITESSE, UI.BAR_VITESSE, 2)
 
-	-- (2) CHRONO sous les barres : GROS texte typo du jeu (IDENTIQUE à la préparation), sans pastille ni icône.
-	chronoLabel = Theme.label({
-		text = "--:--",
-		font = Theme.FONT_TITLE,
-		color = c3(UI.HIGHLIGHT),
-		maxSize = 44,
-	})
-	chronoLabel.Name = "Chrono"
-	chronoLabel.LayoutOrder = 1
-	chronoLabel.Size = UDim2.fromScale(0.6, 0.4)
-	chronoLabel.Parent = top
-	Theme.outline(chronoLabel, 3)
+	-- (2) CHRONO au CENTRE : GROS, IDENTIQUE à la préparation (composant partagé Theme.chrono).
+	chronoLabel = Theme.chrono()
+	chronoLabel.AnchorPoint = Vector2.new(0.5, 0)
+	chronoLabel.Position = UDim2.fromScale(0.5, BAND_Y)
+	chronoLabel.Size = UDim2.fromScale(0.16, 0.09)
+	chronoLabel.Text = "--:--"
+	chronoLabel.Parent = gui
 
-	-- (3) Puces Danger / Kits / Sécurisé : EN HAUT À DROITE, icône + valeur COLLÉES, SANS fond, typo du jeu.
+	-- (3) Puces Danger / Kits / Sécurisé, à DROITE, sur la MÊME ligne (horizontal), compactes : icône + valeur
+	-- collées, sans fond, typo du jeu.
 	local chips = Instance.new("Frame")
 	chips.Name = "Chips"
 	chips.AnchorPoint = Vector2.new(1, 0)
-	chips.Position = UDim2.fromScale(0.98, 0.04)
-	chips.Size = UDim2.fromScale(0.16, 0.22)
+	chips.Position = UDim2.fromScale(0.98, BAND_Y)
+	chips.Size = UDim2.fromScale(0.26, 0.05)
 	chips.BackgroundTransparency = 1
 	chips.Parent = gui
 	local chipsList = Instance.new("UIListLayout")
-	chipsList.FillDirection = Enum.FillDirection.Vertical
+	chipsList.FillDirection = Enum.FillDirection.Horizontal
 	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	chipsList.VerticalAlignment = Enum.VerticalAlignment.Top
+	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0.06, 0)
+	chipsList.Padding = UDim.new(0, 12)
 	chipsList.Parent = chips
 	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)

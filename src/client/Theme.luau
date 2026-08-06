@@ -71,6 +71,16 @@ function Theme.setLabelKey(lbl: TextLabel, key: string, args: { [string]: any }?
 	lbl.Text = Loc.get(key, args)
 end
 
+-- CHRONO du jeu : GROS texte, police de marque (FredokaOne) + contour noir, couleur HIGHLIGHT. ⛔ SOURCE UNIQUE
+-- (la PRÉPARATION et le HUD in-game utilisent le MÊME composant -> chrono identique PARTOUT). L'appelant ne fait
+-- que le placer/dimensionner (Anchor/Position/Size) et poser le texte via `mmss`.
+function Theme.chrono(): TextLabel
+	local lbl = Theme.label({ font = Theme.FONT_TITLE, color = c3(UI.HIGHLIGHT), maxSize = 64 })
+	lbl.Name = "Chrono"
+	Theme.outline(lbl, 3)
+	return lbl
+end
+
 export type LabelOpts = {
 	key: string?, -- clé Loc (texte localisé + SUIVI à chaud) ; prioritaire sur `text`
 	args: { [string]: any }?, -- valeurs des {param} de la clé

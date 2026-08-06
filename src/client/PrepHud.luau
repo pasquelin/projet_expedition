@@ -30,7 +30,8 @@ local c3 = UiTemplate.color3
 -- Accent par rôle : UiTemplate.roleColor (source unique du mapping rôle -> Color3).
 local accent = UiTemplate.roleColor
 
-local CARD_RADIUS = UDim.new(0.09, 0) -- radius doux, PROPORTIONNEL (scale) -> cohérent carte + focus, toutes tailles
+local CARD_RADIUS = UDim.new(0, 16) -- radius en PIXELS : IDENTIQUE sur carte + bandeau + focus (⛔ un scale donne
+-- des rayons différents selon la hauteur de chaque élément -> coins qui ne correspondent pas)
 
 -- État courant (piloté par les remotes ; le serveur tranche).
 local phase = GamePhase.LOBBY
@@ -76,11 +77,11 @@ local function refreshCards()
 	end
 end
 
--- Applique l'aspect « soulevé » (hover PC / sélection manette) ou repos au VISUEL d'une carte. Le bouton
--- extérieur reste en place (piloté par le UIListLayout) ; seul le visuel se décale vers le haut (offset px).
-local function setLifted(content: Frame, lifted: boolean)
+-- Soulève (hover PC / sélection manette) ou repose le WRAPPER d'une carte : le bouton extérieur reste calé par
+-- le UIListLayout ; le wrapper (visuel + liseré) se décale vers le haut (offset px) -> tout bouge ENSEMBLE.
+local function setLifted(lift: Frame, lifted: boolean)
 	local goalY = if lifted then UI.CARD_LIFT else 0
-	TweenService:Create(content, TweenInfo.new(UI.CARD_TWEEN, Enum.EasingStyle.Quad), {
+	TweenService:Create(lift, TweenInfo.new(UI.CARD_TWEEN, Enum.EasingStyle.Quad), {
 		Position = UDim2.fromOffset(0, goalY),
 	}):Play()
 end
@@ -119,15 +120,26 @@ local function buildCard(container: Frame, role: string, index: number)
 	ratio.DominantAxis = Enum.DominantAxis.Height
 	ratio.Parent = card
 
-	-- VISUEL de la carte (fond + bandeau + textes) dans un wrapper qui se SOULÈVE au survol/sélection ; le bouton
-	-- extérieur, lui, reste en place pour le layout. ClipsDescendants sur le visuel (coins arrondis).
+	-- ⛔ Supprime le halo de sélection PAR DÉFAUT de Roblox (carré bleu) : on dessine le nôtre (liseré blanc).
+	local emptySel = Instance.new("Frame")
+	emptySel.BackgroundTransparency = 1
+	card.SelectionImageObject = emptySel
+
+	-- Wrapper qui SE SOULÈVE (visuel + liseré ENSEMBLE) au survol/sélection ; le bouton reste calé par le layout.
+	local lift = Instance.new("Frame")
+	lift.Name = "Lift"
+	lift.BackgroundTransparency = 1
+	lift.Size = UDim2.fromScale(1, 1)
+	lift.Parent = card
+
+	-- VISUEL de la carte (fond sombre arrondi + bandeau + textes). ClipsDescendants pour les coins.
 	local content = Instance.new("Frame")
 	content.Name = "Content"
 	content.BackgroundColor3 = c3(UI.CARD_BG)
 	content.BorderSizePixel = 0
 	content.Size = UDim2.fromScale(1, 1)
 	content.ClipsDescendants = true
-	content.Parent = card
+	content.Parent = lift
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = CARD_RADIUS
 	corner.Parent = content
@@ -136,21 +148,9 @@ local function buildCard(container: Frame, role: string, index: number)
 	stroke.Thickness = 1
 	stroke.Parent = content
 
-	-- Curseur de sélection manette SUR MESURE (même radius que la carte) : sur le BOUTON (pas le visuel qui bouge).
-	local selFrame = Instance.new("Frame")
-	selFrame.Name = "Focus"
-	selFrame.BackgroundTransparency = 1
-	selFrame.Size = UDim2.fromScale(1, 1)
-	local selCorner = Instance.new("UICorner")
-	selCorner.CornerRadius = CARD_RADIUS
-	selCorner.Parent = selFrame
-	local selStroke = Instance.new("UIStroke")
-	selStroke.Color = Color3.fromRGB(255, 255, 255)
-	selStroke.Thickness = 3
-	selStroke.Parent = selFrame
-	card.SelectionImageObject = selFrame
-
-	-- Bandeau d'accent en haut (identité du rôle), avec la pastille dessus.
+	-- Bandeau d'accent en haut (identité du rôle) : coins HAUT arrondis (même rayon px que la carte), coins BAS
+	-- CARRÉS via `headerFoot` (un rectangle d'accent qui recouvre les coins bas arrondis) -> transition nette
+	-- avec le corps sombre, plus de « notch ».
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.BackgroundColor3 = accent(role)
@@ -159,12 +159,17 @@ local function buildCard(container: Frame, role: string, index: number)
 	header.Position = UDim2.fromScale(0.5, 0)
 	header.Size = UDim2.fromScale(1, 0.42)
 	header.Parent = content
-	-- Coins arrondis du header : le ClipsDescendants du visuel clippe en RECTANGLE (il ne suit PAS le UICorner),
-	-- donc sans ça le bandeau coloré déborde en coins carrés au-dessus du radius. Les coins bas tombent sur le
-	-- corps sombre -> invisibles.
 	local headerCorner = Instance.new("UICorner")
 	headerCorner.CornerRadius = CARD_RADIUS
 	headerCorner.Parent = header
+	local headerFoot = Instance.new("Frame")
+	headerFoot.Name = "Foot"
+	headerFoot.BackgroundColor3 = accent(role)
+	headerFoot.BorderSizePixel = 0
+	headerFoot.AnchorPoint = Vector2.new(0.5, 1)
+	headerFoot.Position = UDim2.fromScale(0.5, 1)
+	headerFoot.Size = UDim2.fromScale(1, 0.5) -- recouvre la moitié basse -> carre les coins bas du bandeau
+	headerFoot.Parent = header
 
 	local dot = Instance.new("Frame")
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -173,6 +178,7 @@ local function buildCard(container: Frame, role: string, index: number)
 	dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	dot.BackgroundTransparency = 0.15
 	dot.BorderSizePixel = 0
+	dot.ZIndex = 2 -- au-dessus du headerFoot
 	local dotRatio = Instance.new("UIAspectRatioConstraint")
 	dotRatio.AspectRatio = 1
 	dotRatio.Parent = dot
@@ -198,6 +204,23 @@ local function buildCard(container: Frame, role: string, index: number)
 	tag.Size = UDim2.fromScale(0.92, 0.2)
 	tag.Parent = content
 
+	-- Liseré de FOCUS/HOVER (blanc), au-dessus, NON clippé (dans `lift`, pas dans `content`) -> il se soulève avec
+	-- le visuel et son contour n'est pas rogné. Masqué au repos.
+	local focus = Instance.new("Frame")
+	focus.Name = "Focus"
+	focus.BackgroundTransparency = 1
+	focus.Size = UDim2.fromScale(1, 1)
+	focus.Visible = false
+	focus.ZIndex = 10
+	local focusCorner = Instance.new("UICorner")
+	focusCorner.CornerRadius = CARD_RADIUS
+	focusCorner.Parent = focus
+	local focusStroke = Instance.new("UIStroke")
+	focusStroke.Color = Color3.fromRGB(255, 255, 255)
+	focusStroke.Thickness = 3
+	focusStroke.Parent = focus
+	focus.Parent = lift
+
 	-- Choix du rôle : clic (tactile/souris) ET validation manette (Activated couvre les deux).
 	card.Activated:Connect(function()
 		if meReady then
@@ -209,18 +232,22 @@ local function buildCard(container: Frame, role: string, index: number)
 		picking = false -- rôle choisi -> replier le menu, montrer « Change role »
 		refreshCards()
 	end)
-	-- « Soulever » le VISUEL au survol (PC) et à la sélection (manette/TV) — même feel sur tous les supports.
+	-- Soulever + liseré au survol (PC) ET à la sélection (manette/TV) — même feel sur tous les supports.
+	local function highlight(on: boolean)
+		setLifted(lift, on)
+		focus.Visible = on
+	end
 	card.MouseEnter:Connect(function()
-		setLifted(content, true)
+		highlight(true)
 	end)
 	card.MouseLeave:Connect(function()
-		setLifted(content, false)
+		highlight(false)
 	end)
 	card.SelectionGained:Connect(function()
-		setLifted(content, true)
+		highlight(true)
 	end)
 	card.SelectionLost:Connect(function()
-		setLifted(content, false)
+		highlight(false)
 	end)
 
 	cards[role] = card
@@ -295,13 +322,11 @@ function PrepHud.init()
 
 	-- (3) CHRONO en HAUT-CENTRE, GROS, typo du jeu (FredokaOne + contour noir). ⛔ juste le temps, aucun texte
 	-- en plus (fini le bandeau « Pick your role — 0/1 ready »).
-	chrono = Theme.label({ font = Theme.FONT_TITLE, color = c3(UI.HIGHLIGHT), maxSize = 64 })
-	chrono.Name = "Chrono"
+	chrono = Theme.chrono() -- ⛔ MÊME composant que le HUD in-game -> chrono identique partout
 	chrono.AnchorPoint = Vector2.new(0.5, 0)
 	chrono.Position = UDim2.fromScale(0.5, 0.02)
 	chrono.Size = UDim2.fromScale(0.3, 0.14)
 	chrono.Parent = safe
-	Theme.outline(chrono, 3)
 
 	-- Remotes : le serveur pilote tout.
 	Net.event("MatchPhase").OnClientEvent:Connect(function(p: { phase: string })
