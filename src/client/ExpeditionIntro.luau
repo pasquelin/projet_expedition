@@ -124,11 +124,12 @@ local function runIntro()
 		task.wait(1)
 	end
 	countLabel.Text = Loc.get("intro_go")
+	runningEvent:Fire(false) -- le HUD apparaît DÈS le « GO » (en même temps, pas après) ; il gère son propre fondu
 	task.wait(0.12) -- laisse la descente se poser pile derrière le perso avant de rendre la caméra
 	restoreCamera() -- bascule Custom depuis une position déjà « derrière le perso » -> transition douce
 	task.wait(0.35)
 	overlay.Enabled = false
-	setRunning(false)
+	introRunning = false -- fin de l'intro (caméra) ; le signal HUD a déjà été émis au GO
 end
 
 function ExpeditionIntro.init()

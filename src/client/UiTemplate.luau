@@ -87,7 +87,12 @@ function UiTemplate.bar(parent: Instance, fillColor: Color3): (Frame, Frame)
 	return barBg, fill
 end
 
-function UiTemplate.badge(parent: Instance, iconId: string, color: Color3): Frame
+function UiTemplate.badge(
+	parent: Instance,
+	iconId: string,
+	color: Color3,
+	iconScale: number?
+): Frame
 	local badge = Instance.new("Frame")
 	badge.Name = "Badge"
 	badge.BackgroundColor3 = color
@@ -105,7 +110,8 @@ function UiTemplate.badge(parent: Instance, iconId: string, color: Color3): Fram
 		img.BackgroundTransparency = 1
 		img.AnchorPoint = Vector2.new(0.5, 0.5)
 		img.Position = UDim2.fromScale(0.5, 0.5)
-		img.Size = UDim2.fromScale(0.78, 0.78) -- l'icône remplit bien la pastille (ne « flotte » pas dedans)
+		local fill = iconScale or 0.78 -- remplissage de l'icône (défaut 0.78) ; l'appelant peut le réduire
+		img.Size = UDim2.fromScale(fill, fill)
 		img.Image = iconId
 		img.ImageColor3 = WHITE
 		img.ScaleType = Enum.ScaleType.Fit

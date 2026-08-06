@@ -22,6 +22,7 @@ local c3 = UiTemplate.color3
 local player = Players.LocalPlayer
 
 local screenGui: ScreenGui? = nil
+local hudRoot: CanvasGroup? = nil -- conteneur du HUD haut (barres/chrono/puces) -> fondu d'apparition (GroupTransparency)
 local fills: { [string]: Frame } = {} -- barre -> Fill
 local values: { [string]: TextLabel } = {} -- puce -> valeur
 local chronoLabel: TextLabel
@@ -35,8 +36,16 @@ local ISSUE_TITLE_KEY: { [string]: string } = {
 }
 
 function Hud.setVisible(visible: boolean)
-	if screenGui then
-		screenGui.Enabled = visible
+	if not screenGui then
+		return
+	end
+	screenGui.Enabled = visible
+	-- Apparition en FONDU (pas brutale) : on ré-anime la transparence du groupe à chaque affichage (ex. au GO).
+	if visible and hudRoot then
+		hudRoot.GroupTransparency = 1
+		TweenService:Create(hudRoot, TweenInfo.new(0.45, Enum.EasingStyle.Quad), {
+			GroupTransparency = 0,
+		}):Play()
 	end
 end
 
@@ -59,7 +68,12 @@ local function buildStatBar(
 	local barBg, fill = UiTemplate.bar(unit, col) -- pilule + reflet stylés (source unique UiTemplate.bar)
 	barBg.AnchorPoint = Vector2.new(1, 0.5)
 	barBg.Position = UDim2.fromScale(1, 0.5)
-	barBg.Size = UDim2.fromScale(0.72, 0.3) -- barre plus FINE
+	barBg.Size = UDim2.fromScale(0.86, 0.3) -- barre FINE, ÉTIRÉE à gauche -> son bout arrondi passe SOUS le rond
+	-- Contour sombre IDENTIQUE au rond (même couleur/épaisseur) : le rond + la barre se lisent comme UN élément.
+	local barStroke = Instance.new("UIStroke")
+	barStroke.Color = Color3.fromRGB(15, 16, 22)
+	barStroke.Thickness = 2
+	barStroke.Parent = barBg
 	fills[statKey] = fill
 
 	-- Pastille (à gauche, chevauche l'extrémité de la barre). Carrée via aspect (diamètre = hauteur). Plus petite
@@ -87,7 +101,7 @@ local function buildChip(
 	chip.Name = statKey
 	chip.LayoutOrder = order
 	chip.BackgroundTransparency = 1
-	chip.Size = UDim2.fromScale(0.3, 1) -- une puce = ~1/3 du bandeau horizontal
+	chip.Size = UDim2.fromScale(0.24, 1) -- puce étroite (proche du contenu) -> peu de marge = puces resserrées
 	chip.Parent = parent
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -97,7 +111,7 @@ local function buildChip(
 	rowLayout.Padding = UDim.new(0, 4) -- « collé » : petit écart icône <-> valeur
 	rowLayout.Parent = chip
 
-	local badge = UiTemplate.badge(chip, iconId, badgeColor)
+	local badge = UiTemplate.badge(chip, iconId, badgeColor, 0.62) -- icône plus petite dans le rond (droite)
 	badge.LayoutOrder = 0
 	badge.Size = UDim2.fromScale(0.57, 0.57) -- ⛔ MÊME fraction que les barres -> les 6 ronds ont la MÊME taille
 	local aspect = Instance.new("UIAspectRatioConstraint")
@@ -221,6 +235,15 @@ function Hud.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	screenGui = gui
 
+	-- Groupe du HUD haut (barres/chrono/puces) : un CanvasGroup pour pouvoir le faire APPARAÎTRE EN FONDU
+	-- (GroupTransparency) au GO. Le toast et l'écran de fin restent hors du groupe (parentés à `gui`).
+	local root = Instance.new("CanvasGroup")
+	root.Name = "HudRoot"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromScale(1, 1)
+	root.Parent = gui
+	hudRoot = root
+
 	-- HUD haut, tout ALIGNÉ sur la même bande (même Y, même hauteur de ligne -> les 6 ronds sont alignés) :
 	-- barres CENTRÉES, chrono CENTRÉ juste dessous, puces à DROITE sur la ligne des barres.
 	local BAND_Y = 0.035
@@ -233,7 +256,7 @@ function Hud.init()
 	barsRow.Position = UDim2.fromScale(0.5, BAND_Y)
 	barsRow.Size = UDim2.fromScale(0.42, ROW_H)
 	barsRow.BackgroundTransparency = 1
-	barsRow.Parent = gui
+	barsRow.Parent = root
 	local barsList = Instance.new("UIListLayout")
 	barsList.FillDirection = Enum.FillDirection.Horizontal
 	barsList.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -241,17 +264,18 @@ function Hud.init()
 	barsList.SortOrder = Enum.SortOrder.LayoutOrder
 	barsList.Padding = UDim.new(0, 10)
 	barsList.Parent = barsRow
-	buildStatBar(barsRow, "BarEndurance", Config.Icons.ENDURANCE, UI.BAR_ENDURANCE, 0)
-	buildStatBar(barsRow, "BarVie", Config.Icons.VIE, UI.BAR_VIE, 1)
-	buildStatBar(barsRow, "BarVitesse", Config.Icons.VITESSE, UI.BAR_VITESSE, 2)
+	-- Ordre demandé : Vie, Énergie (Vitesse), Endurance.
+	buildStatBar(barsRow, "BarVie", Config.Icons.VIE, UI.BAR_VIE, 0)
+	buildStatBar(barsRow, "BarVitesse", Config.Icons.VITESSE, UI.BAR_VITESSE, 1)
+	buildStatBar(barsRow, "BarEndurance", Config.Icons.ENDURANCE, UI.BAR_ENDURANCE, 2)
 
 	-- (2) CHRONO CENTRÉ, juste SOUS les barres. GROS, IDENTIQUE à la préparation (composant partagé Theme.chrono).
 	chronoLabel = Theme.chrono()
 	chronoLabel.AnchorPoint = Vector2.new(0.5, 0)
-	chronoLabel.Position = UDim2.fromScale(0.5, BAND_Y + ROW_H + 0.005)
+	chronoLabel.Position = UDim2.fromScale(0.5, BAND_Y + ROW_H - 0.008)
 	chronoLabel.Size = UDim2.fromScale(0.26, 0.12) -- boîte plus grande -> chrono ~2x plus gros (bien visible)
 	chronoLabel.Text = "--:--"
-	chronoLabel.Parent = gui
+	chronoLabel.Parent = root
 
 	-- (3) Puces Danger / Kits / Sécurisé, à DROITE, sur la MÊME ligne que les barres (même Y + même ROW_H ->
 	-- ronds alignés ET de même taille). Icône + valeur collées, sans fond, typo du jeu.
@@ -259,15 +283,15 @@ function Hud.init()
 	chips.Name = "Chips"
 	chips.AnchorPoint = Vector2.new(1, 0)
 	chips.Position = UDim2.fromScale(0.98, BAND_Y)
-	chips.Size = UDim2.fromScale(0.26, ROW_H)
+	chips.Size = UDim2.fromScale(0.2, ROW_H)
 	chips.BackgroundTransparency = 1
-	chips.Parent = gui
+	chips.Parent = root
 	local chipsList = Instance.new("UIListLayout")
 	chipsList.FillDirection = Enum.FillDirection.Horizontal
 	chipsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	chipsList.VerticalAlignment = Enum.VerticalAlignment.Center
 	chipsList.SortOrder = Enum.SortOrder.LayoutOrder
-	chipsList.Padding = UDim.new(0, 8)
+	chipsList.Padding = UDim.new(0, 4)
 	chipsList.Parent = chips
 	buildChip(chips, "Danger", Config.Icons.DANGER, c3(UI.DANGER_ACCENT), 0)
 	buildChip(chips, "Kits", Config.Icons.KITS, c3(UI.BAR_ENDURANCE), 1)
